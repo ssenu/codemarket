@@ -25,6 +25,8 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	// 마크다운 렌더링(스펙 2장, 7.12). Spring Boot가 버전을 관리하지 않아 직접 적는다.
 	implementation 'org.commonmark:commonmark:0.32.0'
+	// AI 견적(스펙 7.4). 공식 Java SDK. 안에서 Jackson 2(com.fasterxml)를 쓰고, 버전은 Spring Boot가 관리하는 2.x로 맞춰진다.
+	implementation 'com.anthropic:anthropic-java:3.6.0'
 	runtimeOnly 'com.mysql:mysql-connector-j'
 	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
