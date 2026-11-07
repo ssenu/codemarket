@@ -67,11 +67,15 @@ public class PurchaseService {
     @Transactional
     public void refund(long orderId, long buyerId) {
         Order order = ownOrder(orderId, buyerId);
+        if (order.getStatus() == OrderStatus.REFUNDED) {
+            throw BusinessException.conflict("이미 환불한 주문입니다.");
+        }
         LocalDateTime now = LocalDateTime.now(clock);
-        // 자동 확정 작업이 아직 돌지 않았어도 7일이 지났으면 환불하지 않는다.
-        LocalDateTime mark = order.getPaidAt() == null ? null : order.getPaidAt().plus(CONFIRM_AFTER);
+        // 자동 확정 작업이 아직 돌지 않았어도 7일이 지났으면 환불하지 않는다. 결제한 적 있는 주문(PAID, CONFIRMED)만 기준 시각이 있다.
+        boolean paid = order.getStatus() == OrderStatus.PAID || order.getStatus() == OrderStatus.CONFIRMED;
+        LocalDateTime mark = paid ? order.getPaidAt().plus(CONFIRM_AFTER) : null;
         boolean pastMark = order.getStatus() == OrderStatus.PAID && !now.isBefore(mark);
-        boolean autoConfirmed = order.getStatus() == OrderStatus.CONFIRMED &&!order.getConfirmedAt().isBefore(mark);
+        boolean autoConfirmed = order.getStatus() == OrderStatus.CONFIRMED && !order.getConfirmedAt().isBefore(mark);
         if (pastMark || autoConfirmed) {
             throw BusinessException.conflict("결제 후 7일이 지나 구매가 확정되었습니다. 환불할 수 없습니다.");
         }

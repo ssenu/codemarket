@@ -220,6 +220,9 @@ class ProductApiTest extends IntegrationTestBase {
 
         executable.put("tiers", List.of(tier("KEY", 29_000, 0)));
         send(post("/api/products"), seller, executable).andExpect(status().isBadRequest());
+
+        // 등급 검사에 실패한 요청은 상품도 남기지 않는다. 남은 것은 위에서 성공한 실행 파일 상품 하나뿐이다.
+        assertThat(products.count()).isEqualTo(1);
     }
 
     @Test

@@ -141,7 +141,8 @@ class PurchaseApiTest extends IntegrationTestBase {
         action(stranger, id, "refund").andExpect(status().isNotFound());
 
         action(buyer, id, "refund").andExpect(status().isOk());
-        action(buyer, id, "refund").andExpect(status().isConflict());
+        action(buyer, id, "refund").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("이미 환불한 주문입니다."));
         assertThat(paymentGateway.refunds()).hasSize(1);
     }
 
@@ -208,7 +209,7 @@ class PurchaseApiTest extends IntegrationTestBase {
         long id = paidOrder(buyer);
         paymentGateway.failNextRefund();
 
-        action(buyer, id, "refund").andExpect(status().isInternalServerError());
+        action(buyer, id, "refund").andExpect(status().isInternalServerError()).andExpect(jsonPath("$.success").value(false));
 
         assertThat(order(id).getStatus()).isEqualTo(OrderStatus.PAID);
         assertThat(order(id).getRefundedAt()).isNull();

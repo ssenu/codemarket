@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import kr.ac.mjc.codemarket.market.model.LicenseTier;
+import kr.ac.mjc.codemarket.market.model.LicenseTierType;
 import kr.ac.mjc.codemarket.market.model.Product;
 import kr.ac.mjc.codemarket.market.model.ProductCategory;
 import kr.ac.mjc.codemarket.market.model.ProductType;
@@ -82,6 +83,24 @@ class CheckoutPageTest extends IntegrationTestBase {
     void paidOrderGoesToPurchaseHistory() throws Exception {
         orderService.pay(orderId, buyer.getId(), true);
         open(buyer).andExpect(redirectedUrl("/me#purchases"));
+    }
+
+    @Test
+    void inactiveTierBlocksPayment() throws Exception {
+        tier.deactivate();
+        tiers.save(tier);
+        open(buyer).andExpect(content().string(allOf(
+                containsString("판매를 멈춘 라이선스입니다. 상품 페이지에서 다시 골라 주세요."), not(containsString("data-pay")))));
+    }
+
+    @Test
+    void alreadyOwnedProductBlocksPaymentOfAnotherPendingTier() throws Exception {
+        LicenseTier commercial = testProducts.tier(product, LicenseTierType.KEY, 59_000, 3);
+        long other = orderService.create(buyer.getId(), commercial.getId());
+        orderService.pay(other, buyer.getId(), true);
+
+        open(buyer).andExpect(content().string(allOf(
+                containsString("이미 구매한 상품입니다. 내 정보에서 내려받을 수 있습니다."), not(containsString("data-pay")))));
     }
 
     @Test

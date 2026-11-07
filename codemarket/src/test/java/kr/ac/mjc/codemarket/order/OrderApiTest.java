@@ -222,6 +222,17 @@ class OrderApiTest extends IntegrationTestBase {
         User stranger = testUsers.create("stranger@example.com", "다른회원");
         pay(stranger, id, true).andExpect(status().isNotFound());
         pay(buyer, 999_999L, true).andExpect(status().isNotFound());
+        assertThat(order(id).getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
+        assertThat(paymentGateway.confirms()).isEmpty();
+    }
+
+    @Test
+    void anonymousCannotPay() throws Exception {
+        long id = orderId(buyer, tier.getId());
+        mvc.perform(post("/api/orders/" + id + "/pay").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"refundPolicyAgreed\":true}"))
+                .andExpect(status().isUnauthorized());
+        assertThat(order(id).getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
+        assertThat(paymentGateway.confirms()).isEmpty();
     }
 
     @Test
