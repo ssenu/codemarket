@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('로그인', '/css/auth.css')}"></head>
+<body>
+<main class="auth-wrap">
+  <div class="auth-card">
+    <div style="text-align:center" class="mb-24">
+      <a th:href="@{/}" class="logo" style="justify-content:center"><span class="logo-mark">&lt;/&gt;</span><span th:text="${appName}">Codemarket</span></a>
+      <p class="muted small mt-8">소프트웨어를 사고, 팔고, 맡기는 가장 안전한 방법</p>
+    </div>
+    <div class="card card-pad">
+      <div class="tabs" style="margin-bottom:20px">
+        <a class="tab active" th:href="@{/login}" style="flex:1;text-align:center">로그인</a>
+        <a class="tab" th:href="@{/join}" style="flex:1;text-align:center">회원가입</a>
+      </div>
+      <div th:if="${param.error != null}" class="alert alert-danger mb-16" role="alert">이메일 또는 비밀번호가 올바르지 않습니다.</div>
+      <div th:if="${param.locked != null}" class="alert alert-danger mb-16" role="alert">로그인에 5번 실패했습니다. 10분 뒤에 다시 시도해 주세요.</div>
+      <div th:if="${param.expired != null}" class="alert alert-warning mb-16" role="alert">로그인이 만료되었습니다. 다시 로그인해 주세요.</div>
+      <div th:if="${param.joined != null}" class="alert alert-success mb-16" role="status">가입을 완료했습니다. 로그인해 주세요.</div>
+      <div th:if="${param.reset != null}" class="alert alert-success mb-16" role="status">비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주세요.</div>
+      <form th:action="@{/login}" method="post">
+        <div class="field">
+          <label class="label" for="email">이메일</label>
+          <input class="input" id="email" name="email" type="email" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label class="label" for="password">비밀번호</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <div class="row-between mb-16">
+          <span></span>
+          <a th:href="@{/password/forgot}" class="small muted">비밀번호 찾기</a>
+        </div>
+        <button class="btn btn-primary btn-lg btn-block">로그인</button>
+      </form>
+    </div>
+  </div>
+</main>
+</body>
+</html>

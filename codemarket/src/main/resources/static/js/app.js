@@ -1,0 +1,60 @@
+/* 시안의 app.js에서 상단 메뉴와 푸터 생성 코드를 뺀 화면 동작 모음.
+   - 탭: [data-tabs] 안의 .tab[data-tab="x"] ↔ .tab-panel[data-panel="x"]
+   - 모달: [data-modal-open="id"] → #id.modal-backdrop, [data-modal-close]
+   - 칩: .chip[data-toggle], 세그먼트: .seg button
+   - 갤러리: .gallery-thumbs > div (data-th="th-2" → .gallery-main 클래스 교체)
+*/
+(function () {
+  const saved = localStorage.getItem("cm-theme");
+  if (saved) document.documentElement.setAttribute("data-theme", saved);
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("[data-tabs]").forEach((root) => {
+      const tabs = root.querySelectorAll(":scope .tab[data-tab]");
+      const activate = (name) => {
+        tabs.forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
+        root.querySelectorAll(":scope .tab-panel[data-panel]").forEach((p) =>
+          p.classList.toggle("active", p.dataset.panel === name));
+      };
+      tabs.forEach((t) => t.addEventListener("click", () => activate(t.dataset.tab)));
+      const hash = location.hash.slice(1);
+      if (hash && root.querySelector(`.tab[data-tab="${hash}"]`)) activate(hash);
+    });
+
+    document.addEventListener("click", (e) => {
+      const t = e.target;
+      if (t.closest("[data-theme-toggle]")) {
+        const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", cur);
+        localStorage.setItem("cm-theme", cur);
+      }
+      if (t.closest("[data-menu-toggle]")) document.getElementById("gnb")?.classList.toggle("menu-open");
+      const dd = t.closest("[data-dropdown]");
+      document.querySelectorAll(".dropdown.open").forEach((d) => {
+        if (!dd || d !== dd.parentElement) d.classList.remove("open");
+      });
+      if (dd) dd.parentElement.classList.toggle("open");
+      const mo = t.closest("[data-modal-open]");
+      if (mo) {
+        e.preventDefault();
+        document.getElementById(mo.dataset.modalOpen)?.classList.add("open");
+      }
+      if (t.closest("[data-modal-close]") || t.classList.contains("modal-backdrop")) {
+        t.closest(".modal-backdrop")?.classList.remove("open");
+      }
+      const chip = t.closest(".chip[data-toggle]");
+      if (chip) chip.classList.toggle("active");
+      const sb = t.closest(".seg button");
+      if (sb) sb.parentElement.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === sb));
+      const th = t.closest(".gallery-thumbs > div");
+      if (th) {
+        th.parentElement.querySelectorAll("div").forEach((d) => d.classList.toggle("active", d === th));
+        const main = th.closest(".gallery")?.querySelector(".gallery-main");
+        if (main && th.dataset.th) main.className = "gallery-main " + th.dataset.th;
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
+    });
+  });
+})();

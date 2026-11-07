@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('회원가입', '/css/auth.css')}"></head>
+<body>
+<main class="auth-wrap">
+  <div class="auth-card">
+    <div style="text-align:center" class="mb-24">
+      <a th:href="@{/}" class="logo" style="justify-content:center"><span class="logo-mark">&lt;/&gt;</span><span th:text="${appName}">Codemarket</span></a>
+    </div>
+    <div class="card card-pad">
+      <div class="tabs" style="margin-bottom:20px">
+        <a class="tab" th:href="@{/login}" style="flex:1;text-align:center">로그인</a>
+        <a class="tab active" th:href="@{/join}" style="flex:1;text-align:center">회원가입</a>
+      </div>
+      <div id="auth-notice" class="alert alert-info mb-16" role="status" hidden></div>
+      <form id="join-form" th:attr="data-verification=${emailVerificationRequired}">
+        <div class="field">
+          <label class="label" for="email">이메일<span class="req">*</span></label>
+          <div class="input-group">
+            <input class="input" id="email" type="email" placeholder="you@example.com" autocomplete="email" required>
+            <button th:if="${emailVerificationRequired}" type="button" class="btn btn-outline" id="send-code">코드 받기</button>
+          </div>
+        </div>
+        <div class="field" th:if="${emailVerificationRequired}">
+          <label class="label" for="code">인증 코드<span class="req">*</span></label>
+          <div class="input-group">
+            <input class="input" id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+            <button type="button" class="btn btn-outline" id="verify-code">확인</button>
+          </div>
+          <span class="hint">메일로 받은 6자리 코드를 입력해 주세요.</span>
+        </div>
+        <div class="field">
+          <label class="label" for="nickname">닉네임<span class="req">*</span></label>
+          <input class="input" id="nickname" placeholder="2~12자" maxlength="12" required>
+        </div>
+        <div class="field">
+          <label class="label" for="password">비밀번호<span class="req">*</span></label>
+          <input class="input" id="password" type="password" autocomplete="new-password" required>
+          <span class="hint">영문과 숫자를 포함해 8자 이상</span>
+        </div>
+        <div class="field">
+          <label class="label" for="password2">비밀번호 확인<span class="req">*</span></label>
+          <input class="input" id="password2" type="password" autocomplete="new-password" required>
+        </div>
+        <div class="terms mb-16">
+          <label class="checkbox all"><input type="checkbox" data-all> 전체 동의합니다</label>
+          <label class="checkbox"><input type="checkbox" id="terms"> <span>[필수] 이용약관 동의 <a th:href="@{/policies/terms}" target="_blank" class="subtle small">보기</a></span></label>
+          <label class="checkbox"><input type="checkbox" id="privacy"> <span>[필수] 개인정보 수집·이용 동의 <a th:href="@{/policies/privacy}" target="_blank" class="subtle small">보기</a></span></label>
+          <label class="checkbox"><input type="checkbox" id="age"> [필수] 만 14세 이상입니다</label>
+          <label class="checkbox"><input type="checkbox" id="marketing"> <span class="muted">[선택] 마케팅 정보 수신 동의</span></label>
+        </div>
+        <button class="btn btn-primary btn-lg btn-block">가입하기</button>
+        <p class="xs subtle mt-16" style="text-align:center">판매를 원하시면 가입 후 <b>내 정보 설정</b>에서 판매자로 등록하세요.</p>
+      </form>
+    </div>
+  </div>
+</main>
+<script th:src="@{/js/auth.js}"></script>
+</body>
+</html>
