@@ -38,6 +38,20 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     /** 상품 상세의 "함께 보면 좋은 상품": 같은 카테고리의 다른 공개 상품을 판매 수 순으로. */
     List<Product> findTop4ByStatusAndCategoryAndIdNotOrderBySalesCountDescIdDesc(ProductStatus status, ProductCategory category, Long id);
 
+    /**
+     * AI 견적의 추천 상품(스펙 7.4): 공개 상품 중 카테고리가 같거나 기술 태그가 하나라도 겹치는 것을 평점순으로.
+     * 태그 비교는 컬럼 정렬 규칙(utf8mb4_0900_ai_ci)을 따라 대소문자를 가리지 않는다. 탈퇴한 판매자의 상품은 숨김이 되지만,
+     * 판매자 상태도 함께 본다. tags가 비어 있으면 카테고리로만 고른다.
+     */
+    @Query("""
+            select distinct p from Product p left join p.techStack t
+            where p.status = kr.ac.mjc.codemarket.market.model.ProductStatus.PUBLISHED
+              and p.seller.status = kr.ac.mjc.codemarket.user.model.UserStatus.ACTIVE
+              and (p.category = :category or t in :tags)
+            order by p.ratingAvg desc, p.ratingCount desc, p.id desc
+            """)
+    List<Product> findRecommended(@Param("category") ProductCategory category, @Param("tags") Collection<String> tags, Pageable pageable);
+
     @Query("select p.category as category, count(p) as count from Product p where p.status = :status group by p.category")
     List<CategoryCount> countByCategory(@Param("status") ProductStatus status);
 
