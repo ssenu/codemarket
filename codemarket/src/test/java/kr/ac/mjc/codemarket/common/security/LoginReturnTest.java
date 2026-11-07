@@ -49,6 +49,26 @@ class LoginReturnTest extends IntegrationTestBase {
         login(TestUsers.PASSWORD, next).andExpect(redirectedUrl("/")).andExpect(authenticated());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/products/1/versions/2/download", "/api", "/%2e/api/x", "/./api/x", "/../api/x", "/x?a={b}", "/x{y}",
+            "/x\u0001y", "/x\ny", "/a b", "/a.b"})
+    void apiControlAndTemplateLikePathsAreIgnored(String next) throws Exception {
+        login(TestUsers.PASSWORD, next).andExpect(redirectedUrl("/")).andExpect(authenticated());
+    }
+
+    @Test
+    void queryAndHashAreKeptButTooLongNextIsIgnored() throws Exception {
+        login(TestUsers.PASSWORD, "/market?q=a&page=2#top").andExpect(redirectedUrl("/market?q=a&page=2#top"));
+        login(TestUsers.PASSWORD, "/" + "a".repeat(499)).andExpect(redirectedUrl("/" + "a".repeat(499)));
+        login(TestUsers.PASSWORD, "/" + "a".repeat(500)).andExpect(redirectedUrl("/"));
+    }
+
+    @Test
+    void loggedInUserWithBracesInNextGetsHomeNotServerError() throws Exception {
+        User user = testUsers.create("other@example.com", "회원");
+        mvc.perform(get("/login").param("next", "/x?a={b}").with(user(testUsers.principal(user)))).andExpect(redirectedUrl("/"));
+    }
+
     @Test
     void failedLoginKeepsNext() throws Exception {
         login("wrong-password1", "/products/5").andExpect(redirectedUrl("/login?error&next=%2Fproducts%2F5"));

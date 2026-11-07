@@ -192,6 +192,21 @@ class ProductVersionApprovalTest extends IntegrationTestBase {
     }
 
     @Test
+    void subresourceRequestsFromThisSiteDoNotConfirmThePurchase() throws Exception {
+        String url = "/api/products/" + product.getId() + "/versions/" + v1.getId() + "/download";
+        mvc.perform(get(url).with(user(testUsers.principal(buyer)))
+                        .header("Sec-Fetch-Site", "same-origin").header("Sec-Fetch-Mode", "no-cors").header("Sec-Fetch-Dest", "image"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("이 사이트 안에서 내려받아 주세요."));
+        assertThat(orderStatus()).isEqualTo(OrderStatus.PAID);
+
+        mvc.perform(get(url).with(user(testUsers.principal(buyer)))
+                        .header("Sec-Fetch-Site", "same-origin").header("Sec-Fetch-Mode", "navigate").header("Sec-Fetch-Dest", "document"))
+                .andExpect(status().isOk());
+        assertThat(orderStatus()).isEqualTo(OrderStatus.CONFIRMED);
+    }
+
+    @Test
     void crossSiteIsRefusedWithSiteMessageEvenForNonBuyerOrMissingVersion() throws Exception {
         User stranger = testUsers.create("stranger@example.com", "낯선이");
         mvc.perform(get("/api/products/" + product.getId() + "/versions/" + v1.getId() + "/download")

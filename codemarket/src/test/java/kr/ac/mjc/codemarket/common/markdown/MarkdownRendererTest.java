@@ -41,6 +41,27 @@ class MarkdownRendererTest {
     }
 
     @Test
+    void onlyExternalAndUploadedImagesKeepTheirSource() {
+        assertThat(renderer.render("![x](/api/products/1/versions/2/download)")).contains("src=\"\"").doesNotContain("/api/");
+        assertThat(renderer.render("![x][r]\n\n[r]: /api/x")).contains("src=\"\"").doesNotContain("/api/");
+        assertThat(renderer.render("![x](data:image/png;base64,AAAA)")).contains("src=\"\"").doesNotContain("data:");
+        assertThat(renderer.render("![x](/files/3)")).contains("src=\"/files/3\"");
+        assertThat(renderer.render("![x](HTTPS://cdn.example.com/a.png)")).contains("src=\"HTTPS://cdn.example.com/a.png\"");
+        assertThat(renderer.render("![x](/files/3/../../api/x)")).doesNotContain("/api/");
+    }
+
+    @Test
+    void autolinksAndReferenceLinksAreSanitizedToo() {
+        assertThat(renderer.render("<javascript:alert(1)>")).contains("href=\"\"").doesNotContainIgnoringCase("href=\"javascript");
+        assertThat(renderer.render("[r]\n\n[r]: javascript:alert(1)")).doesNotContainIgnoringCase("javascript:").contains("href=\"\"");
+    }
+
+    @Test
+    void relativeLinksStayLinks() {
+        assertThat(renderer.render("[상품](/products/1)")).contains("href=\"/products/1\"");
+    }
+
+    @Test
     void safeLinksStayAndOpenWithoutReferrer() {
         assertThat(renderer.render("[사이트](https://example.com/a?b=1)"))
                 .contains("<a rel=\"nofollow noopener noreferrer\" href=\"https://example.com/a?b=1\">사이트</a>");
