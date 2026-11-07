@@ -58,6 +58,11 @@ public class LicenseTier extends BaseEntity {
         this.active = false;
     }
 
+    /** 판매를 멈췄던 등급을 다시 판다. */
+    public void activate() {
+        this.active = true;
+    }
+
     private static void validatePrice(long price) {
         if (price < MIN_PRICE) {
             throw BusinessException.badRequest("가격은 1,000원 이상이어야 합니다.");

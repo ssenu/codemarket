@@ -41,4 +41,12 @@ class LicenseTierTest {
         tier.deactivate();
         assertThat(tier.isActive()).isFalse();
     }
+
+    @Test
+    void deactivatedTierCanBeSoldAgain() {
+        LicenseTier tier = new LicenseTier(source, LicenseTierType.PERSONAL, 1_000, null);
+        tier.deactivate();
+        tier.activate();
+        assertThat(tier.isActive()).isTrue();
+    }
 }

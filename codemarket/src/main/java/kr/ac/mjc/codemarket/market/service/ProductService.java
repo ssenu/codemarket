@@ -12,7 +12,7 @@ import kr.ac.mjc.codemarket.notification.service.NotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 상품 상태를 바꾸는 유일한 창구. 등록과 수정은 다음 단계(마켓·구매)에서 추가한다. */
+/** 관리자 심사와 평점 갱신. 팀원이 호출한다. 판매자의 등록, 수정, 심사 요청, 숨기기는 SellerProductService가 맡는다. */
 @Service
 public class ProductService {
 
