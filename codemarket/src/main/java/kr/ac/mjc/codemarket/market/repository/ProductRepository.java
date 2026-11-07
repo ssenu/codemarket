@@ -10,6 +10,7 @@ import kr.ac.mjc.codemarket.order.model.OrderStatus;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -43,4 +44,16 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
                      p.salesCount desc, p.id desc
             """)
     List<Product> findPopularSince(@Param("paid") Collection<OrderStatus> paid, @Param("since") LocalDateTime since, Pageable pageable);
+
+    /**
+     * 공개 상품이면 판매 수를 1 올리고 바뀐 행 수를 돌려준다. 엔티티의 @Version 검사 대신 조건부 UPDATE를 써서
+     * 같은 상품을 동시에 산 사람끼리 409로 충돌하지 않는다. version도 올려, 그사이 상품을 숨기거나 고친 요청
+     * (탈퇴 처리 포함)은 낙관적 잠금으로 실패하게 한다.
+     */
+    @Modifying
+    @Query("""
+            update Product p set p.salesCount = p.salesCount + 1, p.version = p.version + 1
+            where p.id = :id and p.status = kr.ac.mjc.codemarket.market.model.ProductStatus.PUBLISHED
+            """)
+    int increaseSalesIfPublished(@Param("id") long id);
 }

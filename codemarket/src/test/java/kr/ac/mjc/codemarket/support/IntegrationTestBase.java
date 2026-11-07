@@ -36,6 +36,9 @@ public abstract class IntegrationTestBase {
     protected FakeMailGateway mail;
 
     @Autowired
+    protected FakePaymentGateway paymentGateway;
+
+    @Autowired
     private JsonMapper jsonMapper;
 
     @Autowired
@@ -46,6 +49,7 @@ public abstract class IntegrationTestBase {
         databaseCleaner.clean();
         clock.reset();
         mail.clear();
+        paymentGateway.clear();
     }
 
     protected String json(Object value) {

@@ -30,6 +30,12 @@ public class TestSupportConfig {
         return new FakeMailGateway();
     }
 
+    @Bean
+    @Primary
+    public FakePaymentGateway fakePaymentGateway() {
+        return new FakePaymentGateway();
+    }
+
     /** @Async 메서드를 같은 스레드에서 실행해 테스트에서 바로 결과를 확인한다. */
     @Bean(name = "taskExecutor")
     public SyncTaskExecutor taskExecutor() {
