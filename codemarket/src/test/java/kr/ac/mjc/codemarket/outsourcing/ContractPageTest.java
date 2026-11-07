@@ -66,6 +66,16 @@ class ContractPageTest extends IntegrationTestBase {
                 .doesNotContain("pay-modal", "data-modal-open=\"pay-modal\"");
     }
 
+    /** 단계 이름에 번호("1. 설계")가 붙으므로 타임라인의 점은 번호를 되풀이하지 않는다(승인한 단계만 ✓). */
+    @Test
+    void eachMilestoneIsNumberedOnceInItsRow() throws Exception {
+        long contractId = outsourcing.draftContract(roomId);
+
+        String html = page(contractId, client);
+
+        assertThat(html).contains("1. 설계", "2. 개발").doesNotContain("class=\"step-dot\">1<", "class=\"step-dot\">2<");
+    }
+
     @Test
     void onceBothAgreeOnlyTheClientIsOfferedPayment() throws Exception {
         long contractId = outsourcing.draftContract(roomId);

@@ -104,7 +104,7 @@ public class Contract extends BaseEntity {
     /** 한 사람은 한 번만 동의한다. 다시 동의해 동의 시각이 바뀌지 않게 한다. */
     public void agree(long userId, LocalDateTime now) {
         if (status != ContractStatus.DRAFT) {
-            throw BusinessException.conflict("이미 동의가 끝난 계약입니다.");
+            throw BusinessException.conflict(status == ContractStatus.CANCELLED ? "취소된 계약입니다." : "이미 동의가 끝난 계약입니다.");
         }
         if (client.getId() == userId) {
             requireNotAgreed(clientAgreedAt);

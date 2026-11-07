@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -128,6 +130,18 @@ class MilestoneAutoApproveTest extends IntegrationTestBase {
             request = request.contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(body);
         }
         return mvc.perform(request).andReturn().getResponse().getStatus();
+    }
+
+    /** contract.js는 이 409 메시지의 "자동으로 승인되었습니다"를 보고 메시지를 보인 뒤 화면을 다시 불러온다(낡은 승인·수정 요청 버튼을 치운다). */
+    @Test
+    void theLateRevisionRefusalTellsTheClientTheMilestoneWasAutoApproved() throws Exception {
+        deliver(first);
+        clock.advance(Duration.ofDays(7).plusMinutes(30));
+
+        mvc.perform(post("/api/milestones/" + first + "/request-revision").with(user(testUsers.principal(client))).with(csrf())
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"reason\":\"늦은 요청\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("자동으로 승인되었습니다")));
     }
 
     @Test

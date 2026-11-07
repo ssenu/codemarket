@@ -11,7 +11,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * 결제 승인 뒤의 보상. 승인한 다음 DB가 롤백되면 승인을 취소해 돈만 빠져나가는 일이 없게 한다. 취소는 항상 WARN으로 남긴다.
  * 결제 메서드는 끝에서 flush하므로 제약 위반 같은 SQL 오류는 트랜잭션 본문에서 확정된다. 그 뒤에 COMMIT 자체가 실패하면
  * 스프링은 이를 롤백으로 알려 주는데(STATUS_UNKNOWN은 이 스택에서 오지 않는다), MySQL이 실제로는 커밋했을 수도 있다.
- * 그래도 취소하되 "커밋 결과가 불확실하다"고 기록해 사람이 대사할 수 있게 한다. 실제 PG에는 대사 절차가 필요하다(스펙 15장).
+ * 그래도 취소한다. 기록은 두 경우를 함께 적어("DB rolled back (or commit outcome uncertain)") 흔한 확정 롤백(중복 결제 409 등)을
+ * 조사거리로 잘못 알리지 않으면서, 드문 COMMIT 실패는 사람이 대사할 수 있게 한다. 실제 PG에는 대사 절차가 필요하다(스펙 15장).
  * 상품 주문(OrderService.pay)과 외주 계약(ContractService.pay)이 같은 규칙을 쓴다.
  * 결제 트랜잭션 안에서, 승인(PaymentGateway.confirm) 바로 뒤에 부른다.
  */
@@ -41,7 +42,7 @@ public class PaymentCompensation {
                 if (status == STATUS_COMMITTED) {
                     return;
                 }
-                log.warn("Payment compensation refund (DB commit outcome uncertain, reconcile if needed): key={}, tx={}, amount={}",
+                log.warn("Payment compensation: DB rolled back (or commit outcome uncertain), refunding: key={}, tx={}, amount={}",
                         paymentKey, transactionId, amount);
                 try {
                     gateway.refund(transactionId, amount);

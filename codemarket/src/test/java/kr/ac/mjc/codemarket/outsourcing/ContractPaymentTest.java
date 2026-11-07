@@ -205,6 +205,8 @@ class ContractPaymentTest extends IntegrationTestBase {
         act(client, "pay").andExpect(status().isConflict());
 
         assertThat(output.getAll()).contains("WARN").contains("key=contract-" + contractId).contains("tx=logged-tx").contains("amount=1000000");
+        // 여기의 롤백은 유일 키 위반으로 확정된 것이라 "커밋 결과가 불확실하다"고만 적으면 안 된다.
+        assertThat(output.getAll()).contains("DB rolled back (or commit outcome uncertain), refunding");
     }
 
     @Test

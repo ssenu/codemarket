@@ -40,11 +40,25 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // 자동 승인 기한(납품 후 7일)이 지난 수정 요청은 서버가 자동 승인으로 처리하고 409를 돌려준다(MilestoneService.requestRevision의
+  // "…이 단계는 자동으로 승인되었습니다."). 화면의 승인·수정 요청 버튼이 낡았으므로 메시지를 보인 뒤 다시 불러온다.
+  async function requestRevision() {
+    try {
+      await api.post(`/api/milestones/${milestoneId}/request-revision`, {
+        reason: document.getElementById("revision-reason").value,
+      });
+    } catch (e) {
+      if (e?.message?.includes("자동으로 승인되었습니다")) {
+        alert(e.message);
+        await done();
+      }
+      throw e;
+    }
+  }
+
   const submits = {
     approve: () => api.post(`/api/milestones/${milestoneId}/approve`),
-    revision: () => api.post(`/api/milestones/${milestoneId}/request-revision`, {
-      reason: document.getElementById("revision-reason").value,
-    }),
+    revision: requestRevision,
     deliver,
   };
 

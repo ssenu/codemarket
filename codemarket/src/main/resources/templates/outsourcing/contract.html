@@ -73,7 +73,7 @@
         <div class="card-body">
           <div class="steps">
             <div class="step" th:each="m : ${c.milestones}" th:classappend="${m.stepClass}">
-              <div class="step-dot" th:text="${m.status == 'APPROVED'} ? '✓' : ${m.seq}">1</div>
+              <div class="step-dot" aria-hidden="true" th:text="${m.status == 'APPROVED'} ? '✓' : ''">✓</div>
               <div class="step-body">
                 <div class="row-between wrap">
                   <b class="contract-name" th:text="${m.seq} + '. ' + ${m.title}">1. 기획 · 화면설계</b>

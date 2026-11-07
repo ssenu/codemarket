@@ -80,6 +80,18 @@ class ContractTest {
     }
 
     @Test
+    void agreeingAfterCancellationOrAfterBothAgreedSaysWhy() {
+        Contract cancelled = draft();
+        cancelled.cancel();
+        Contract agreed = draft();
+        agreed.agree(CLIENT, NOW);
+        agreed.agree(SELLER, NOW);
+
+        assertThatThrownBy(() -> cancelled.agree(CLIENT, NOW)).isInstanceOf(BusinessException.class).hasMessage("취소된 계약입니다.");
+        assertThatThrownBy(() -> agreed.agree(CLIENT, NOW)).isInstanceOf(BusinessException.class).hasMessage("이미 동의가 끝난 계약입니다.");
+    }
+
+    @Test
     void cancelOnlyBeforePayment() {
         Contract contract = draft();
         contract.cancel();
