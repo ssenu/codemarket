@@ -42,6 +42,43 @@ class QuoteTest {
     }
 
     @Test
+    void overflowingSumIsRejected() {
+        List<QuoteMilestone> items = List.of(item(Long.MAX_VALUE), item(Long.MAX_VALUE), item(3));
+        assertThatThrownBy(() -> QuoteMilestone.validate(items, 1)).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void nullListIsRejected() {
+        assertThatThrownBy(() -> QuoteMilestone.validate(null, 0)).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void nullItemIsRejected() {
+        List<QuoteMilestone> items = new ArrayList<>();
+        items.add(null);
+        assertThatThrownBy(() -> QuoteMilestone.validate(items, 1_000)).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void blankOrNullTitleIsRejected() {
+        QuoteMilestone blank = new QuoteMilestone(" ", "설명", 1_000, DUE);
+        QuoteMilestone missing = new QuoteMilestone(null, "설명", 1_000, DUE);
+        assertThatThrownBy(() -> QuoteMilestone.validate(List.of(blank), 1_000)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> QuoteMilestone.validate(List.of(missing), 1_000)).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void sumBelowTotalIsRejected() {
+        assertThatThrownBy(() -> QuoteMilestone.validate(List.of(item(600_000), item(300_000)), 1_000_000))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void validListPasses() {
+        assertThatCode(() -> QuoteMilestone.validate(List.of(item(600_000), item(400_000)), 1_000_000)).doesNotThrowAnyException();
+    }
+
+    @Test
     void sentQuoteCanBeAcceptedDeclinedOrSupersededOnce() {
         ChatRoom room = new ChatRoom(user(1), user(2), null);
         Quote quote = new Quote(room, user(2), 1_000, "[]", 2, "납품물");

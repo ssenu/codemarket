@@ -29,16 +29,41 @@ class OutsourcingModelTest {
     }
 
     @Test
-    void openRequestCanBeClosedOrMatched() {
-        OutsourcingRequest closed = request();
-        closed.close();
-        assertThat(closed.getStatus()).isEqualTo(RequestStatus.CLOSED);
-        assertThatThrownBy(closed::markMatched).isInstanceOf(BusinessException.class);
+    void openRequestBecomesMatched() {
+        OutsourcingRequest request = request();
+        request.markMatched();
+        assertThat(request.getStatus()).isEqualTo(RequestStatus.MATCHED);
+    }
 
-        OutsourcingRequest matched = request();
-        matched.markMatched();
-        assertThat(matched.getStatus()).isEqualTo(RequestStatus.MATCHED);
-        assertThatThrownBy(matched::close).isInstanceOf(BusinessException.class);
+    @Test
+    void matchedRequestStaysMatchedWhenMatchedAgain() {
+        OutsourcingRequest request = request();
+        request.markMatched();
+        request.markMatched();
+        assertThat(request.getStatus()).isEqualTo(RequestStatus.MATCHED);
+    }
+
+    @Test
+    void matchedRequestCanBeClosed() {
+        OutsourcingRequest request = request();
+        request.markMatched();
+        request.close();
+        assertThat(request.getStatus()).isEqualTo(RequestStatus.CLOSED);
+    }
+
+    @Test
+    void closedRequestStaysClosedWhenMatched() {
+        OutsourcingRequest request = request();
+        request.close();
+        request.markMatched();
+        assertThat(request.getStatus()).isEqualTo(RequestStatus.CLOSED);
+    }
+
+    @Test
+    void closingTwiceIsConflict() {
+        OutsourcingRequest request = request();
+        request.close();
+        assertThatThrownBy(request::close).isInstanceOf(BusinessException.class);
     }
 
     @Test

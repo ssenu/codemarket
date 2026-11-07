@@ -74,20 +74,18 @@ public class OutsourcingRequest extends BaseEntity {
         return targetSeller == null;
     }
 
-    public void close() {
-        requireOpen();
-        status = RequestStatus.CLOSED;
-    }
-
+    /** 의뢰인이 마감한 뒤 결제해도 결제를 막지 않는다. 마감 상태는 그대로 둔다. */
     public void markMatched() {
-        requireOpen();
-        status = RequestStatus.MATCHED;
+        if (status == RequestStatus.OPEN) {
+            status = RequestStatus.MATCHED;
+        }
     }
 
-    private void requireOpen() {
-        if (status != RequestStatus.OPEN) {
+    public void close() {
+        if (status == RequestStatus.CLOSED) {
             throw BusinessException.conflict("이미 마감된 요청입니다.");
         }
+        status = RequestStatus.CLOSED;
     }
 
     public User getClient() {
