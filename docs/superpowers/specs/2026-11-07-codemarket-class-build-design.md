@@ -197,7 +197,7 @@ Git에 올라가는 `application.yaml`에는 비밀값을 넣지 않고 환경�
 |---|---|---|
 | `product` | seller_id, type(`EXECUTABLE`,`SOURCE`), category, title(60), summary(120), description(MEDIUMTEXT), demo_url, status, reject_reason, min_price, rating_avg, rating_count, sales_count, published_at, version | index (status, category). 보조 테이블 `product_screenshot`, `product_os`, `product_tech_stack` |
 | `license_tier` | product_id, tier(`PERSONAL`,`COMMERCIAL`,`EXTENDED`,`KEY`), price, device_limit, is_active | 실행파일은 `KEY`만, 소스코드는 나머지 셋만. 판매된 등급은 비활성화만 가능 |
-| `product_version` | product_id, version, changelog, file_id | unique (product_id, version) |
+| `product_version` | product_id, version, changelog, file_id, approved_at | unique (product_id, version) |
 | `orders` | buyer_id, product_id, license_tier_id, amount, fee_rate, fee_amount, status, refund_policy_agreed_at, paid_at, confirmed_at, refunded_at, version | index (buyer_id, status), (product_id, status) |
 | `license` | order_id, license_key, device_limit, revoked_at | order_id unique, license_key unique |
 | `payment` | order_id, contract_id, payer_id, amount, method, gateway, gateway_tx_id, status(`PAID`,`REFUNDED`), paid_at, refunded_at | order_id와 contract_id 중 하나만 값이 있음. gateway_tx_id unique |
@@ -298,7 +298,7 @@ issue      OPEN → ACKNOWLEDGED → IN_PROGRESS → RESOLVED
 
 - 판매자는 임시 저장(`DRAFT`) 후 `POST /api/products/{id}/submit`으로 심사를 요청한다. `app.product.auto-approve`가 켜져 있으면 바로 `PUBLISHED`가 된다.
 - `REJECTED` 상품을 수정하면 `DRAFT`로 돌아간다. `IN_REVIEW` 상품은 수정할 수 없다(409).
-- `PUBLISHED`나 `HIDDEN` 상품을 수정하거나 새 버전을 올리면 저장과 동시에 `IN_REVIEW`가 되어 목록에서 빠진다. 기존 구매자의 다운로드는 유지한다.
+- `PUBLISHED`나 `HIDDEN` 상품을 수정하거나 새 버전을 올리면 저장과 동시에 `IN_REVIEW`가 되어 목록에서 빠진다. 기존 구매자의 다운로드는 유지한다. 새 버전은 상품이 승인될 때 함께 승인되고, 그 전까지 구매자는 마지막으로 승인된 버전을 받는다. 판매자와 관리자는 승인 전 버전도 받는다.
 - 파일 제한: 스크린샷 이미지(PNG, JPEG, WebP) 5MB, 1~10장. 상품 파일 500MB(S3 전환 때 기존 스펙의 2GB로 복원). 채팅·납품 파일 100MB.
 - 가격은 1,000원 이상. `product.min_price`는 활성 등급의 최저가로 저장 시 갱신한다.
 - 목록 검색은 제목과 요약의 `LIKE`, 필터는 카테고리·유형·가격·OS·기술 스택, 정렬은 최신·인기·평점·가격, 페이지당 20개.
@@ -460,7 +460,7 @@ P01은 조회 전용이다.
 | 내 정보 | `PATCH /api/me/profile`, `PATCH /api/me/password`, `POST·PATCH /api/me/seller-profile`, `DELETE /api/me` | 회원 |
 | 파일 | `POST /api/files`, `GET /files/{id}`(공개 이미지), `GET /api/files/{id}/download`(채팅·납품 파일) | 업로드는 회원, 공개 이미지는 공개, 다운로드는 대화 당사자 |
 | 상품 | `POST /api/products`, `PATCH /api/products/{id}`, `POST /api/products/{id}/submit`, `/hide`, `/publish`, `/versions` | 판매자 본인 |
-| 다운로드 | `GET /api/products/{id}/versions/{versionId}/download` | 구매자, 판매자, 관리자 |
+| 다운로드 | `GET /api/products/{id}/versions/{versionId}/download` | 구매자, 판매자, 관리자. `Sec-Fetch-Site`가 있고 `same-origin`도 `none`도 아니면 403(다른 사이트의 링크로 구매가 확정되는 것을 막는다) |
 | 주문 | `POST /api/orders`, `POST /api/orders/{id}/pay`, `/refund`, `/license/reveal` | 주문자 |
 | 이슈 | `POST /api/products/{id}/issues`, `PATCH /api/issues/{id}/status`, `POST /api/issues/{id}/comments`, `/reopen`, `/private` | 7.3 규칙 |
 | AI | `POST /api/ai/estimates` | 공개 |

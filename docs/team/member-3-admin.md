@@ -13,6 +13,7 @@
   - `POST /api/admin/products/{id}/approve`: `ProductService.approve(id)`를 호출한다.
   - `POST /api/admin/products/{id}/reject`: 본문 `{ "reason": "사유" }`로 `ProductService.reject(id, reason)`을 호출한다.
   - 승인과 반려 규칙, 판매자 알림은 이 메서드가 처리한다. 상태를 직접 바꾸지 않는다.
+  - 새 버전으로 재심사에 들어온 상품은 M02에서 '심사 대기' 버전을 내려받아 확인한 뒤 승인한다. 승인하면 그 버전이 기존 구매자에게 열린다.
 - **회원:** 닉네임, 이메일, 역할, 상태, 가입일. 조회 전용이다. 이메일은 `k***@example.com`처럼 앞 글자만 보이게 가린다. 탈퇴 회원은 이메일이 null이니 빈칸으로 둔다. 페이지당 20개로 나눈다.
 
 ## 2. 제작자 목록 (`GET /creators`, O05)
