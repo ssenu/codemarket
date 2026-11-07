@@ -66,7 +66,7 @@
 
 ## 테스트
 
-`IntegrationTestBase`를 상속하면 실제 MySQL과 보안 필터로 시험한다. 테스트마다 DB를 비운다. 자기 부분에 정상 동작 1개, 권한 1개 이상을 쓴다. 공개 상품은 `testProducts.published(seller, "제목", 29_000)`로 만들고(승인된 버전과 등급 하나가 딸려 온다) 등급은 `testProducts.firstTier(product)`로 얻는다. 결제 완료 주문은 `orderService.create(buyerId, tierId)` 뒤에 `orderService.pay(orderId, buyerId, true)`로 만든다(결제는 가짜 `FakePaymentGateway`가 받는다). 이때 `@Autowired OrderService orderService`를 직접 주입해야 하고(`IntegrationTestBase`에는 없다), `pay`는 `@Transactional` 테스트 메서드나 `TransactionTemplate` 안에서 부르면 안 된다(자체 READ COMMITTED 트랜잭션이 필요해 `IllegalStateException`이 난다).
+`IntegrationTestBase`를 상속하면 실제 MySQL과 보안 필터로 시험한다. 테스트마다 DB를 비운다. 자기 부분에 정상 동작 1개, 권한 1개 이상을 쓴다. 공개 상품은 `testProducts.published(seller, "제목", 29_000)`로 만들고(승인된 버전과 등급 하나가 딸려 온다) 등급은 `testProducts.firstTier(product)`로 얻는다. 결제 완료 주문은 `orderService.create(buyerId, tierId)` 뒤에 `orderService.pay(orderId, buyerId, true)`로 만든다(결제는 가짜 `FakePaymentGateway`가 받는다). 이때 `@Autowired OrderService orderService`를 직접 주입해야 하고(`IntegrationTestBase`에는 없다), `pay`는 `@Transactional` 테스트 메서드나 `TransactionTemplate` 안에서 부르면 안 된다(자체 READ COMMITTED 트랜잭션이 필요해 `IllegalStateException`이 난다). 결제를 마친 회원만 있으면 되면 `testIssues.buyer(product, "buyer@example.com", "김민준")` 한 줄로 만든다(주문 id가 필요하면 `testIssues.pay(product, user)`).
 
     class SampleTest extends IntegrationTestBase {
         @Test

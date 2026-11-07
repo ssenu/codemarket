@@ -162,7 +162,8 @@ public class DevDataLoader implements ApplicationRunner {
         LicenseTier excelOne = tier(excelBot, LicenseTierType.KEY, 29_000, 1);
         tier(excelBot, LicenseTierType.KEY, 59_000, 3);
         excelBot.updateMinPrice(29_000);
-        ProductVersion excelVersion = version(excelBot, jihun, "2.3.1", "매크로 실행 오류를 고쳤습니다.", now);
+        ProductVersion excelOld = version(excelBot, jihun, "2.3.0", "CSV로 저장하는 기능을 넣었습니다.", now);
+        ProductVersion excelVersion = version(excelBot, jihun, "2.3.1", "매크로 실행 오류와 CSV 한글 깨짐을 고쳤습니다.", now);
 
         Product shop = product(seoyeon, ProductType.SOURCE, ProductCategory.WEB_TEMPLATE, "Next.js 쇼핑몰 스타터",
                 "결제 연동까지 끝낸 쇼핑몰 템플릿", "상품, 장바구니, 결제가 연결된 쇼핑몰 소스코드입니다.", List.of("Next.js", "TypeScript"), now);
@@ -192,14 +193,7 @@ public class DevDataLoader implements ApplicationRunner {
         purchase(minjun, excelBot, excelOne, now, false);
         purchase(minjun, shop, shopPersonal, now, true);
 
-        Issue bug = issues.save(new Issue(excelBot, minjun, IssueType.BUG, "암호가 걸린 파일에서 매크로가 멈춥니다",
-                "암호가 걸린 xlsx 파일을 열면 진행률이 40%에서 멈춥니다.", "Windows 11", excelVersion));
-        bug.acknowledge();
-        bug.startProgress();
-        bug.recordSellerReply(now);
-        issueComments.save(new IssueComment(bug, jihun, IssueCommentKind.COMMENT, "재현했습니다. 다음 버전에서 고치겠습니다."));
-        issueComments.save(new IssueComment(bug, jihun, IssueCommentKind.STATUS_CHANGE, "상태를 진행 중으로 바꿨습니다."));
-        issues.save(new Issue(excelBot, minjun, IssueType.QUESTION, "맥에서도 쓸 수 있나요?", "맥 버전 계획이 있는지 궁금합니다.", null, null));
+        sampleIssues(excelBot, minjun, jihun, excelOld, excelVersion, now);
 
         sampleContract(minjun, seoyeon, now);
 
@@ -217,6 +211,33 @@ public class DevDataLoader implements ApplicationRunner {
         notifications.notify(jihun.getId(), NotificationType.ORDER_RECEIVED, "ExcelBot Pro 주문이 들어왔습니다.", "/seller");
 
         log.info("개발용 샘플 데이터를 넣었습니다. 예: minjun@example.com / {}", SAMPLE_PASSWORD);
+    }
+
+    /** 이슈 네 건: 진행 중, 열림, 해결됨(v2.3.0에서 생겨 v2.3.1에서 해결), 판매자가 비공개로 돌린 보안 문제. 상태 변경마다 기록을 남긴다. */
+    private void sampleIssues(Product product, User buyer, User seller, ProductVersion older, ProductVersion latest, LocalDateTime now) {
+        Issue bug = issues.save(new Issue(product, buyer, IssueType.BUG, "암호가 걸린 파일에서 매크로가 멈춥니다",
+                "암호가 걸린 xlsx 파일을 열면 진행률이 **40%에서** 멈춥니다.\n\n1. 암호 파일 열기\n2. 매크로 실행", "Windows 11", latest));
+        bug.acknowledge();
+        issueComments.save(new IssueComment(bug, seller, IssueCommentKind.STATUS_CHANGE, "상태를 확인됨으로 바꿨습니다."));
+        bug.recordSellerReply(now);
+        issueComments.save(new IssueComment(bug, seller, IssueCommentKind.COMMENT, "재현했습니다. 다음 버전에서 고치겠습니다."));
+        bug.startProgress();
+        issueComments.save(new IssueComment(bug, seller, IssueCommentKind.STATUS_CHANGE, "상태를 진행 중으로 바꿨습니다."));
+
+        issues.save(new Issue(product, buyer, IssueType.QUESTION, "맥에서도 쓸 수 있나요?", "맥 버전 계획이 있는지 궁금합니다.", null, null));
+
+        Issue csv = issues.save(new Issue(product, buyer, IssueType.BUG, "CSV로 저장하면 한글이 깨집니다",
+                "엑셀에서 CSV로 저장한 파일을 메모장으로 열면 한글이 깨집니다.", "Windows 10 · Excel 2019", older));
+        csv.acknowledge();
+        csv.startProgress();
+        csv.recordSellerReply(now);
+        issueComments.save(new IssueComment(csv, seller, IssueCommentKind.COMMENT, "UTF-8 BOM을 넣도록 고쳤습니다. 내 정보에서 v2.3.1을 받아 주세요."));
+        csv.resolve(latest, now);
+        issueComments.save(new IssueComment(csv, seller, IssueCommentKind.STATUS_CHANGE, "v2.3.1에서 해결됨으로 표시했습니다."));
+
+        Issue security = issues.save(new Issue(product, buyer, IssueType.BUG, "라이선스 키 하나로 여러 PC에서 인증됩니다",
+                "키를 다른 PC에 넣어도 인증됩니다. 알려지면 악용될 수 있어 비공개로 남깁니다.", "Windows 11", latest));
+        security.changePrivacy(true);
     }
 
     private User user(String email, String nickname, LocalDateTime now) {

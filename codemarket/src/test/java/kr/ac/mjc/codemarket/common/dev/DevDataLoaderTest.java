@@ -4,6 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import kr.ac.mjc.codemarket.ai.repository.AiEstimateRepository;
+import kr.ac.mjc.codemarket.issue.model.Issue;
+import kr.ac.mjc.codemarket.issue.model.IssueComment;
+import kr.ac.mjc.codemarket.issue.model.IssueCommentKind;
+import kr.ac.mjc.codemarket.issue.model.IssueStatus;
+import kr.ac.mjc.codemarket.issue.repository.IssueCommentRepository;
 import kr.ac.mjc.codemarket.issue.repository.IssueRepository;
 import kr.ac.mjc.codemarket.market.model.Product;
 import kr.ac.mjc.codemarket.market.model.ProductStatus;
@@ -26,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -53,6 +59,8 @@ class DevDataLoaderTest {
     private LicenseRepository licenses;
     @Autowired
     private IssueRepository issues;
+    @Autowired
+    private IssueCommentRepository issueComments;
     @Autowired
     private ContractRepository contracts;
     @Autowired
@@ -106,8 +114,23 @@ class DevDataLoaderTest {
     }
 
     @Test
+    void sampleIssuesCoverEveryStateWithHistory() {
+        tx.executeWithoutResult(status -> {
+            List<Issue> all = issues.findAll(Sort.by("id"));
+            assertThat(all).extracting(Issue::getStatus)
+                    .containsExactly(IssueStatus.IN_PROGRESS, IssueStatus.OPEN, IssueStatus.RESOLVED, IssueStatus.OPEN);
+            assertThat(all.get(0).getFirstSellerReplyAt()).isNotNull();
+            assertThat(issueComments.findByIssueIdOrderByIdAsc(all.get(0).getId())).extracting(IssueComment::getKind)
+                    .containsExactly(IssueCommentKind.STATUS_CHANGE, IssueCommentKind.COMMENT, IssueCommentKind.STATUS_CHANGE);
+            assertThat(all.get(2).getAffectedVersion().getVersion()).isEqualTo("2.3.0");
+            assertThat(all.get(2).getResolvedVersion().getVersion()).isEqualTo("2.3.1");
+            assertThat(all.get(3).isPrivateIssue()).isTrue();
+        });
+    }
+
+    @Test
     void otherSamplesExist() {
-        assertThat(issues.count()).isEqualTo(2);
+        assertThat(issues.count()).isEqualTo(4);
         assertThat(proposals.count()).isEqualTo(1);
         assertThat(estimates.count()).isEqualTo(1);
     }

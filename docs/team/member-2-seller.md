@@ -43,7 +43,7 @@ DB에 의존하지 않는 순수 클래스 `seller/service/SettlementCalculator`
 
 ## 3. 대시보드 (`GET /seller`, P01)
 
-- 요약: 이번 달 매출(`PAID`, `CONFIRMED` 주문의 `paidAt` 기준 + 승인 마일스톤), 정산 예정액, 진행 중 외주 수, 미응답 이슈 수(`firstSellerReplyAt`이 null인 `OPEN` 이슈).
+- 요약: 이번 달 매출(`PAID`, `CONFIRMED` 주문의 `paidAt` 기준 + 승인 마일스톤), 정산 예정액, 진행 중 외주 수, 미응답 이슈 수(`firstSellerReplyAt`이 null이고 상태가 `OPEN`, `ACKNOWLEDGED`, `IN_PROGRESS`인 이슈. 상태만 바꾸고 댓글을 달지 않았으면 아직 답하지 않은 것이다). 이슈 응답률과 평균 해결 시간은 직접 계산하지 않고 `IssueStatsService.forSeller(sellerId)`(`issue/service`)를 부른다.
 - 최근 6개월 매출 막대그래프. `style.css`의 `.bar-chart`를 쓴다.
 - 받은 외주 요청(`#requests`, 링크 `/chat/{roomId}`), 이슈함(`#issues`, 링크 `/products/{id}/issues/{issueId}`), 최근 주문, 상품 상태(링크 `/seller/products/{id}/edit`).
 - 집계는 GROUP BY 쿼리로 한다. 목록을 모두 읽어 자바에서 더하지 않는다.
