@@ -33,7 +33,7 @@ public class CheckoutQueryService {
                 .orElseThrow(() -> BusinessException.notFound("주문을 찾을 수 없습니다."));
         Product product = order.getProduct();
         LicenseTier tier = order.getLicenseTier();
-        String latest = versions.findByProductIdOrderByIdDesc(product.getId()).stream().findFirst().map(ProductVersion::getVersion).orElse(null);
+        String latest = versions.findByProductIdAndApprovedAtIsNotNullOrderByIdDesc(product.getId()).stream().findFirst().map(ProductVersion::getVersion).orElse(null);
         String thumbUrl = product.getScreenshotFileIds().isEmpty() ? null : "/files/" + product.getScreenshotFileIds().getFirst();
         long amount = order.getAmount();
         long vat = amount / 11;

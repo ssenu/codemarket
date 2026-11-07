@@ -91,7 +91,7 @@ public class SellerProductQueryService {
                 .orElseThrow(() -> BusinessException.notFound("상품을 찾을 수 없습니다."));
         List<Screenshot> shots = product.getScreenshotFileIds().stream().map(id -> new Screenshot(id, "/files/" + id)).toList();
         List<VersionRow> versionRows = versions.findByProductIdOrderByIdDesc(productId).stream()
-                .map(v -> new VersionRow(v.getVersion(), v.getCreatedAt().format(DATE), v.getChangelog(), v.getFile().getOriginalName()))
+                .map(v -> new VersionRow(v.getVersion(), v.getCreatedAt().format(DATE), v.getChangelog(), v.getFile().getOriginalName(), !v.isApproved()))
                 .toList();
         ProductStatus status = product.getStatus();
         return new ProductForm(product.getId(), status.name(), ProductOptions.statusLabel(status), product.getRejectReason(),

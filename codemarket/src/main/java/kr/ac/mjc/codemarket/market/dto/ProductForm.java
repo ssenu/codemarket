@@ -24,6 +24,6 @@ public record ProductForm(Long id, String status, String statusLabel, String rej
     public record TierRow(String tier, Integer deviceLimit, String label, String description, boolean checked, Long price) {
     }
 
-    public record VersionRow(String version, String date, String changelog, String fileName) {
+    public record VersionRow(String version, String date, String changelog, String fileName, boolean pending) {
     }
 }

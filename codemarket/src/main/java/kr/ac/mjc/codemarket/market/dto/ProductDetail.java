@@ -27,7 +27,8 @@ public record ProductDetail(long id, String title, String summary, String typeLa
         return published && hasTiers ? "BUY" : "UNAVAILABLE";
     }
 
-    public record Version(String version, String date, String changelog) {
+    /** pending은 관리자 심사 전 버전이다. 판매자와 관리자에게만 보인다. */
+    public record Version(String version, String date, String changelog, boolean pending) {
     }
 
     public record Tier(long id, String label, String description, long price) {

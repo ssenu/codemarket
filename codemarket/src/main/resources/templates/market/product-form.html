@@ -117,7 +117,7 @@
               <div th:if="${!#lists.isEmpty(form.versions)}" class="mb-16">
                 <div class="label mb-8">올린 버전</div>
                 <div class="key-box mb-8" th:each="v : ${form.versions}">
-                  <span><b th:text="'v' + ${v.version}">v1.0.0</b> · <span th:text="${v.fileName}">app.zip</span></span><span class="xs subtle" th:text="${v.date}">2026-11-16</span>
+                  <span><b th:text="'v' + ${v.version}">v1.0.0</b> · <span th:text="${v.fileName}">app.zip</span> <span class="tag" th:if="${v.pending}">심사 대기</span></span><span class="xs subtle" th:text="${v.date}">2026-11-16</span>
                 </div>
               </div>
               <fieldset class="plain-fieldset" th:disabled="${!form.editable}">

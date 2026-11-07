@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 상품 파일 다운로드 권한. 결제한 구매자(PAID, CONFIRMED), 판매자, 관리자만 받는다.
  * 상품이 숨겨지거나 재심사 중이어도, 판매자가 탈퇴해도 이미 산 사람은 계속 받는다.
+ * 단 구매자는 관리자가 승인한 버전만 받는다. 판매자와 관리자는 승인 전 버전도 받는다.
  */
 @Service
 public class DownloadService {
@@ -52,6 +53,10 @@ public class DownloadService {
                 throw BusinessException.notFound("파일을 찾을 수 없습니다.");
             }
             throw BusinessException.forbidden("구매한 회원만 내려받을 수 있습니다.");
+        }
+        // 심사 전 버전은 판매자와 관리자만 받는다. 받지 못한 다운로드로 구매가 확정되면 안 되므로 확정보다 먼저 막는다.
+        if (!version.isApproved() && !product.isOwnedBy(viewerId) && !admin) {
+            throw BusinessException.notFound("파일을 찾을 수 없습니다.");
         }
         StoredFile file = version.getFile();
         if (!storage.open(file.getStorageKey()).isReadable()) {

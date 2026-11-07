@@ -46,10 +46,12 @@ public class SellerProductService {
     private final UserRepository users;
     private final SellerProfileRepository sellers;
     private final AppProperties properties;
+    private final ProductVersionApprover versionApprover;
     private final Clock clock;
 
     public SellerProductService(ProductRepository products, LicenseTierRepository tiers, ProductVersionRepository versions,
-            StoredFileRepository files, UserRepository users, SellerProfileRepository sellers, AppProperties properties, Clock clock) {
+            StoredFileRepository files, UserRepository users, SellerProfileRepository sellers, AppProperties properties,
+            ProductVersionApprover versionApprover, Clock clock) {
         this.products = products;
         this.tiers = tiers;
         this.versions = versions;
@@ -57,6 +59,7 @@ public class SellerProductService {
         this.users = users;
         this.sellers = sellers;
         this.properties = properties;
+        this.versionApprover = versionApprover;
         this.clock = clock;
     }
 
@@ -84,9 +87,12 @@ public class SellerProductService {
         if (request.type() != null && request.type() != product.getType()) {
             throw BusinessException.badRequest("상품 유형은 바꿀 수 없습니다.");
         }
-        product.markEdited(autoApprove(), LocalDateTime.now(clock));
+        LocalDateTime now = LocalDateTime.now(clock);
+        product.markEdited(autoApprove(), now);
         applyDetails(product, request, sellerId);
         syncTiers(product, request.tiers());
+        // 자동 승인으로 바로 공개되면 심사를 기다리던 버전도 함께 승인된다.
+        versionApprover.approvePendingIfPublished(product, now);
     }
 
     @Transactional
@@ -99,8 +105,10 @@ public class SellerProductService {
         if (versions.existsByProductIdAndVersion(productId, request.version())) {
             throw BusinessException.conflict("이미 올린 버전입니다: " + request.version());
         }
-        product.markEdited(autoApprove(), LocalDateTime.now(clock));
+        LocalDateTime now = LocalDateTime.now(clock);
+        product.markEdited(autoApprove(), now);
         ProductVersion version = versions.save(new ProductVersion(product, request.version(), request.changelog(), file));
+        versionApprover.approvePendingIfPublished(product, now);
         return new VersionCreated(version.getId(), version.getVersion());
     }
 
@@ -118,7 +126,9 @@ public class SellerProductService {
                 throw BusinessException.badRequest("상품 파일을 올려 주세요.");
             }
         }
-        product.submit(autoApprove(), LocalDateTime.now(clock));
+        LocalDateTime now = LocalDateTime.now(clock);
+        product.submit(autoApprove(), now);
+        versionApprover.approvePendingIfPublished(product, now);
     }
 
     @Transactional
@@ -128,7 +138,9 @@ public class SellerProductService {
 
     @Transactional
     public void publish(long productId, long sellerId) {
-        ownProduct(productId, sellerId).publish();
+        Product product = ownProduct(productId, sellerId);
+        product.publish();
+        versionApprover.approvePendingIfPublished(product, LocalDateTime.now(clock));
     }
 
     private Product ownProduct(long productId, long sellerId) {

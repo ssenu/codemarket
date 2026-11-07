@@ -18,11 +18,14 @@ public class ProductService {
 
     private final ProductRepository products;
     private final NotificationService notifications;
+    private final ProductVersionApprover versionApprover;
     private final Clock clock;
 
-    public ProductService(ProductRepository products, NotificationService notifications, Clock clock) {
+    public ProductService(ProductRepository products, NotificationService notifications, ProductVersionApprover versionApprover,
+            Clock clock) {
         this.products = products;
         this.notifications = notifications;
+        this.versionApprover = versionApprover;
         this.clock = clock;
     }
 
@@ -30,7 +33,10 @@ public class ProductService {
     @Transactional
     public void approve(long productId) {
         Product product = get(productId);
-        product.approve(LocalDateTime.now(clock));
+        LocalDateTime now = LocalDateTime.now(clock);
+        product.approve(now);
+        // 심사를 기다리던 새 버전이 이 순간 기존 구매자에게 열린다.
+        versionApprover.approvePendingIfPublished(product, now);
         notifications.notify(product.getSeller().getId(), NotificationType.PRODUCT_APPROVED,
                 "'%s' 상품이 승인되어 공개되었습니다.".formatted(product.getTitle()), "/products/" + productId);
     }

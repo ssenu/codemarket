@@ -162,7 +162,7 @@ public class DevDataLoader implements ApplicationRunner {
         LicenseTier excelOne = tier(excelBot, LicenseTierType.KEY, 29_000, 1);
         tier(excelBot, LicenseTierType.KEY, 59_000, 3);
         excelBot.updateMinPrice(29_000);
-        ProductVersion excelVersion = version(excelBot, jihun, "2.3.1", "매크로 실행 오류를 고쳤습니다.");
+        ProductVersion excelVersion = version(excelBot, jihun, "2.3.1", "매크로 실행 오류를 고쳤습니다.", now);
 
         Product shop = product(seoyeon, ProductType.SOURCE, ProductCategory.WEB_TEMPLATE, "Next.js 쇼핑몰 스타터",
                 "결제 연동까지 끝낸 쇼핑몰 템플릿", "상품, 장바구니, 결제가 연결된 쇼핑몰 소스코드입니다.", List.of("Next.js", "TypeScript"), now);
@@ -171,7 +171,7 @@ public class DevDataLoader implements ApplicationRunner {
         tier(shop, LicenseTierType.COMMERCIAL, 190_000, null);
         tier(shop, LicenseTierType.EXTENDED, 390_000, null);
         shop.updateMinPrice(89_000);
-        version(shop, seoyeon, "1.0.0", "첫 공개 버전입니다.");
+        version(shop, seoyeon, "1.0.0", "첫 공개 버전입니다.", now);
 
         Product discordBot = product(haeun, ProductType.SOURCE, ProductCategory.AI_DATA, "디스코드 운영 봇",
                 "Python으로 만든 서버 운영 봇", "입장 안내, 경고, 로그를 자동으로 처리합니다.", List.of("Python"), now);
@@ -179,7 +179,7 @@ public class DevDataLoader implements ApplicationRunner {
         tier(discordBot, LicenseTierType.PERSONAL, 19_000, null);
         tier(discordBot, LicenseTierType.COMMERCIAL, 49_000, null);
         discordBot.updateMinPrice(19_000);
-        version(discordBot, haeun, "0.9.2", "경고 명령을 추가했습니다.");
+        version(discordBot, haeun, "0.9.2", "경고 명령을 추가했습니다.", now);
 
         Product pos = new Product(jihun, ProductType.EXECUTABLE, ProductCategory.UTILITY, "소상공인 POS",
                 "재고까지 함께 관리하는 POS", "매출과 재고를 한 화면에서 관리합니다.");
@@ -187,7 +187,7 @@ public class DevDataLoader implements ApplicationRunner {
         pos.submit(false, now);
         products.save(pos);
         tier(pos, LicenseTierType.KEY, 49_000, 1);
-        version(pos, jihun, "1.0.0", "심사 요청 버전입니다.");
+        version(pos, jihun, "1.0.0", "심사 요청 버전입니다.", null);
 
         purchase(minjun, excelBot, excelOne, now, false);
         purchase(minjun, shop, shopPersonal, now, true);
@@ -243,12 +243,17 @@ public class DevDataLoader implements ApplicationRunner {
         return tiers.save(new LicenseTier(product, type, price, deviceLimit));
     }
 
-    private ProductVersion version(Product product, User seller, String version, String changelog) {
+    /** approvedAt이 null이면 심사 전 버전이다. 공개 상품의 버전은 승인된 상태로 만든다. */
+    private ProductVersion version(Product product, User seller, String version, String changelog, LocalDateTime approvedAt) {
         byte[] content = "개발용 샘플 파일입니다.".getBytes(StandardCharsets.UTF_8);
         String key = storage.save(new ByteArrayInputStream(content));
         StoredFile file = files.save(new StoredFile(seller, product.getTitle() + "-" + version + ".zip", key, content.length,
                 "application/octet-stream", false));
-        return versions.save(new ProductVersion(product, version, changelog, file));
+        ProductVersion created = new ProductVersion(product, version, changelog, file);
+        if (approvedAt != null) {
+            created.approve(approvedAt);
+        }
+        return versions.save(created);
     }
 
     private void purchase(User buyer, Product product, LicenseTier tier, LocalDateTime now, boolean confirmed) {

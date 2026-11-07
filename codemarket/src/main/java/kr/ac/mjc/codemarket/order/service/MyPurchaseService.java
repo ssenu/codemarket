@@ -48,7 +48,7 @@ public class MyPurchaseService {
         if (list.isEmpty()) {
             return List.of();
         }
-        Map<Long, ProductVersion> latest = versions.findLatestByProductIds(list.stream().map(o -> o.getProduct().getId()).distinct().toList())
+        Map<Long, ProductVersion> latest = versions.findLatestApprovedByProductIds(list.stream().map(o -> o.getProduct().getId()).distinct().toList())
                 .stream().collect(Collectors.toMap(v -> v.getProduct().getId(), Function.identity()));
         Map<Long, License> keys = licenses.findByOrderIdIn(list.stream().map(Order::getId).toList()).stream()
                 .collect(Collectors.toMap(l -> l.getOrder().getId(), Function.identity()));

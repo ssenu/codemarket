@@ -58,8 +58,10 @@ public class ProductDetailService {
             throw BusinessException.notFound("상품을 찾을 수 없습니다.");
         }
 
-        List<ProductVersion> versionList = versions.findByProductIdOrderByIdDesc(productId);
-        ProductVersion latest = versionList.isEmpty() ? null : versionList.getFirst();
+        // 심사 전 버전은 판매자와 관리자에게만 보인다. 최신 버전은 누구에게나 승인된 것 중에서 고른다.
+        List<ProductVersion> versionList = versions.findByProductIdOrderByIdDesc(productId).stream()
+                .filter(v -> v.isApproved() || owner || admin).toList();
+        ProductVersion latest = versionList.stream().filter(ProductVersion::isApproved).findFirst().orElse(null);
         List<ProductDetail.Tier> tierList = tiers.findByProductId(productId).stream()
                 .filter(LicenseTier::isActive)
                 .sorted(Comparator.comparingLong(LicenseTier::getPrice))
@@ -83,7 +85,7 @@ public class ProductDetailService {
                 updated, shots, ProductOptions.categoryIcon(product.getCategory()), "th-" + (product.getId() % 6 + 1),
                 markdown.render(product.getDescription()), List.copyOf(product.getOperatingSystems()), List.copyOf(product.getTechStack()),
                 product.getDemoUrl(), latest == null ? null : fileSize(latest.getFile().getSizeBytes()),
-                versionList.stream().map(v -> new ProductDetail.Version(v.getVersion(), v.getCreatedAt().format(DATE), v.getChangelog())).toList(),
+                versionList.stream().map(v -> new ProductDetail.Version(v.getVersion(), v.getCreatedAt().format(DATE), v.getChangelog(), !v.isApproved())).toList(),
                 tierList, sellerCard, ProductDetail.buyState(owner, viewerId != null, purchased, published, !tierList.isEmpty()),
                 related(product));
     }

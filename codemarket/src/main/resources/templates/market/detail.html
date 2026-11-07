@@ -67,9 +67,9 @@
         <div class="tab-panel" data-panel="versions">
           <div class="card" th:if="${!#lists.isEmpty(detail.versions)}">
             <div class="list-item" th:each="v, stat : ${detail.versions}">
-              <span class="badge mono" th:classappend="${stat.first} ? 'badge-primary' : 'badge-gray'" th:text="'v' + ${v.version}">v2.3.1</span>
+              <span class="badge mono" th:classappend="${v.version == detail.latestVersion} ? 'badge-primary' : 'badge-gray'" th:text="'v' + ${v.version}">v2.3.1</span>
               <div style="flex:1">
-                <div class="row-between"><span></span><span class="xs subtle" th:text="${v.date}">2026-10-21</span></div>
+                <div class="row-between"><span class="tag" th:if="${v.pending}">심사 대기</span><span th:unless="${v.pending}"></span><span class="xs subtle" th:text="${v.date}">2026-10-21</span></div>
                 <p class="small muted mt-8" style="white-space:pre-line" th:text="${v.changelog}">변경 내용</p>
               </div>
             </div>

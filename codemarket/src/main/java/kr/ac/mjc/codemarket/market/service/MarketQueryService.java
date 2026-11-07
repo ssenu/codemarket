@@ -72,7 +72,7 @@ public class MarketQueryService {
             return List.of();
         }
         List<Long> ids = list.stream().map(Product::getId).toList();
-        Map<Long, String> latest = versions.findLatestByProductIds(ids).stream()
+        Map<Long, String> latest = versions.findLatestApprovedByProductIds(ids).stream()
                 .collect(Collectors.toMap(v -> v.getProduct().getId(), ProductVersion::getVersion));
         Map<Long, Long> tierCounts = tiers.countActiveByProductIds(ids).stream()
                 .collect(Collectors.toMap(LicenseTierRepository.ProductTierCount::getProductId, LicenseTierRepository.ProductTierCount::getCount));

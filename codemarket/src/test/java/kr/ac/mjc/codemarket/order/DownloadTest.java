@@ -175,7 +175,9 @@ class DownloadTest extends IntegrationTestBase {
         byte[] content = "v2".getBytes(StandardCharsets.UTF_8);
         String key = storage.save(new ByteArrayInputStream(content));
         StoredFile file = files.save(new StoredFile(seller, "엑셀봇 \"최신\"; v2.zip", key, content.length, "application/octet-stream", false));
-        ProductVersion v2 = versions.save(new ProductVersion(product, "2.0.0", "새 버전", file));
+        ProductVersion v2 = new ProductVersion(product, "2.0.0", "새 버전", file);
+        v2.approve(LocalDateTime.now(clock));
+        v2 = versions.save(v2);
 
         download(seller, product.getId(), v2.getId())
                 .andExpect(status().isOk())
@@ -190,7 +192,9 @@ class DownloadTest extends IntegrationTestBase {
         byte[] content = "v3".getBytes(StandardCharsets.UTF_8);
         String key = storage.save(new ByteArrayInputStream(content));
         StoredFile file = files.save(new StoredFile(seller, "a\r\nSet-Cookie: x=1.zip", key, content.length, "application/octet-stream", false));
-        ProductVersion v3 = versions.save(new ProductVersion(product, "3.0.0", "개행", file));
+        ProductVersion v3 = new ProductVersion(product, "3.0.0", "개행", file);
+        v3.approve(LocalDateTime.now(clock));
+        v3 = versions.save(v3);
 
         String disposition = download(seller, product.getId(), v3.getId())
                 .andExpect(status().isOk())

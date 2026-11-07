@@ -14,6 +14,7 @@ import kr.ac.mjc.codemarket.market.model.LicenseTier;
 import kr.ac.mjc.codemarket.market.model.LicenseTierType;
 import kr.ac.mjc.codemarket.market.model.Product;
 import kr.ac.mjc.codemarket.market.model.ProductCategory;
+import kr.ac.mjc.codemarket.market.model.ProductStatus;
 import kr.ac.mjc.codemarket.market.model.ProductType;
 import kr.ac.mjc.codemarket.market.model.ProductVersion;
 import kr.ac.mjc.codemarket.market.repository.LicenseTierRepository;
@@ -75,7 +76,11 @@ public class TestProducts {
         String key = storage.save(new ByteArrayInputStream(content));
         StoredFile file = files.save(new StoredFile(product.getSeller(), product.getTitle() + "-" + version + ".zip", key,
                 content.length, "application/octet-stream", false));
-        return versions.save(new ProductVersion(product, version, version + " 변경 내용", file));
+        ProductVersion created = new ProductVersion(product, version, version + " 변경 내용", file);
+        if (product.getStatus() == ProductStatus.PUBLISHED) {
+            created.approve(LocalDateTime.now(clock));
+        }
+        return versions.save(created);
     }
 
     public StoredFile image(User owner) {
