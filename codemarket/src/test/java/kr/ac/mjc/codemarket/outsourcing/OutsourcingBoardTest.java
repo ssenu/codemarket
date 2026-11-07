@@ -9,6 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
+import kr.ac.mjc.codemarket.ai.model.AiEstimate;
+import kr.ac.mjc.codemarket.ai.repository.AiEstimateRepository;
 import kr.ac.mjc.codemarket.outsourcing.dto.OutsourcingRequests.CreateRequest;
 import kr.ac.mjc.codemarket.outsourcing.model.OutsourcingRequest;
 import kr.ac.mjc.codemarket.outsourcing.model.Platform;
@@ -35,6 +37,8 @@ class OutsourcingBoardTest extends IntegrationTestBase {
     private ProposalRepository proposals;
     @Autowired
     private TransactionTemplate tx;
+    @Autowired
+    private AiEstimateRepository estimates;
 
     private User client;
     private User seller;
@@ -130,6 +134,40 @@ class OutsourcingBoardTest extends IntegrationTestBase {
                 .doesNotContain("8주 안에", "운영 경험", "data-close-request");
         assertThat(page(get("/outsourcing/" + id).with(user(testUsers.principal(testUsers.create("plain@example.com", "회원"))))))
                 .contains("판매자로 등록하면 제안할 수 있어요.");
+    }
+
+    /** AI 견적을 붙인 공개 요청과 지정 요청(박지훈에게). 견적 범위는 ₩5,700,000 ~ ₩10,100,000, 예산은 ₩4,000,000 ~ ₩6,000,000. */
+    private long[] requestsWithAiEstimate() {
+        long estimateId = estimates.save(new AiEstimate(client, "hash", "헬스장 출석 앱", "MOBILE", "{}", 5_700_000, 10_100_000, 6, 10)).getId();
+        long open = requestService.create(client.getId(), new CreateRequest("헬스장 출석 앱", "회원 출석을 앱으로 체크합니다.", Platform.MOBILE,
+                4_000_000L, 6_000_000L, null, null, estimateId), List.of()).id();
+        long designated = requestService.create(client.getId(), new CreateRequest("지정 출석 앱", "회원 출석을 앱으로 체크합니다.", Platform.MOBILE,
+                4_000_000L, 6_000_000L, null, seller.getId(), estimateId), List.of()).id();
+        return new long[] {estimateId, open, designated};
+    }
+
+    @Test
+    void theClientSeesTheAttachedAiEstimateWithALinkBackToIt() throws Exception {
+        long[] ids = requestsWithAiEstimate();
+
+        for (long id : new long[] {ids[1], ids[2]}) {
+            assertThat(page(get("/outsourcing/" + id).with(user(testUsers.principal(client))))).contains("AI 예상 견적",
+                    "₩5,700,000 ~ ₩10,100,000", "href=\"/ai/estimate?result=" + ids[0] + "\"", "견적 다시 보기", "₩4,000,000 ~ ₩6,000,000");
+        }
+    }
+
+    @Test
+    void nobodyButTheClientSeesTheAttachedAiEstimate() throws Exception {
+        long[] ids = requestsWithAiEstimate();
+        List<MockHttpServletRequestBuilder> others = List.of(get("/outsourcing/" + ids[1]),
+                get("/outsourcing/" + ids[1]).with(user(testUsers.principal(testUsers.create("plain@example.com", "회원")))),
+                get("/outsourcing/" + ids[1]).with(user(testUsers.principal(seller))),
+                get("/outsourcing/" + ids[2]).with(user(testUsers.principal(seller))));
+
+        for (MockHttpServletRequestBuilder other : others) {
+            assertThat(page(other)).contains("₩4,000,000 ~ ₩6,000,000")
+                    .doesNotContain("AI 예상 견적", "5,700,000", "10,100,000", "/ai/estimate?result=", "견적 다시 보기");
+        }
     }
 
     @Test

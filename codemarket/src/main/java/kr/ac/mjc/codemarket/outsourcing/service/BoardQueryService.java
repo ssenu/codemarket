@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.IntStream;
+import kr.ac.mjc.codemarket.ai.model.AiEstimate;
 import kr.ac.mjc.codemarket.common.error.BusinessException;
 import kr.ac.mjc.codemarket.outsourcing.dto.BoardPage;
 import kr.ac.mjc.codemarket.outsourcing.dto.BoardQuery;
@@ -38,7 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 외주 게시판(O02)과 요청 상세. 게시판에는 공개 요청만 보인다. 요청 상세는 공개 요청이면 누구나, 지정 요청이면 의뢰인과 그 제작자만 본다(아니면 404).
- * 제안 내용은 의뢰인과 그 제안을 한 판매자만 보고, 다른 사람에게는 수만 보인다(스펙 7.5).
+ * 제안 내용은 의뢰인과 그 제안을 한 판매자만 보고, 다른 사람에게는 수만 보인다(스펙 7.5). 붙인 AI 견적도 의뢰인에게만 보인다.
  */
 @Service
 public class BoardQueryService {
@@ -107,14 +108,17 @@ public class BoardQueryService {
                         .map(p -> proposalRow(p, roomBySeller, false)).orElse(null);
         Long roomId = request.isPublicRequest() ? null
                 : roomBySeller.get(request.getTargetSeller().getId());
-        String ai = request.getAiEstimate() == null ? null
-                : OutsourcingLabels.won(request.getAiEstimate().getMinPrice()) + " ~ " + OutsourcingLabels.won(request.getAiEstimate().getMaxPrice());
+        // AI 견적은 의뢰인의 비공개 자원이다: 범위와 다시 보기 링크는 의뢰인에게만 보인다.
+        AiEstimate estimate = client ? request.getAiEstimate() : null;
+        String aiRange = estimate == null ? null
+                : OutsourcingLabels.won(estimate.getMinPrice()) + " ~ " + OutsourcingLabels.won(estimate.getMaxPrice());
+        String aiUrl = estimate == null ? null : "/ai/estimate?result=" + estimate.getId();
         return new RequestDetail(request.getId(), request.getTitle(), request.getBody(), request.getPlatform().getLabel(),
                 OutsourcingLabels.budget(request.getBudgetMin(), request.getBudgetMax()),
                 request.getDueDate() == null ? null : request.getDueDate().format(DATE),
                 OutsourcingLabels.requestStatus(request.getStatus()), OutsourcingLabels.requestBadge(request.getStatus()),
                 request.getCreatedAt().format(DATE), request.isPublicRequest(), request.getClient().getNickname(),
-                request.isPublicRequest() ? null : request.getTargetSeller().getNickname(), ai, all.size(), client,
+                request.isPublicRequest() ? null : request.getTargetSeller().getNickname(), aiRange, aiUrl, all.size(), client,
                 client && !closed, roomId, proposeState(request, viewerId, client, own != null), own, rows);
     }
 
