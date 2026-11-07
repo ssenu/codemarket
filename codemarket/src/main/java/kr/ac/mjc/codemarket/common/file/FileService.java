@@ -33,7 +33,6 @@ public class FileService {
         this.sellers = sellers;
     }
 
-    @Transactional
     public StoredFile store(MultipartFile file, FilePurpose purpose, long ownerId) {
         if (file.isEmpty()) {
             throw BusinessException.badRequest("파일을 선택해 주세요.");
@@ -50,13 +49,23 @@ public class FileService {
             contentType = detectImageType(file).orElseThrow(() -> BusinessException.badRequest("PNG, JPEG, WebP 이미지만 올릴 수 있습니다."));
         }
 
-        User owner = users.getReferenceById(ownerId);
         String name = displayName(file.getOriginalFilename());
+        // 큰 파일을 복사하는 동안 DB 연결을 잡지 않도록 트랜잭션 밖에서 저장한다.
+        String key;
         try (InputStream content = file.getInputStream()) {
-            String key = storage.save(content);
-            return files.save(new StoredFile(owner, name, key, file.getSize(), contentType, purpose.isPublicFile()));
+            key = storage.save(content);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+        try {
+            return files.save(new StoredFile(users.getReferenceById(ownerId), name, key, file.getSize(), contentType, purpose.isPublicFile()));
+        } catch (RuntimeException e) {
+            try {
+                storage.delete(key);
+            } catch (RuntimeException cleanup) {
+                e.addSuppressed(cleanup);
+            }
+            throw e;
         }
     }
 
@@ -90,11 +99,13 @@ public class FileService {
     }
 
     private String displayName(String original) {
-        if (original == null || original.isBlank()) {
+        String name = original == null ? "" : original.replace('\\', '/');
+        name = name.substring(name.lastIndexOf('/') + 1);
+        // 제어 문자와 방향 전환 같은 서식 문자는 확장자를 속이는 데 쓰이므로 지운다.
+        name = name.replaceAll("[\\p{Cc}\\p{Cf}]", "").strip();
+        if (name.isEmpty()) {
             return "file";
         }
-        String name = original.replace('\\', '/');
-        name = name.substring(name.lastIndexOf('/') + 1);
         return name.length() > 255 ? name.substring(name.length() - 255) : name;
     }
 }

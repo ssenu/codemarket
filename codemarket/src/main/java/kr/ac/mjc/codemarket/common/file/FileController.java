@@ -3,6 +3,7 @@ package kr.ac.mjc.codemarket.common.file;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Duration;
 import kr.ac.mjc.codemarket.common.api.ApiResponse;
+import kr.ac.mjc.codemarket.common.error.BusinessException;
 import kr.ac.mjc.codemarket.common.file.model.StoredFile;
 import kr.ac.mjc.codemarket.common.security.UserPrincipal;
 import org.springframework.core.io.Resource;
@@ -43,9 +44,13 @@ public class FileController {
     @GetMapping("/files/{id}")
     public ResponseEntity<Resource> publicFile(@PathVariable long id) {
         StoredFile stored = fileService.getPublic(id);
+        Resource resource = storage.open(stored.getStorageKey());
+        if (!resource.isReadable()) {
+            throw BusinessException.notFound("파일을 찾을 수 없습니다.");
+        }
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(stored.getContentType()))
                 .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic())
-                .body(storage.open(stored.getStorageKey()));
+                .body(resource);
     }
 }

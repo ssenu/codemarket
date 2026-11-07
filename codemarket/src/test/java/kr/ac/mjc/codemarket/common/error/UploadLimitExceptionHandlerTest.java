@@ -61,6 +61,9 @@ class UploadLimitExceptionHandlerTest {
                 @Override
                 public MultipartHttpServletRequest resolveMultipart(HttpServletRequest request)
                         throws MultipartException {
+                    if (request.getHeader("X-Bad") != null) {
+                        throw new MultipartException("bad");
+                    }
                     throw new MaxUploadSizeExceededException(1L);
                 }
 
@@ -82,5 +85,14 @@ class UploadLimitExceptionHandlerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").value("파일이 너무 큽니다."));
+    }
+
+    @Test
+    void malformedMultipartReturnsJsonBadRequestBeforeAnyHandlerIsResolved() throws Exception {
+        MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        mvc.perform(post("/upload").header("X-Bad", "1").contentType(MediaType.MULTIPART_FORM_DATA).content(new byte[1]))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("파일 업로드 요청이 올바르지 않습니다."));
     }
 }
