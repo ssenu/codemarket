@@ -20,6 +20,9 @@ public interface OutsourcingRequestRepository extends JpaRepository<OutsourcingR
 
     List<OutsourcingRequest> findByClientIdAndStatus(Long clientId, RequestStatus status);
 
+    /** 탈퇴하는 판매자를 지정한 요청. 탈퇴한 판매자는 요청을 받을 수 없으므로 열린 것은 마감한다(스펙 6.4). */
+    List<OutsourcingRequest> findByTargetSellerIdAndStatus(Long targetSellerId, RequestStatus status);
+
     /** 요청 행을 잠근다. 같은 요청의 제안 고르기와 마감이 줄을 서서 방이 둘 생기거나 상태를 덮어쓰지 않게 한다. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<OutsourcingRequest> findWithLockById(Long id);

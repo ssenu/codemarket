@@ -69,6 +69,7 @@ public class WithdrawalService {
         contracts.findByStatusInForUser(List.of(ContractStatus.DRAFT, ContractStatus.PENDING_PAYMENT), userId)
                 .forEach(Contract::cancel);
         requests.findByClientIdAndStatus(userId, RequestStatus.OPEN).forEach(OutsourcingRequest::close);
+        requests.findByTargetSellerIdAndStatus(userId, RequestStatus.OPEN).forEach(OutsourcingRequest::close);
         sellers.findByUserId(userId).ifPresent(SellerProfile::stopOutsourcing);
         String email = user.getEmail();
         user.withdraw(LocalDateTime.now(clock));

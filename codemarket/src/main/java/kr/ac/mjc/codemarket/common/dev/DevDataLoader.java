@@ -57,6 +57,7 @@ import kr.ac.mjc.codemarket.outsourcing.repository.MessageRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.OutsourcingRequestRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.ProposalRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.QuoteRepository;
+import kr.ac.mjc.codemarket.outsourcing.service.ContractTerms;
 import kr.ac.mjc.codemarket.user.model.SellerProfile;
 import kr.ac.mjc.codemarket.user.model.SellerType;
 import kr.ac.mjc.codemarket.user.model.User;
@@ -103,6 +104,7 @@ public class DevDataLoader implements ApplicationRunner {
     private final DeliveryRepository deliveries;
     private final AiEstimateRepository estimates;
     private final EstimateCalculator calculator;
+    private final ContractTerms contractTerms;
     private final NotificationService notifications;
     private final PasswordEncoder encoder;
     private final JsonMapper jsonMapper;
@@ -114,8 +116,8 @@ public class DevDataLoader implements ApplicationRunner {
             LicenseRepository licenses, PaymentRepository payments, LicenseKeyGenerator licenseKeys, IssueRepository issues,
             IssueCommentRepository issueComments, OutsourcingRequestRepository requests, ProposalRepository proposals,
             ChatRoomRepository rooms, MessageRepository messages, QuoteRepository quotes, ContractRepository contracts,
-            DeliveryRepository deliveries, AiEstimateRepository estimates, EstimateCalculator calculator, NotificationService notifications,
-            PasswordEncoder encoder, JsonMapper jsonMapper, AppProperties properties, Clock clock) {
+            DeliveryRepository deliveries, AiEstimateRepository estimates, EstimateCalculator calculator, ContractTerms contractTerms,
+            NotificationService notifications, PasswordEncoder encoder, JsonMapper jsonMapper, AppProperties properties, Clock clock) {
         this.users = users;
         this.sellers = sellers;
         this.files = files;
@@ -138,6 +140,7 @@ public class DevDataLoader implements ApplicationRunner {
         this.deliveries = deliveries;
         this.estimates = estimates;
         this.calculator = calculator;
+        this.contractTerms = contractTerms;
         this.notifications = notifications;
         this.encoder = encoder;
         this.jsonMapper = jsonMapper;
@@ -199,17 +202,23 @@ public class DevDataLoader implements ApplicationRunner {
 
         sampleIssues(excelBot, minjun, jihun, excelOld, excelVersion, now);
 
-        sampleContract(minjun, seoyeon, now);
+        Contract contract = sampleContract(minjun, seoyeon, now);
+        sampleInquiry(minjun, haeun, discordBot);
 
         OutsourcingRequest open = requests.save(new OutsourcingRequest(minjun, null, "동네 헬스장 회원 출석·PT 예약 앱",
                 "회원은 QR로 출석 체크하고 PT를 예약합니다. 트레이너는 일정을 관리합니다.", Platform.MOBILE,
                 4_000_000L, 6_000_000L, LocalDate.now(clock).plusDays(60), null));
         proposals.save(new Proposal(open, jihun, 4_500_000, "비슷한 앱을 만든 경험이 있습니다. 8주 안에 끝낼 수 있습니다."));
+        requests.save(new OutsourcingRequest(minjun, null, "스마트스토어 주문 → 택배 송장 자동 등록 프로그램",
+                "하루 200건 정도 주문을 엑셀로 내려받아 송장을 출력한 뒤 다시 올리는 일을 자동으로 하고 싶어요.", Platform.PC,
+                1_500_000L, 2_500_000L, LocalDate.now(clock).plusDays(30), null));
 
         sampleEstimate(minjun);
 
+        notifications.notify(minjun.getId(), NotificationType.PROPOSAL_RECEIVED,
+                "'동네 헬스장 회원 출석·PT 예약 앱' 요청에 새 제안이 왔습니다. (박지훈님, ₩4,500,000)", "/outsourcing/" + open.getId());
         notifications.notify(minjun.getId(), NotificationType.DELIVERY_SUBMITTED,
-                "이서연님이 '화면 개발' 단계를 납품했습니다.", "/contracts/" + contracts.findAll().getFirst().getId());
+                "이서연님이 '화면 개발' 단계를 납품했습니다. 7일 안에 승인하거나 수정을 요청해 주세요.", "/contracts/" + contract.getId());
         notifications.notify(jihun.getId(), NotificationType.ORDER_RECEIVED, "ExcelBot Pro 주문이 들어왔습니다.", "/seller");
 
         log.info("개발용 샘플 데이터를 넣었습니다. 예: minjun@example.com / {}", SAMPLE_PASSWORD);
@@ -300,15 +309,22 @@ public class DevDataLoader implements ApplicationRunner {
         payments.save(Payment.forOrder(order, "MOCK", "mock", "mock-seed-order-" + order.getId(), now));
     }
 
-    /** 시안의 계약: 3,800,000원, 1단계 승인, 2단계 납품 후 승인 대기(2일 전 납품), 나머지 대기. */
-    private void sampleContract(User client, User seller, LocalDateTime now) {
+    /**
+     * 시안의 계약: 3,800,000원, 1단계 승인, 2단계 납품 후 승인 대기(2일 전 납품), 나머지 대기. 지정 요청에서 시작해 대화, 견적, 계약서(표준 약관),
+     * 양측 동의, 결제(10일 전)까지의 기록을 채팅에 남긴다. 결제 전에 보낸 연락처는 가려진 채로 남는다. 김민준은 2단계 납품 소식을 아직 읽지 않았다.
+     */
+    private Contract sampleContract(User client, User seller, LocalDateTime now) {
         LocalDate today = LocalDate.now(clock);
+        LocalDateTime paidAt = now.minusDays(10);
         OutsourcingRequest request = requests.save(new OutsourcingRequest(client, seller, "미용실 예약 관리 앱",
-                "손님은 앱으로 예약하고, 사장님은 웹에서 예약을 관리합니다.", Platform.MOBILE, 3_000_000L, 5_000_000L, today.plusDays(60), null));
+                "손님은 앱으로 디자이너·시술·시간을 골라 예약하고, 사장님은 웹에서 예약 현황과 매출을 봅니다.", Platform.MOBILE,
+                3_000_000L, 5_000_000L, today.plusDays(60), null));
         ChatRoom room = rooms.save(new ChatRoom(client, seller, request));
-        messages.save(Message.system(room, "외주 요청이 도착했습니다."));
-        messages.save(Message.text(room, client, "안녕하세요. 요청서를 보고 연락드립니다.", false));
-        messages.save(Message.text(room, seller, "네, 단계별 견적을 보내 드릴게요.", false));
+        messages.save(Message.system(room, "김민준님이 외주를 요청했습니다: 미용실 예약 관리 앱"));
+        messages.save(Message.text(room, client, "안녕하세요! AI 견적 보고 연락드렸어요. 미용실 예약 앱을 만들고 싶어요.", false));
+        messages.save(Message.text(room, seller, "안녕하세요 민준님, 이서연입니다. 지점 추가 구조까지 고려해서 견적 드려 볼게요.", false));
+        messages.save(Message.text(room, client, "자세한 건 전화로 얘기해도 될까요? 제 번호는 *** 입니다.", true));
+        messages.save(Message.text(room, seller, "채팅으로 편하게 말씀 주셔도 돼요. 단계별 견적을 보내 드릴게요.", false));
 
         List<QuoteMilestone> items = List.of(
                 new QuoteMilestone("기획·설계", "화면 구성과 데이터 설계", 600_000, today.minusDays(10)),
@@ -319,22 +335,45 @@ public class DevDataLoader implements ApplicationRunner {
         messages.save(Message.quote(room, seller, quote));
         quote.accept();
 
-        Contract contract = contracts.save(Contract.fromQuote(quote, room, request.getTitle(), "표준 외주 계약 약관(샘플)", items));
+        String terms = contractTerms.render(request.getTitle(), client.getNickname(), seller.getNickname(), quote.getTotal(),
+                quote.getDeliverables(), quote.getRevisionLimit(), items);
+        Contract contract = contracts.save(Contract.fromQuote(quote, room, request.getTitle(), terms, items));
         messages.save(Message.contract(room, contract));
-        contract.agree(client.getId(), now);
-        contract.agree(seller.getId(), now);
-        contract.markPaid(properties.fee().outsourcing(), now);
+        contract.agree(client.getId(), paidAt.minusHours(1));
+        messages.save(Message.system(room, "김민준님이 계약서에 동의했습니다."));
+        contract.agree(seller.getId(), paidAt.minusMinutes(30));
+        messages.save(Message.system(room, "이서연님이 계약서에 동의했습니다. 양측이 동의해 의뢰인이 결제하면 계약이 시작됩니다."));
+        contract.markPaid(properties.fee().outsourcing(), paidAt);
         request.markMatched();
-        payments.save(Payment.forContract(contract, "MOCK", "mock", "mock-seed-contract-" + contract.getId(), now));
+        payments.save(Payment.forContract(contract, "MOCK", "mock", "mock-seed-contract-" + contract.getId(), paidAt));
+        messages.save(Message.system(room, "결제가 끝나 계약이 시작되었습니다. 대금(₩3,800,000)은 단계를 승인할 때까지 보관됩니다."));
 
         Milestone first = contract.getMilestones().get(0);
         first.deliver(now.minusDays(7));
         messages.save(Message.delivery(room, seller, deliveries.save(new Delivery(first, "기획서를 올렸습니다.", "https://example.com/plan", null))));
         contract.approveMilestone(first, false, now.minusDays(6));
+        Message approved = messages.save(Message.system(room,
+                "김민준님이 '기획·설계' 단계를 승인했습니다. 단계 금액(₩600,000)은 제작자 정산으로 넘어갑니다."));
 
         Milestone second = contract.getMilestones().get(1);
         second.deliver(now.minusDays(2));
-        messages.save(Message.delivery(room, seller, deliveries.save(new Delivery(second, "화면 개발을 마쳤습니다.", "https://example.com/build", null))));
+        messages.save(Message.text(room, seller, "화면 개발을 납품했습니다. 테스트 링크 같이 올려 두었어요. 확인 부탁드려요!", false));
+        Message delivered = messages.save(Message.delivery(room, seller,
+                deliveries.save(new Delivery(second, "화면 개발을 마쳤습니다.", "https://example.com/build", null))));
+        room.markRead(client.getId(), approved.getId());
+        room.markRead(seller.getId(), delivered.getId());
         room.touch(now);
+        return contract;
+    }
+
+    /** 상품 상세의 "문의하기"로 시작한 요청 없는 방. 정하은의 답을 김민준이 아직 읽지 않았다. */
+    private void sampleInquiry(User client, User seller, Product product) {
+        ChatRoom room = rooms.save(new ChatRoom(client, seller, null));
+        messages.save(Message.system(room, "'%s' 상품 문의로 대화를 시작했습니다.".formatted(product.getTitle())));
+        Message question = messages.save(Message.text(room, client, "디스코드 운영 봇에 출석 체크 기능도 넣을 수 있나요?", false));
+        Message answer = messages.save(Message.text(room, seller, "네, 디스코드 봇 커스텀 가능합니다 :) 원하시면 견적 보내 드릴게요.", false));
+        room.markRead(client.getId(), question.getId());
+        room.markRead(seller.getId(), answer.getId());
+        room.touch(LocalDateTime.now(clock));
     }
 }
