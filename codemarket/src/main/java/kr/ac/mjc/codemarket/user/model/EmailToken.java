@@ -19,7 +19,7 @@ public class EmailToken extends BaseEntity {
 
     private static final int MAX_ATTEMPTS = 5;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "varchar(255) character set utf8mb4 collate utf8mb4_bin")
     private String email;
 
     @Enumerated(EnumType.STRING)

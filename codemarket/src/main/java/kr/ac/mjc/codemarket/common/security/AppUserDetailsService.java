@@ -2,7 +2,6 @@ package kr.ac.mjc.codemarket.common.security;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.Locale;
 import kr.ac.mjc.codemarket.user.model.User;
 import kr.ac.mjc.codemarket.user.repository.SellerProfileRepository;
 import kr.ac.mjc.codemarket.user.repository.UserRepository;
@@ -26,7 +25,7 @@ public class AppUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) {
-        User user = users.findByEmail(email.trim().toLowerCase(Locale.ROOT))
+        User user = users.findByEmail(User.normalizeEmail(email))
                 .filter(User::isActive)
                 .orElseThrow(() -> new UsernameNotFoundException("user not found"));
         boolean seller = sellers.existsByUserId(user.getId());

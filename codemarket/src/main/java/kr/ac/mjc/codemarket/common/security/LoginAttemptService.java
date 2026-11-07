@@ -2,7 +2,6 @@ package kr.ac.mjc.codemarket.common.security;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.Locale;
 import kr.ac.mjc.codemarket.user.model.User;
 import kr.ac.mjc.codemarket.user.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -24,7 +23,7 @@ public class LoginAttemptService {
         if (email == null) {
             return;
         }
-        users.findByEmail(email.trim().toLowerCase(Locale.ROOT))
+        users.findByEmail(User.normalizeEmail(email))
                 .ifPresent(user -> user.recordLoginFailure(LocalDateTime.now(clock)));
     }
 

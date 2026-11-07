@@ -8,20 +8,24 @@ import jakarta.validation.constraints.Size;
 
 public final class AuthRequests {
 
+    /** 보이는 ASCII 문자만 허용한다. DB 비교와 메일 수신처를 헷갈리게 하는 비ASCII 주소와 긴 주소를 막는다. */
+    public static final String EMAIL_ASCII = "[\\x21-\\x7E]{1,254}";
+    private static final String EMAIL_ASCII_MESSAGE = "이메일 형식을 확인해 주세요.";
+
     private AuthRequests() {
     }
 
     public record EmailRequest(
-            @NotBlank(message = "이메일을 입력해 주세요.") @Email(message = "이메일 형식을 확인해 주세요.") String email) {
+            @NotBlank(message = "이메일을 입력해 주세요.") @Email(message = "이메일 형식을 확인해 주세요.") @Pattern(regexp = EMAIL_ASCII, message = EMAIL_ASCII_MESSAGE) String email) {
     }
 
     public record VerifyCodeRequest(
-            @NotBlank(message = "이메일을 입력해 주세요.") @Email(message = "이메일 형식을 확인해 주세요.") String email,
-            @Pattern(regexp = "\\d{6}", message = "6자리 코드를 입력해 주세요.") String code) {
+            @NotBlank(message = "이메일을 입력해 주세요.") @Email(message = "이메일 형식을 확인해 주세요.") @Pattern(regexp = EMAIL_ASCII, message = EMAIL_ASCII_MESSAGE) String email,
+            @NotBlank(message = "6자리 코드를 입력해 주세요.") @Pattern(regexp = "\\d{6}", message = "6자리 코드를 입력해 주세요.") String code) {
     }
 
     public record JoinRequest(
-            @NotBlank(message = "이메일을 입력해 주세요.") @Email(message = "이메일 형식을 확인해 주세요.") String email,
+            @NotBlank(message = "이메일을 입력해 주세요.") @Email(message = "이메일 형식을 확인해 주세요.") @Pattern(regexp = EMAIL_ASCII, message = EMAIL_ASCII_MESSAGE) String email,
             @NotBlank(message = "닉네임을 입력해 주세요.") @Size(min = 2, max = 12, message = "닉네임은 2~12자로 입력해 주세요.") String nickname,
             @NotBlank(message = "비밀번호를 입력해 주세요.") String password,
             @AssertTrue(message = "이용약관에 동의해 주세요.") boolean termsAgreed,

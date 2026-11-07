@@ -2,7 +2,6 @@ package kr.ac.mjc.codemarket.user.service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.Locale;
 import kr.ac.mjc.codemarket.common.config.AppProperties;
 import kr.ac.mjc.codemarket.common.error.BusinessException;
 import kr.ac.mjc.codemarket.common.security.SessionTerminator;
@@ -33,14 +32,10 @@ public class AccountService {
         this.clock = clock;
     }
 
-    public static String normalizeEmail(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
-    }
-
     /** verifiedEmail은 세션에 저장된 인증 완료 이메일이다. 인증을 쓰지 않거나 없으면 null이다. */
     @Transactional
     public void join(JoinRequest request, String verifiedEmail) {
-        String email = normalizeEmail(request.email());
+        String email = User.normalizeEmail(request.email());
         boolean verified = email.equals(verifiedEmail);
         if (properties.auth().emailVerificationRequired() && !verified) {
             throw BusinessException.forbidden("이메일 인증을 먼저 완료해 주세요.");

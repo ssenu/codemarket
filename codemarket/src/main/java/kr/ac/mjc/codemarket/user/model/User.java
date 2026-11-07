@@ -9,6 +9,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import java.util.Locale;
 import kr.ac.mjc.codemarket.common.file.model.StoredFile;
 import kr.ac.mjc.codemarket.common.model.BaseEntity;
 
@@ -20,7 +21,7 @@ public class User extends BaseEntity {
     private static final int MAX_LOGIN_FAILURES = 5;
     private static final int LOCK_MINUTES = 10;
 
-    @Column(unique = true)
+    @Column(unique = true, columnDefinition = "varchar(255) character set utf8mb4 collate utf8mb4_bin")
     private String email;
 
     @Column(length = 100)
@@ -65,13 +66,18 @@ public class User extends BaseEntity {
     public static User register(String email, String passwordHash, String nickname, LocalDateTime termsAgreedAt,
             boolean marketingAgreed, LocalDateTime emailVerifiedAt) {
         User user = new User();
-        user.email = email;
+        user.email = normalizeEmail(email);
         user.passwordHash = passwordHash;
         user.nickname = nickname;
         user.termsAgreedAt = termsAgreedAt;
         user.marketingAgreed = marketingAgreed;
         user.emailVerifiedAt = emailVerifiedAt;
         return user;
+    }
+
+    /** 이메일은 항상 이 규칙으로 맞춘 뒤 저장하고 비교한다. 컬럼은 대소문자를 구분(utf8mb4_bin)한다. */
+    public static String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     public void grantAdmin() {

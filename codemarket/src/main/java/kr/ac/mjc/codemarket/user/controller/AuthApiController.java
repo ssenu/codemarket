@@ -11,6 +11,7 @@ import kr.ac.mjc.codemarket.user.dto.AuthRequests.EmailRequest;
 import kr.ac.mjc.codemarket.user.dto.AuthRequests.JoinRequest;
 import kr.ac.mjc.codemarket.user.dto.AuthRequests.ResetPasswordRequest;
 import kr.ac.mjc.codemarket.user.dto.AuthRequests.VerifyCodeRequest;
+import kr.ac.mjc.codemarket.user.model.User;
 import kr.ac.mjc.codemarket.user.service.AccountService;
 import kr.ac.mjc.codemarket.user.service.EmailTokenService;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,13 +41,13 @@ public class AuthApiController {
 
     @PostMapping("/email-code")
     public ApiResponse<Void> sendCode(@Valid @RequestBody EmailRequest request, HttpServletRequest http) {
-        emailTokens.issueSignupCode(AccountService.normalizeEmail(request.email()), http.getRemoteAddr());
+        emailTokens.issueSignupCode(User.normalizeEmail(request.email()), http.getRemoteAddr());
         return ApiResponse.ok();
     }
 
     @PostMapping("/email-code/verify")
     public ApiResponse<Void> verifyCode(@Valid @RequestBody VerifyCodeRequest request, HttpSession session) {
-        String email = AccountService.normalizeEmail(request.email());
+        String email = User.normalizeEmail(request.email());
         emailTokens.verifySignupCode(email, request.code());
         session.setAttribute(VERIFIED_EMAIL, new VerifiedEmail(email, LocalDateTime.now(clock).plusMinutes(VERIFIED_MINUTES)));
         return ApiResponse.ok();
@@ -61,7 +62,7 @@ public class AuthApiController {
 
     @PostMapping("/password/forgot")
     public ApiResponse<Void> forgotPassword(@Valid @RequestBody EmailRequest request, HttpServletRequest http) {
-        emailTokens.issuePasswordReset(AccountService.normalizeEmail(request.email()), http.getRemoteAddr());
+        emailTokens.issuePasswordReset(User.normalizeEmail(request.email()), http.getRemoteAddr());
         return ApiResponse.ok();
     }
 

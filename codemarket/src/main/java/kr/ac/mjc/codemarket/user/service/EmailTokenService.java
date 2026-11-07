@@ -4,12 +4,14 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.Optional;
 import kr.ac.mjc.codemarket.common.config.AppProperties;
 import kr.ac.mjc.codemarket.common.error.BusinessException;
 import kr.ac.mjc.codemarket.common.mail.MailRequested;
 import kr.ac.mjc.codemarket.common.security.Hashes;
 import kr.ac.mjc.codemarket.user.model.EmailToken;
 import kr.ac.mjc.codemarket.user.model.EmailTokenPurpose;
+import kr.ac.mjc.codemarket.user.model.User;
 import kr.ac.mjc.codemarket.user.repository.EmailTokenRepository;
 import kr.ac.mjc.codemarket.user.repository.UserRepository;
 import org.springframework.context.ApplicationEventPublisher;
@@ -53,9 +55,10 @@ public class EmailTokenService {
         String code = "%06d".formatted(random.nextInt(1_000_000));
         EmailToken token = tokens.save(new EmailToken(email, EmailTokenPurpose.SIGNUP, Hashes.sha256Hex(code), ipHash, now.plusMinutes(CODE_MINUTES)));
 
-        boolean registered = users.existsByEmail(email);
-        events.publishEvent(new MailRequested(registered
-                ? mails.alreadyRegistered(email, token.getId())
+        // 이미 가입된 주소면 요청 문자열이 아니라 저장된 주소로 알린다.
+        Optional<User> registered = users.findByEmail(email);
+        events.publishEvent(new MailRequested(registered.isPresent()
+                ? mails.alreadyRegistered(registered.get().getEmail(), token.getId())
                 : mails.signupCode(email, code, token.getId())));
     }
 
@@ -84,9 +87,9 @@ public class EmailTokenService {
         String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         EmailToken token = tokens.save(new EmailToken(email, EmailTokenPurpose.PASSWORD_RESET, Hashes.sha256Hex(rawToken), ipHash, now.plusMinutes(RESET_MINUTES)));
 
-        if (users.existsByEmail(email)) {
-            events.publishEvent(new MailRequested(mails.passwordReset(email, rawToken, token.getId())));
-        }
+        // 메일은 요청 문자열이 아니라 저장된 주소로 보낸다.
+        users.findByEmail(email)
+                .ifPresent(user -> events.publishEvent(new MailRequested(mails.passwordReset(user.getEmail(), rawToken, token.getId()))));
     }
 
     /** 유효한 토큰이면 사용 처리하고 이메일을 돌려준다. */
@@ -96,8 +99,16 @@ public class EmailTokenService {
         EmailToken token = tokens.findByTokenHashAndPurpose(Hashes.sha256Hex(rawToken), EmailTokenPurpose.PASSWORD_RESET)
                 .filter(found -> found.isUsable(now))
                 .orElseThrow(() -> BusinessException.badRequest("링크가 만료되었거나 올바르지 않습니다. 비밀번호 찾기를 다시 진행해 주세요."));
+        String email = token.getEmail();
         token.markUsed(now);
-        return token.getEmail();
+        revokePasswordResets(email);
+        return email;
+    }
+
+    /** 그 주소의 아직 쓰지 않은 재설정 링크를 모두 못 쓰게 한다. 비밀번호를 바꿀 때 부른다. */
+    @Transactional
+    public void revokePasswordResets(String email) {
+        tokens.markAllUsed(email, EmailTokenPurpose.PASSWORD_RESET, LocalDateTime.now(clock));
     }
 
     private void checkLimits(String email, String ipHash, LocalDateTime now) {
