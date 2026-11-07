@@ -146,7 +146,8 @@ class IssuePageTest extends IntegrationTestBase {
                         containsString("list-item selected"),
                         containsString("href=\"/login?next=/products/" + product.getId() + "/issues/" + bugId + "\""),
                         not(containsString("id=\"comment-body\"")),
-                        not(containsString("판매자 도구")))));
+                        not(containsString("판매자 도구")),
+                        not(containsString("작성자가 한 번 다시 열 수 있어요")))));
     }
 
     @Test
@@ -194,13 +195,42 @@ class IssuePageTest extends IntegrationTestBase {
     }
 
     @Test
-    void privateIssueIsAPlaceholderInTheListAndMissingInDetail() throws Exception {
+    void privateIssueIsLeftOutForOutsidersAndMissingInDetail() throws Exception {
         issueService.changePrivacy(questionId, seller.getId(), false, true);
         User otherBuyer = testIssues.buyer(product, "other@example.com", "서지우");
 
-        mvc.perform(get(list()))
-                .andExpect(content().string(allOf(containsString("비공개 이슈"), containsString("#" + questionId),
-                        not(containsString("맥에서도 쓸 수 있나요")))));
+        // 비회원과 다른 구매자: 목록 줄, 필터 개수, 머리의 열림 수, M02의 열림 수 모두에서 빠진다.
+        for (MockHttpServletRequestBuilder outsider : List.of(get(list()), as(get(list()), otherBuyer))) {
+            IssueListPage outside = page(outsider);
+            assertThat(outside.rows()).extracting(IssueListPage.Row::id).containsExactly(bugId);
+            assertThat(outside.states()).extracting(IssueListPage.Filter::label).containsExactly("열림 1", "닫힘 1", "전체 2");
+            assertThat(outside.product().openCount()).isEqualTo(1);
+        }
+        IssueListPage questions = page(get(list()).param("state", "all").param("type", "QUESTION"));
+        assertThat(questions.rows()).isEmpty();
+        assertThat(questions.states()).extracting(IssueListPage.Filter::label).containsExactly("열림 0", "닫힘 0", "전체 0");
+        mvc.perform(get(list())).andExpect(content().string(allOf(not(containsString("🔒")), not(containsString("#" + questionId)),
+                not(containsString("맥에서도 쓸 수 있나요")))));
+        mvc.perform(get("/products/" + product.getId())).andExpect(content().string(containsString("<span class=\"count\">1 열림</span>")));
+        mvc.perform(as(get("/products/" + product.getId()), otherBuyer)).andExpect(content().string(containsString("<span class=\"count\">1 열림</span>")));
+
+        // 작성자는 자기 비공개 이슈를 보고 센다. 다른 구매자의 비공개 이슈는 보지 못한다.
+        IssueListPage mine = page(as(get(list()), author));
+        assertThat(mine.rows()).extracting(IssueListPage.Row::id).containsExactly(questionId, bugId);
+        assertThat(mine.rows().getFirst().privateIssue()).isTrue();
+        assertThat(mine.states()).extracting(IssueListPage.Filter::label).containsExactly("열림 2", "닫힘 1", "전체 3");
+        assertThat(mine.product().openCount()).isEqualTo(2);
+        mvc.perform(as(get("/products/" + product.getId()), author)).andExpect(content().string(containsString("<span class=\"count\">2 열림</span>")));
+
+        // 판매자와 관리자는 모두 보고 센다.
+        for (User all : List.of(seller, admin)) {
+            IssueListPage everything = page(as(get(list()), all));
+            assertThat(everything.rows()).extracting(IssueListPage.Row::id).containsExactly(questionId, bugId);
+            assertThat(everything.states()).extracting(IssueListPage.Filter::label).containsExactly("열림 2", "닫힘 1", "전체 3");
+            assertThat(everything.product().openCount()).isEqualTo(2);
+            mvc.perform(as(get("/products/" + product.getId()), all)).andExpect(content().string(containsString("<span class=\"count\">2 열림</span>")));
+        }
+
         mvc.perform(get(detail(questionId))).andExpect(status().isNotFound());
         mvc.perform(as(get(detail(questionId)), otherBuyer)).andExpect(status().isNotFound());
         for (User allowed : List.of(author, seller, admin)) {
@@ -224,7 +254,8 @@ class IssuePageTest extends IntegrationTestBase {
         User otherBuyer = testIssues.buyer(product, "other@example.com", "서지우");
         assertThat(issue(as(get(detail(resolvedId)), author)).canReopen()).isTrue();
         assertThat(issue(as(get(detail(resolvedId)), otherBuyer)).canReopen()).isFalse();
-        mvc.perform(as(get(detail(resolvedId)), author)).andExpect(content().string(containsString("data-reopen")));
+        mvc.perform(as(get(detail(resolvedId)), author)).andExpect(content().string(allOf(containsString("data-reopen"),
+                containsString("작성자가 한 번 다시 열 수 있어요"))));
 
         issueService.reopen(resolvedId, author.getId(), false);
         move(resolvedId, IssueStatus.ACKNOWLEDGED);
@@ -235,8 +266,13 @@ class IssuePageTest extends IntegrationTestBase {
         User refunded = testUsers.create("refunded@example.com", "환불회원");
         long orderId = testIssues.pay(product, refunded);
         long refundedIssue = testIssues.open(product, refunded, IssueType.BUG, "환불 전에 남긴 이슈");
+        move(refundedIssue, IssueStatus.ACKNOWLEDGED);
+        move(refundedIssue, IssueStatus.IN_PROGRESS);
+        move(refundedIssue, IssueStatus.RESOLVED);
+        assertThat(issue(as(get(detail(refundedIssue)), refunded)).canReopen()).isTrue();
         purchases.refund(orderId, refunded.getId());
-        IssueListPage page = page(get(list()));
+        assertThat(issue(as(get(detail(refundedIssue)), refunded)).canReopen()).isFalse();
+        IssueListPage page = page(get(list()).param("state", "all"));
         assertThat(page.rows()).filteredOn(r -> r.id() == refundedIssue).extracting(IssueListPage.Row::verifiedBuyer).containsExactly(false);
         assertThat(page.rows()).filteredOn(r -> r.id() == bugId).extracting(IssueListPage.Row::verifiedBuyer).containsExactly(true);
     }

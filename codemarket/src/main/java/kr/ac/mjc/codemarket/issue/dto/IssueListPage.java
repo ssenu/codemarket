@@ -19,8 +19,8 @@ public record IssueListPage(Header product, IssueQuery query, List<Row> rows, St
             IssueStats sellerStats, int versionCount, int ratingCount, long openCount) {
     }
 
-    /** hidden이면 볼 수 없는 비공개 이슈다. 번호만 보이고 제목, 작성자, 링크가 없다. */
-    public record Row(long id, boolean hidden, boolean privateIssue, String title, String url, boolean selected, String typeLabel,
+    /** 비공개 이슈는 판매자, 관리자, 쓴 사람의 목록에만 들어온다. */
+    public record Row(long id, boolean privateIssue, String title, String url, boolean selected, String typeLabel,
             String typeBadge, String stateIcon, String stateClass, String statusLabel, String statusBadge, String authorName,
             boolean verifiedBuyer, String date, String resolvedVersion, String rejectReason, long commentCount) {
     }

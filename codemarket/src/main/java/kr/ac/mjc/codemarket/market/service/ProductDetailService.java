@@ -92,7 +92,7 @@ public class ProductDetailService {
                 product.getDemoUrl(), latest == null ? null : fileSize(latest.getFile().getSizeBytes()),
                 versionList.stream().map(v -> new ProductDetail.Version(v.getId(), v.getVersion(), v.getCreatedAt().format(DATE), v.getChangelog(), !v.isApproved())).toList(),
                 tierList, sellerCard, ProductDetail.buyState(owner, viewerId != null, purchased, published, !tierList.isEmpty()),
-                owner || admin, related(product), issueStats.openCount(productId));
+                owner || admin, related(product), issueStats.openCount(productId, viewerId, owner || admin));
     }
 
     private List<ProductCard> related(Product product) {

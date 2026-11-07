@@ -42,26 +42,19 @@
     <section class="issue-list" aria-label="이슈 목록">
       <div class="row-between wrap mb-16">
         <nav class="seg" aria-label="상태 필터">
-          <a th:each="f : ${page.states}" th:href="@{${f.url}}" th:classappend="${f.active} ? 'active'" th:text="${f.label}">열림 3</a>
+          <a th:each="f : ${page.states}" th:href="@{${f.url}}" th:classappend="${f.active} ? 'active'" th:attr="aria-current=${f.active} ? 'page' : null" th:text="${f.label}">열림 3</a>
         </nav>
         <button th:if="${page.writeState == 'WRITE'}" type="button" class="btn btn-primary btn-sm" data-modal-open="new-issue">+ 새 이슈</button>
         <a th:if="${page.writeState == 'LOGIN'}" th:href="@{/login(next=${'/products/' + p.id + '/issues'})}" class="btn btn-primary btn-sm">로그인하고 이슈 남기기</a>
         <span th:if="${page.writeState == 'BUYERS_ONLY'}" class="xs subtle">이 상품을 구매한 회원만 이슈를 남길 수 있어요</span>
       </div>
       <div class="row wrap mb-16">
-        <a th:each="f : ${page.types}" th:href="@{${f.url}}" class="chip issue-chip" th:classappend="${f.active} ? 'active'" th:text="${f.label}">🐞 버그</a>
+        <a th:each="f : ${page.types}" th:href="@{${f.url}}" class="chip issue-chip" th:classappend="${f.active} ? 'active'" th:attr="aria-pressed=${f.active}" th:text="${f.label}">🐞 버그</a>
       </div>
 
       <div class="card">
         <th:block th:each="r : ${page.rows}">
-          <div th:if="${r.hidden}" class="list-item">
-            <span class="issue-state state-rejected" aria-hidden="true">🔒</span>
-            <div style="flex:1;min-width:0">
-              <span class="issue-title muted">비공개 이슈</span>
-              <div class="issue-meta"><span th:text="'#' + ${r.id}">#48</span> · 작성자·판매자·관리자만 볼 수 있어요</div>
-            </div>
-          </div>
-          <div th:unless="${r.hidden}" class="list-item" th:classappend="${r.selected} ? 'selected'">
+          <div class="list-item" th:classappend="${r.selected} ? 'selected'">
             <span class="issue-state" th:classappend="${r.stateClass}" th:text="${r.stateIcon}" aria-hidden="true">○</span>
             <div style="flex:1;min-width:0">
               <a th:href="@{${r.url}}" class="issue-title" th:text="${r.title}" th:attr="aria-current=${r.selected} ? 'true' : null">제목</a>
@@ -119,7 +112,7 @@
         <div class="divider"></div>
         <div class="row-between wrap mb-16">
           <button th:if="${issue.canReopen}" type="button" class="btn btn-outline btn-sm" data-reopen>다시 열기</button>
-          <span class="xs subtle">해결되거나 반려된 이슈는 작성자가 한 번 다시 열 수 있어요</span>
+          <span th:if="${issue.closed}" class="xs subtle">해결되거나 반려된 이슈는 작성자가 한 번 다시 열 수 있어요</span>
         </div>
 
         <div th:if="${issue.canComment}" class="comment">

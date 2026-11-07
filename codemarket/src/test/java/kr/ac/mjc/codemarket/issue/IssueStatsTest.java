@@ -110,6 +110,12 @@ class IssueStatsTest extends IntegrationTestBase {
         assertThat(result.responseRate()).as("3 / 7 = 42.8%%는 버린다").isEqualTo(42);
         assertThat(result.responseRateLabel()).isEqualTo("42%");
         assertThat(result.openCount()).isEqualTo(8);
+
+        long hidden = open("보안 문제");
+        issueService.changePrivacy(hidden, seller.getId(), false, true);
+        IssueStats withPrivate = stats.forSeller(seller.getId());
+        assertThat(withPrivate.openCount()).as("O01은 공개 화면이라 비공개 이슈는 열린 이슈 수에 넣지 않는다").isEqualTo(8);
+        assertThat(withPrivate.eligible()).as("응답률은 비공개 이슈도 포함한다").isEqualTo(7);
     }
 
     @Test

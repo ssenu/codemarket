@@ -41,7 +41,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * M03 이슈 목록과 상세. 열람 권한은 IssueAccess와 같다. 볼 수 없는 비공개 이슈는 목록에 번호만 남기고 제목과 작성자를 가린다.
+ * M03 이슈 목록과 상세. 열람 권한은 IssueAccess와 같다. 볼 수 없는 비공개 이슈는 목록과 개수에서 빠진다(판매자, 관리자, 쓴 사람만 본다).
  * 구매자의 닉네임은 첫 글자만 보이고 나머지는 가린다(시안). 판매자, 관리자, 탈퇴한 회원, 보는 사람 자신은 그대로 보인다.
  */
 @Service
@@ -74,7 +74,10 @@ public class IssueQueryService {
         Product product = access.viewableProduct(query.productId(), viewerId, admin);
         long productId = product.getId();
         List<IssueType> types = query.typesOrAll();
-        Page<Issue> page = issues.findByProductIdAndStatusInAndTypeIn(productId, query.statuses(), types,
+        boolean seller = viewerId != null && product.isOwnedBy(viewerId);
+        boolean seeAll = seller || admin;
+        long viewer = viewerId == null ? -1 : viewerId;
+        Page<Issue> page = issues.findVisible(productId, query.statuses(), types, seeAll, viewer,
                 PageRequest.of(query.page() - 1, IssueQuery.PAGE_SIZE, Sort.by(Sort.Direction.DESC, "id")));
         List<Issue> list = page.getContent();
         Set<Long> buyers = orderQueries.purchasedAmong(productId, list.stream().map(i -> i.getAuthor().getId()).collect(Collectors.toSet()));
@@ -82,11 +85,11 @@ public class IssueQueryService {
                 : comments.countCommentsByIssueIds(list.stream().map(Issue::getId).toList()).stream()
                         .collect(Collectors.toMap(IssueCommentCount::getIssueId, IssueCommentCount::getCount));
         List<IssueListPage.Row> rows = list.stream()
-                .map(issue -> row(issue, query, viewerId, admin, selectedIssueId, buyers, commentCounts.getOrDefault(issue.getId(), 0L)))
+                .map(issue -> row(issue, query, viewerId, selectedIssueId, buyers, commentCounts.getOrDefault(issue.getId(), 0L)))
                 .toList();
 
-        long open = issues.countByProductIdAndStatusInAndTypeIn(productId, IssueLabels.OPEN_STATUSES, types);
-        long closed = issues.countByProductIdAndStatusInAndTypeIn(productId, IssueLabels.CLOSED_STATUSES, types);
+        long open = issues.countVisibleOfTypes(productId, IssueLabels.OPEN_STATUSES, types, seeAll, viewer);
+        long closed = issues.countVisibleOfTypes(productId, IssueLabels.CLOSED_STATUSES, types, seeAll, viewer);
         List<Filter> states = List.of(
                 new Filter("열림 " + open, query.urlForState("open"), "open".equals(query.state())),
                 new Filter("닫힘 " + closed, query.urlForState("closed"), "closed".equals(query.state())),
@@ -121,7 +124,8 @@ public class IssueQueryService {
         Set<Long> buyers = orderQueries.purchasedAmong(productId, people);
 
         boolean seller = viewerId != null && product.isOwnedBy(viewerId);
-        boolean canComment = viewerId != null && (seller || admin || access.canWrite(product, viewerId));
+        boolean buyer = access.canWrite(product, viewerId);
+        boolean canComment = viewerId != null && (seller || admin || buyer);
         boolean author = viewerId != null && viewerId.equals(issue.getAuthor().getId());
         boolean closed = IssueLabels.CLOSED_STATUSES.contains(issue.getStatus());
 
@@ -137,7 +141,7 @@ public class IssueQueryService {
                 IssueLabels.statusBadge(issue.getStatus()), issue.isPrivateIssue(),
                 issue.getAffectedVersion() == null ? null : issue.getAffectedVersion().getVersion(), issue.getEnvironment(),
                 issue.getResolvedVersion() == null ? null : issue.getResolvedVersion().getVersion(), opening, timeline, canComment,
-                seller, author && closed && !issue.isReopened(), resolveOptions);
+                seller, author && buyer && closed && !issue.isReopened(), resolveOptions);
     }
 
     /** 내 정보(U01)의 내 이슈. 비공개 이슈도 내 것이라 보인다. 환불한 뒤 상품이 내려가 볼 수 없게 된 이슈는 링크 없이 보인다. */
@@ -161,14 +165,10 @@ public class IssueQueryService {
         }).toList();
     }
 
-    private IssueListPage.Row row(Issue issue, IssueQuery query, Long viewerId, boolean admin, Long selectedIssueId, Set<Long> buyers,
+    private IssueListPage.Row row(Issue issue, IssueQuery query, Long viewerId, Long selectedIssueId, Set<Long> buyers,
             long commentCount) {
-        if (!access.canViewIssue(issue, viewerId, admin)) {
-            return new IssueListPage.Row(issue.getId(), true, true, null, null, false, null, null, null, null, null, null, null, false,
-                    null, null, null, 0);
-        }
         IssueStatus status = issue.getStatus();
-        return new IssueListPage.Row(issue.getId(), false, issue.isPrivateIssue(), issue.getTitle(), query.issueUrl(issue.getId()),
+        return new IssueListPage.Row(issue.getId(), issue.isPrivateIssue(), issue.getTitle(), query.issueUrl(issue.getId()),
                 issue.getId().equals(selectedIssueId), IssueLabels.typeLabel(issue.getType()), IssueLabels.typeBadge(issue.getType()),
                 IssueLabels.stateIcon(status), IssueLabels.stateClass(status), IssueLabels.statusLabel(status), IssueLabels.statusBadge(status),
                 displayName(issue.getAuthor(), issue.getProduct(), viewerId), buyers.contains(issue.getAuthor().getId()),
@@ -192,7 +192,7 @@ public class IssueQueryService {
                 product.getType() == ProductType.EXECUTABLE, approved.isEmpty() ? null : approved.getFirst().getVersion(), thumbUrl,
                 "th-" + (product.getId() % 6 + 1), ProductOptions.categoryIcon(product.getCategory()), productVisible, seller.getId(),
                 seller.getNickname(), seller.isActive(), stats.forSeller(seller.getId()), approved.size(), product.getRatingCount(),
-                stats.openCount(product.getId()));
+                stats.openCount(product.getId(), viewerId, viewerId != null && product.isOwnedBy(viewerId) || admin));
     }
 
     private String writeState(Product product, Long viewerId) {

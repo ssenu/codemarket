@@ -45,10 +45,13 @@ public class IssueStatsService {
         return new IssueStats(rate, answered, eligible, days, count(numbers.getOpenCount()));
     }
 
-    /** 상품의 열린 이슈 수. M02와 M03의 이슈 탭에 쓴다. 비공개 이슈도 센다(제목은 드러나지 않는다). */
+    /**
+     * 상품의 열린 이슈 수. M02와 M03의 이슈 탭에 쓴다. 비공개 이슈는 seeAll(판매자, 관리자)이거나 보는 사람이 쓴 것만 센다.
+     * 비회원은 viewerId가 null이다.
+     */
     @Transactional(readOnly = true)
-    public long openCount(long productId) {
-        return issues.countByProductIdAndStatusIn(productId, IssueLabels.OPEN_STATUSES);
+    public long openCount(long productId, Long viewerId, boolean seeAll) {
+        return issues.countVisible(productId, IssueLabels.OPEN_STATUSES, seeAll, viewerId == null ? -1 : viewerId);
     }
 
     private static long count(Number value) {

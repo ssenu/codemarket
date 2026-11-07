@@ -30,13 +30,35 @@ public interface IssueRepository extends JpaRepository<Issue, Long> {
 
     List<Issue> findByProductIdOrderByIdDesc(Long productId);
 
-    long countByProductIdAndStatusIn(Long productId, Collection<IssueStatus> statuses);
+    /**
+     * 상품의 열린 이슈 수. seeAll(판매자, 관리자)이 아니면 비공개 이슈는 viewerId가 쓴 것만 센다(비회원은 -1).
+     */
+    @Query("""
+            select count(i) from Issue i where i.product.id = :productId and i.status in :statuses
+              and (:seeAll = true or i.privateIssue = false or i.author.id = :viewerId)
+            """)
+    long countVisible(@Param("productId") long productId, @Param("statuses") Collection<IssueStatus> statuses,
+            @Param("seeAll") boolean seeAll, @Param("viewerId") long viewerId);
 
-    /** M03 목록. 비공개 이슈도 함께 읽고, 볼 수 없는 사람에게는 화면에서 제목을 가린다. */
-    Page<Issue> findByProductIdAndStatusInAndTypeIn(Long productId, Collection<IssueStatus> statuses, Collection<IssueType> types,
+    /** M03 목록. 비공개 이슈는 seeAll이거나 viewerId가 쓴 것만 읽는다(비회원은 viewerId -1). */
+    @Query(value = """
+            select i from Issue i where i.product.id = :productId and i.status in :statuses and i.type in :types
+              and (:seeAll = true or i.privateIssue = false or i.author.id = :viewerId)
+            """, countQuery = """
+            select count(i) from Issue i where i.product.id = :productId and i.status in :statuses and i.type in :types
+              and (:seeAll = true or i.privateIssue = false or i.author.id = :viewerId)
+            """)
+    Page<Issue> findVisible(@Param("productId") long productId, @Param("statuses") Collection<IssueStatus> statuses,
+            @Param("types") Collection<IssueType> types, @Param("seeAll") boolean seeAll, @Param("viewerId") long viewerId,
             Pageable pageable);
 
-    long countByProductIdAndStatusInAndTypeIn(Long productId, Collection<IssueStatus> statuses, Collection<IssueType> types);
+    /** 유형 필터를 건 개수. 보이는 범위 규칙은 findVisible과 같다. */
+    @Query("""
+            select count(i) from Issue i where i.product.id = :productId and i.status in :statuses and i.type in :types
+              and (:seeAll = true or i.privateIssue = false or i.author.id = :viewerId)
+            """)
+    long countVisibleOfTypes(@Param("productId") long productId, @Param("statuses") Collection<IssueStatus> statuses,
+            @Param("types") Collection<IssueType> types, @Param("seeAll") boolean seeAll, @Param("viewerId") long viewerId);
 
     /** 내 정보(U01)의 내 이슈: 내가 쓴 이슈를 최근 것부터 100개까지. */
     List<Issue> findTop100ByAuthorIdOrderByIdDesc(Long authorId);
@@ -51,13 +73,13 @@ public interface IssueRepository extends JpaRepository<Issue, Long> {
     /**
      * 이슈 응답률(스펙 7.3)과 평균 해결 시간의 재료를 판매자의 모든 상품에서 한 번에 센다.
      * answered: 등록 후 windowSeconds 안에 판매자가 첫 댓글을 단 이슈. eligible: 판매자가 답했거나 answerableBefore 전에 등록된 이슈.
-     * avgResolveSeconds: resolvedSince 뒤에 해결된 이슈의 등록부터 해결까지 평균 초. 비공개 이슈도 센다.
+     * avgResolveSeconds: resolvedSince 뒤에 해결된 이슈의 등록부터 해결까지 평균 초. 비공개 이슈도 센다(openCount만 공개 이슈로 센다: O01이 공개 화면이라서).
      */
     @Query("""
             select sum(case when i.firstSellerReplyAt is not null and (i.firstSellerReplyAt - i.createdAt) by second <= :windowSeconds
                             then 1 else 0 end) as answered,
                    sum(case when i.firstSellerReplyAt is not null or i.createdAt <= :answerableBefore then 1 else 0 end) as eligible,
-                   sum(case when i.status in :openStatuses then 1 else 0 end) as openCount,
+                   sum(case when i.status in :openStatuses and i.privateIssue = false then 1 else 0 end) as openCount,
                    avg(case when i.status = kr.ac.mjc.codemarket.issue.model.IssueStatus.RESOLVED and i.resolvedAt >= :resolvedSince
                             then (i.resolvedAt - i.createdAt) by second end) as avgResolveSeconds
             from Issue i where i.product.seller.id = :sellerId
