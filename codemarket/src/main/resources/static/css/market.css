@@ -11,6 +11,21 @@
 /* 칩 모양의 체크박스. 상자는 숨기고 칩 색으로 선택 여부를 보여 준다. */
 .check-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .check-chip:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* 긴 검색어나 기술 스택 이름이 공백 없이 들어와도 칩 밖으로 넘치지 않게 여러 줄로 나눈다.
+   style.css의 .tag(높이 26px 고정, 줄바꿈 없음)와 .chip보다 선택자를 구체적으로 써서 이긴다. */
+main .tag {
+  height: auto;
+  min-height: 26px;
+  max-width: 100%;
+  padding-block: 3px;
+  overflow-wrap: anywhere;
+}
+.market-filters .check-chip {
+  height: auto;
+  min-height: 30px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .market-filter-toggle { display: none; }
 
 @media (max-width: 960px) {

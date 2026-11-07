@@ -9,6 +9,11 @@ document.addEventListener("DOMContentLoaded", () => {
     form.submit();
   };
 
+  // 뒤로 가기로 복원된 페이지(bfcache)에서는 send()가 끈 가격 칸이 disabled로 남으므로 다시 켠다.
+  window.addEventListener("pageshow", () => {
+    form.querySelectorAll('input[type="number"]').forEach((input) => { input.disabled = false; });
+  });
+
   form.querySelectorAll('input[type="checkbox"]').forEach((box) => box.addEventListener("change", send));
   form.addEventListener("submit", (e) => { e.preventDefault(); send(); });
 
