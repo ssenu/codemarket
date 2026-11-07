@@ -23,7 +23,7 @@ public class ChatAccess {
         return rooms.findById(roomId).filter(room -> room.isMember(viewerId)).orElseThrow(ChatAccess::notFound);
     }
 
-    /** room과 같지만 방 행을 먼저 잠근다. 방에 메시지를 남기는 요청은 이것으로 시작해 같은 방의 쓰기끼리 줄을 서게 한다. */
+    /** room과 같지만 행을 잠근다. 견적처럼 방 안의 상태를 바꾸는 쪽이 READ COMMITTED 트랜잭션에서 쓴다. */
     public ChatRoom lockedRoom(long roomId, long viewerId) {
         return rooms.findWithLockById(roomId).filter(room -> room.isMember(viewerId)).orElseThrow(ChatAccess::notFound);
     }

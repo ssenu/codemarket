@@ -37,6 +37,10 @@
 .file-info { flex: 1; min-width: 0; }
 .file-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--primary-50); color: var(--primary); display: grid;
   place-items: center; flex-shrink: 0; }
+.quote-modal { max-width: 640px; }
+.quote-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; }
+.quote-item-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.quote-revisions { max-width: 120px; }
 
 /* 좁은 화면: /chat은 목록만, /chat/{id}는 방만 보인다(style.css가 720px 이하에서 목록을 숨긴다). */
 @media (max-width: 720px) {
@@ -47,4 +51,6 @@
   .chat-room-head { padding: 10px 12px; }
   .chat-thread { padding: 16px 12px; }
   .request-card { width: 100%; }
+  .quote-item-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .quote-item-row [data-field="title"] { grid-column: 1 / -1; }
 }
