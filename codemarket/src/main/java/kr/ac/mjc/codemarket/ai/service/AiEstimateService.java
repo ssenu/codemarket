@@ -190,9 +190,14 @@ public class AiEstimateService {
         if (clientIp == null || clientIp.indexOf(':') < 0) {
             return clientIp;
         }
+        int zone = clientIp.indexOf('%');
+        String literal = zone < 0 ? clientIp : clientIp.substring(0, zone);
+        if (!isNumericIpv6(literal)) {
+            // 숫자 주소가 아니면 InetAddress.getByName이 이름 조회를 할 수 있으므로 부르지 않는다.
+            return clientIp;
+        }
         try {
-            int zone = clientIp.indexOf('%');
-            InetAddress address = InetAddress.getByName(zone < 0 ? clientIp : clientIp.substring(0, zone));
+            InetAddress address = InetAddress.getByName(literal);
             if (address instanceof Inet6Address) {
                 byte[] bytes = address.getAddress();
                 Arrays.fill(bytes, 8, 16, (byte) 0);
@@ -202,5 +207,18 @@ public class AiEstimateService {
         } catch (UnknownHostException | RuntimeException e) {
             return clientIp;
         }
+    }
+
+    private static boolean isNumericIpv6(String s) {
+        if (s.isEmpty() || !(Character.digit(s.charAt(0), 16) >= 0 || s.charAt(0) == ':')) {
+            return false;
+        }
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (Character.digit(c, 16) < 0 && c != ':' && c != '.') {
+                return false;
+            }
+        }
+        return true;
     }
 }

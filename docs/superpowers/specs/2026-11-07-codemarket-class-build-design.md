@@ -127,6 +127,8 @@ Git에 올라가는 `application.yaml`에는 비밀값을 넣지 않고 환경�
 | `app.ai.day-rate` | `300000` | 1일 기준 단가 |
 | `app.ai.days.low`, `.medium`, `.high` | `2`, `5`, `10` | 난이도별 공수(일) |
 | `app.ai.daily-limit.guest`, `.member` | `3`, `20` | 하루 사용 횟수 |
+| `app.ai.daily-limit.total` | `300` | 사이트 전체의 하루 AI 호출 수(성공과 보낸 뒤의 실패). 0보다 커야 한다 |
+| `app.ai.max-concurrent` | `4` | 동시에 진행하는 AI 호출 수. 0보다 커야 한다 |
 | `app.security.hash-salt` | 개발용 값 | IP 해시용 값. 실제 공개 때는 환경변수로 바꾼다 |
 | `app.storage.root` | `${user.home}/codemarket-storage` | 업로드 파일 위치. 프로젝트 밖. 컨테이너에서는 볼륨 `/data/storage` |
 
@@ -352,7 +354,7 @@ issue      OPEN → ACKNOWLEDGED → IN_PROGRESS → RESOLVED
 - 결과는 서버가 그린다. 저장되면 회원은 `/ai/estimate/{id}`, 비회원은 `/ai/estimate?result={id}`(현재 세션에서만)로 옮겨 가고, 고정 예시는 `/ai/estimate?sample`이다. 관련 없음과 거절은 입력 폼 아래에 안내만 보인다.
 
 **외주 연결**
-- 결과에서 외주 요청으로 넘어가면 입력 내용과 금액 범위를 요청서에 미리 채운다(`/outsourcing/new?estimateId=`, 추천 제작자의 "외주 요청"은 `sellerId=`도 붙는다). 본인 것이거나 현재 세션에서 만든 견적만 읽을 수 있다. "현재 세션"은 세션에 남긴 견적 id 목록(최근 20개, `AiSessionEstimates`)으로 판단하고, 로그인해도 세션 속성이 옮겨져 남는다. 요청서는 `AiEstimateQueryService.prefill`로 읽는다. 고정 예시에는 `estimateId`를 붙이지 않는다.
+- 결과에서 외주 요청으로 넘어가면 입력 내용과 금액 범위를 요청서에 미리 채운다(`/outsourcing/new?estimateId=`, 추천 제작자의 "외주 요청"은 `sellerId=`도 붙는다). 본인 것이거나 현재 세션에서 만든 견적만 읽을 수 있다(현재 세션 규칙은 비회원으로 저장한 견적에만 적용된다). "현재 세션"은 세션에 남긴 견적 id 목록(최근 20개, `AiSessionEstimates`)으로 판단하고, 로그인해도 세션 속성이 옮겨져 남는다. 요청서는 `AiEstimateQueryService.prefill`로 읽는다. 고정 예시에는 `estimateId`를 붙이지 않는다.
 - 저장된 결과 재열람(`/ai/estimate/{id}`)은 회원 본인만 할 수 있다.
 
 ### 7.5 외주
@@ -674,4 +676,4 @@ P01은 조회 전용이다.
 - [ ] **마크다운 외부 이미지.** 추적 픽셀과 혼합 콘텐츠를 막도록 CSP `img-src`를 제한하거나 업로드 이미지만 허용한다.
 - [ ] **고아 업로드 정리와 회원별 업로드 한도.** P02는 상품 저장 전에 파일(최대 500MB)을 올리므로 버려진 파일이 쌓인다. 누구나 바로 판매자가 될 수 있어 디스크를 채우기 쉽다.
 - [ ] **자동 처리 작업.** 서버를 여러 대로 늘리면 매시 작업이 중복 실행된다. 행 잠금으로 결과는 안전하지만 ShedLock 등을 둔다. `orders(status, paid_at)` 인덱스를 Flyway 전환 때 추가한다.
-- [ ] **AI 호출 비용.** 실제 키를 넣기 전에 Anthropic 콘솔에서 월 지출 한도와 알림을 건다. 하루 횟수는 IP 해시 기준이라 IP를 바꾸면 더 쓸 수 있고, 보조 제한(`AiCallGuard`)은 서버 메모리라 재시작하면 지워지며 서버를 늘리면 공유 저장소로 옮겨야 한다. 프록시 뒤에서는 위의 `forward-headers-strategy`가 있어야 IP별 제한이 동작한다. 가입에는 횟수 제한이 없고 메일 인증도 꺼져 있어(`email-verification-required: false`) 계정을 여러 개 만들어 회원 한도를 피할 수 있으므로, 이 경우는 사이트 전체의 하루 호출 수(`app.ai.daily-limit.total`)와 동시 호출 수(`app.ai.max-concurrent`)로만 막힌다. 콘솔의 월 지출 한도도 반드시 건다. 한도를 다 쓰면 모두에게 고정 예시가 보인다.
+- [ ] **AI 호출 비용.** 실제 키를 넣기 전에 Anthropic 콘솔에서 월 지출 한도와 알림을 건다. 하루 횟수는 IP 해시 기준이라 IP를 바꾸면 더 쓸 수 있고, 보조 제한(`AiCallGuard`)은 서버 메모리라 재시작하면 지워지며 서버를 늘리면 공유 저장소로 옮겨야 한다. 프록시 뒤에서는 위의 `forward-headers-strategy`가 있어야 IP별 제한이 동작한다. 가입에는 횟수 제한이 없고 메일 인증도 꺼져 있어(`email-verification-required: false`) 계정을 여러 개 만들어 회원 한도를 피할 수 있으므로, 이 경우는 사이트 전체의 하루 호출 수(`app.ai.daily-limit.total`)와 동시 호출 수(`app.ai.max-concurrent`)로만 막힌다. 콘솔의 월 지출 한도도 반드시 건다. 기본값이면 하루 최악의 지출은 300번 × 호출당 최대 2번 시도로, 현재 단가로 하루 약 100달러까지 갈 수 있으니 콘솔의 지출 한도는 감당할 금액보다 낮게 건다. 한도를 다 쓰면 모두에게 고정 예시가 보인다.

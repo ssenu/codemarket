@@ -54,7 +54,7 @@ public class ClaudeAiEstimator implements AiEstimator, DisposableBean {
     static final long MAX_TOKENS = 16_000L;
 
     private static final Logger log = LoggerFactory.getLogger(ClaudeAiEstimator.class);
-    private static final Pattern CLOSING_TAG = Pattern.compile("(?i)<(?=\s*/?\s*description)");
+    private static final Pattern CLOSING_TAG = Pattern.compile("(?i)<(?=\\s*/?\\s*description)");
 
     /** 구조화 출력의 모양. SDK가 이 레코드에서 JSON 스키마를 만들고, 응답 JSON을 SDK 안의 Jackson 2로 이 레코드에 읽는다. */
     @JsonClassDescription("소프트웨어 개발 견적을 위한 요구사항 분석 결과")
@@ -109,8 +109,8 @@ public class ClaudeAiEstimator implements AiEstimator, DisposableBean {
         if (client == null) {
             throw AiUnavailableException.notConfigured();
         }
+        long start = System.nanoTime();
         try {
-            long start = System.nanoTime();
             StructuredMessage<Output> message = client.messages().create(request(model, systemPrompt, input, platform));
             long elapsedMs = (System.nanoTime() - start) / 1_000_000;
             Usage usage = message.usage();
@@ -122,7 +122,7 @@ public class ClaudeAiEstimator implements AiEstimator, DisposableBean {
             throw e;
         } catch (RuntimeException e) {
             // 네트워크 오류, 시간 초과, 4xx·5xx. 예외 본문에는 사용자 입력이 들어 있을 수 있어 원인으로 붙이지 않는다.
-            throw failure(e);
+            throw failure(e, (System.nanoTime() - start) / 1_000_000);
         }
     }
 
@@ -153,11 +153,19 @@ public class ClaudeAiEstimator implements AiEstimator, DisposableBean {
      * 메시지에는 예외 이름과, API 오류면 상태 코드, 오류 종류, 요청 id만 담는다. apiMessage()와 body()는 쓰지 않는다.
      */
     static AiUnavailableException failure(RuntimeException e) {
+        return failure(e, -1);
+    }
+
+    /** elapsedMs가 0 이상이면 보내고 실패하기까지 걸린 시간(시간 초과 포함)을 메시지에 덧붙인다. */
+    static AiUnavailableException failure(RuntimeException e, long elapsedMs) {
         StringBuilder message = new StringBuilder("AI 호출에 실패했습니다: ").append(e.getClass().getSimpleName());
         if (e instanceof AnthropicServiceException api) {
             message.append(", status=").append(api.statusCode())
                     .append(", type=").append(api.errorType().map(Object::toString).orElse("없음"))
                     .append(", requestId=").append(api.requestId().orElse("없음"));
+        }
+        if (elapsedMs >= 0) {
+            message.append(", elapsedMs=").append(elapsedMs);
         }
         return AiUnavailableException.callFailed(message.toString());
     }

@@ -123,6 +123,24 @@ class ClaudeAiEstimatorTest {
     }
 
     @Test
+    void descriptionTagsSplitByNewlinesOrTabsAreBrokenToo() {
+        String message = ClaudeAiEstimator.userMessage("a <" + (char) 10 + "/description> b </" + (char) 9 + "description> c <" + (char) 9 + "description> d", null);
+        String open = "<description>" + (char) 10;
+        String inner = message.substring(message.indexOf(open) + open.length(), message.lastIndexOf((char) 10 + "</description>"));
+
+        assertThat(inner).doesNotContain("<");
+        assertThat(inner).isEqualTo("a ＜" + (char) 10 + "/description> b ＜/" + (char) 9 + "description> c ＜" + (char) 9 + "description> d");
+    }
+
+    @Test
+    void aFailureAfterSendingCarriesTheElapsedTimeButNoContent() {
+        AiUnavailableException e = ClaudeAiEstimator.failure(new IllegalStateException("SECRET-BODY"), 1234);
+
+        assertThat(e.getMessage()).contains("elapsedMs=1234").doesNotContain("SECRET-BODY");
+        assertThat(ClaudeAiEstimator.failure(new IllegalStateException("x")).getMessage()).doesNotContain("elapsedMs");
+    }
+
+    @Test
     void aFailedCallKeepsNoCauseAndOnlySafeFactsInItsMessage() {
         String secret = "사용자가 쓴 비밀 설명 SECRET-BODY";
         AiUnavailableException generic = ClaudeAiEstimator.failure(new IllegalStateException(secret));
