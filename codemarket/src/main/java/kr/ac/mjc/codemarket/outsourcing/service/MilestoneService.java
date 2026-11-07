@@ -84,19 +84,31 @@ public class MilestoneService {
                         milestone.getTitle()), ContractService.link(contract));
     }
 
-    /** 사유는 가장 최근 납품에 남긴다. 제작자가 "수정 시작"을 누를 때까지 자동 승인되지 않는다. */
-    @Transactional(isolation = Isolation.READ_COMMITTED)
+    /**
+     * 사유는 가장 최근 납품에 남긴다. 제작자가 "수정 시작"을 누를 때까지 자동 승인되지 않는다.
+     * 자동 승인 기한(납품 후 7일)이 지났으면 아직 작업이 안 돌았어도 자동 승인으로 처리하고 409를 돌려준다.
+     * 승인은 커밋돼야 하므로 예외는 트랜잭션 밖에서 던진다.
+     */
     public void requestRevision(long milestoneId, long clientId, String reason) {
-        Milestone milestone = lockedMilestone(milestoneId, clientId);
-        Contract contract = milestone.getContract();
-        requireClient(contract, clientId, "의뢰인만 수정을 요청할 수 있습니다.");
-        milestone.requestRevision();
-        deliveries.findByMilestoneIdOrderByIdAsc(milestone.getId()).getLast().recordRevisionReason(reason);
-        chatLog.system(contract.getRoom(), "%s님이 '%s' 단계의 수정을 요청했습니다: %s".formatted(contract.getClient().getNickname(),
-                milestone.getTitle(), reason), clientId);
-        notifications.notify(contract.getSeller().getId(), NotificationType.REVISION_REQUESTED,
-                "%s님이 '%s' 단계의 수정을 요청했습니다.".formatted(contract.getClient().getNickname(), milestone.getTitle()),
-                ContractService.link(contract));
+        boolean overdue = Boolean.TRUE.equals(rowTx.execute(status -> {
+            Milestone milestone = lockedMilestone(milestoneId, clientId);
+            Contract contract = milestone.getContract();
+            requireClient(contract, clientId, "의뢰인만 수정을 요청할 수 있습니다.");
+            if (autoApproveIfOverdue(contract, milestone)) {
+                return true;
+            }
+            milestone.requestRevision();
+            deliveries.findByMilestoneIdOrderByIdAsc(milestone.getId()).getLast().recordRevisionReason(reason);
+            chatLog.system(contract.getRoom(), "%s님이 '%s' 단계의 수정을 요청했습니다: %s".formatted(contract.getClient().getNickname(),
+                    milestone.getTitle(), reason), clientId);
+            notifications.notify(contract.getSeller().getId(), NotificationType.REVISION_REQUESTED,
+                    "%s님이 '%s' 단계의 수정을 요청했습니다.".formatted(contract.getClient().getNickname(), milestone.getTitle()),
+                    ContractService.link(contract));
+            return false;
+        }));
+        if (overdue) {
+            throw BusinessException.conflict("자동 승인 기한이 지나 수정을 요청할 수 없습니다. 이 단계는 자동으로 승인되었습니다.");
+        }
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -115,6 +127,10 @@ public class MilestoneService {
         Milestone milestone = lockedMilestone(milestoneId, clientId);
         Contract contract = milestone.getContract();
         requireClient(contract, clientId, "의뢰인만 승인할 수 있습니다.");
+        // 기한이 지난 납품은 작업보다 먼저 눌러도 자동 승인(승인 시각 = 납품 후 7일째)으로 기록한다.
+        if (autoApproveIfOverdue(contract, milestone)) {
+            return;
+        }
         contract.approveMilestone(milestone, false, LocalDateTime.now(clock));
         recordApproval(contract, milestone, clientId);
     }
@@ -151,6 +167,20 @@ public class MilestoneService {
             return false;
         }
         contract.approveMilestone(milestone, true, milestone.getDeliveredAt().plus(ContractService.AUTO_APPROVE_AFTER));
+        recordApproval(contract, milestone, null);
+        return true;
+    }
+
+    /** 진행 중 계약의 DELIVERED 마일스톤이 납품 후 7일을 넘겼으면 자동 승인으로 처리하고 true를 돌려준다. 계약 행을 잠근 뒤에 부른다. */
+    private boolean autoApproveIfOverdue(Contract contract, Milestone milestone) {
+        if (contract.getStatus() != ContractStatus.IN_PROGRESS || milestone.getStatus() != MilestoneStatus.DELIVERED) {
+            return false;
+        }
+        LocalDateTime mark = milestone.getDeliveredAt().plus(ContractService.AUTO_APPROVE_AFTER);
+        if (LocalDateTime.now(clock).isBefore(mark)) {
+            return false;
+        }
+        contract.approveMilestone(milestone, true, mark);
         recordApproval(contract, milestone, null);
         return true;
     }

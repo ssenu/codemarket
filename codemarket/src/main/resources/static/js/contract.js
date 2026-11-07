@@ -15,12 +15,17 @@ document.addEventListener("DOMContentLoaded", () => {
     await new Promise(() => {});
   }
 
+  // 올리기 전에 확인한다. 오류가 있으면 api.busy를 거치지 않으므로 화면을 다시 불러오지 않고 입력한 내용이 남는다.
+  function deliverError() {
+    const file = document.getElementById("deliver-file").files[0];
+    if (file && file.size > MAX_FILE) return "파일은 100MB까지 올릴 수 있습니다.";
+    const link = document.getElementById("deliver-link").value.trim();
+    if (link && !/^https?:\/\/\S+$/.test(link)) return "링크는 http:// 또는 https://로 시작하는 주소만 넣을 수 있습니다.";
+    return null;
+  }
+
   async function deliver() {
     const file = document.getElementById("deliver-file").files[0];
-    if (file && file.size > MAX_FILE) {
-      api.showError("파일은 100MB까지 올릴 수 있습니다.");
-      return;
-    }
     let fileId = null;
     if (file) {
       const data = new FormData();
@@ -60,6 +65,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const submit = e.target.closest("[data-milestone-submit]");
     if (submit) {
+      const problem = submit.dataset.milestoneSubmit === "deliver" ? deliverError() : null;
+      if (problem) {
+        api.showError(problem);
+        return;
+      }
       api.busy(submit, async () => {
         await submits[submit.dataset.milestoneSubmit]();
         await done();

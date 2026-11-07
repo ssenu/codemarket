@@ -122,6 +122,63 @@ class MilestoneAutoApproveTest extends IntegrationTestBase {
         assertThat(milestone(first).getStatus()).isEqualTo(MilestoneStatus.REVISION_REQUESTED);
     }
 
+    private int call(String action, String body) throws Exception {
+        var request = post("/api/milestones/" + first + "/" + action).with(user(testUsers.principal(client))).with(csrf());
+        if (body != null) {
+            request = request.contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(body);
+        }
+        return mvc.perform(request).andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    void aRevisionRequestAfterTheDeadlineIsRefusedAndTheMilestoneIsAutoApproved() throws Exception {
+        deliver(first);
+        LocalDateTime deliveredAt = LocalDateTime.now(clock);
+        clock.advance(Duration.ofDays(7).plusMinutes(30));
+
+        assertThat(call("request-revision", "{\"reason\":\"늦은 요청\"}")).isEqualTo(409);
+
+        Milestone m = milestone(first);
+        assertThat(m.getStatus()).isEqualTo(MilestoneStatus.APPROVED);
+        assertThat(m.isAutoApproved()).isTrue();
+        assertThat(m.getApprovedAt()).isEqualTo(deliveredAt.plusDays(7));
+        assertThat(milestone(second).getStatus()).isEqualTo(MilestoneStatus.IN_PROGRESS);
+        assertThat(milestoneService.autoApproveOverdue()).isZero();
+        assertThat(approvals()).filteredOn(line -> line.startsWith(seller.getId() + " ")).hasSize(1);
+    }
+
+    @Test
+    void approvingAfterTheDeadlineIsRecordedAsAnAutoApprovalAtTheDeadline() throws Exception {
+        deliver(first);
+        LocalDateTime deliveredAt = LocalDateTime.now(clock);
+        clock.advance(Duration.ofDays(7).plusMinutes(30));
+
+        assertThat(call("approve", null)).isEqualTo(200);
+
+        Milestone m = milestone(first);
+        assertThat(m.isAutoApproved()).isTrue();
+        assertThat(m.getApprovedAt()).isEqualTo(deliveredAt.plusDays(7));
+        assertThat(milestoneService.autoApproveOverdue()).isZero();
+    }
+
+    @Test
+    void beforeTheDeadlineRevisionAndManualApprovalWorkAsBefore() throws Exception {
+        deliver(first);
+        clock.advance(Duration.ofDays(7).minusMinutes(30));
+        assertThat(call("request-revision", "{\"reason\":\"고쳐 주세요\"}")).isEqualTo(200);
+        assertThat(milestone(first).getStatus()).isEqualTo(MilestoneStatus.REVISION_REQUESTED);
+
+        milestoneService.startRevision(first, seller.getId());
+        deliver(first);
+        LocalDateTime now = LocalDateTime.now(clock);
+        clock.advance(Duration.ofDays(6));
+        assertThat(call("approve", null)).isEqualTo(200);
+
+        Milestone m = milestone(first);
+        assertThat(m.isAutoApproved()).isFalse();
+        assertThat(m.getApprovedAt()).isEqualTo(now.plusDays(6));
+    }
+
     @Test
     void approvingByHandAndByTheJobAtTheSameMomentApprovesOnce() throws Exception {
         deliver(first);
@@ -131,9 +188,15 @@ class MilestoneAutoApproveTest extends IntegrationTestBase {
                 () -> mvc.perform(post("/api/milestones/" + first + "/approve").with(user(testUsers.principal(client))).with(csrf()))
                         .andReturn().getResponse().getStatus(),
                 () -> milestoneService.autoApproveOverdue());
-        Races.run(race);
+        List<Object> results = Races.run(race);
 
+        int httpStatus = (Integer) results.get(0);
+        int jobApproved = (Integer) results.get(1);
+        assertThat(httpStatus).isIn(200, 409);
+        // 승인 시각이 납품 후 7일째인 지금은 둘 다 자동 승인 기록이므로, 승자는 상태 코드와 작업 건수로 가린다.
+        assertThat((httpStatus == 200 ? 1 : 0) + jobApproved).isEqualTo(1);
         assertThat(milestone(first).getStatus()).isEqualTo(MilestoneStatus.APPROVED);
+        assertThat(milestone(first).isAutoApproved()).isTrue();
         assertThat(milestone(second).getStatus()).isEqualTo(MilestoneStatus.IN_PROGRESS);
         assertThat(approvals()).filteredOn(line -> line.startsWith(seller.getId() + " ")).hasSize(1);
     }
