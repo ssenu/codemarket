@@ -418,7 +418,7 @@ P01은 조회 전용이다.
 
 ### 7.12 마크다운
 
-상품 설명, 이슈 본문, 판매자 소개에 쓴다. `MarkdownRenderer` 한곳에서 원본 HTML을 이스케이프하고 위험한 URL을 제거한다. `th:utext`는 이 렌더러의 결과에만 쓴다.
+상품 설명, 이슈 본문, 판매자 소개에 쓴다. `MarkdownRenderer` 한곳에서 원본 HTML을 이스케이프하고 위험한 URL을 제거한다. `th:utext`는 이 렌더러의 결과에만 쓴다. 링크는 `http`, `https`, `mailto`만 남기고, 이미지는 `http(s)`와 업로드 파일 `/files/{id}`만 남긴다. 상대 주소의 `/api/...` 이미지를 읽는 것만으로 다운로드가 일어나 구매가 확정되는 일을 막는다.
 
 ---
 
@@ -460,7 +460,7 @@ P01은 조회 전용이다.
 | 내 정보 | `PATCH /api/me/profile`, `PATCH /api/me/password`, `POST·PATCH /api/me/seller-profile`, `DELETE /api/me` | 회원 |
 | 파일 | `POST /api/files`, `GET /files/{id}`(공개 이미지), `GET /api/files/{id}/download`(채팅·납품 파일) | 업로드는 회원, 공개 이미지는 공개, 다운로드는 대화 당사자 |
 | 상품 | `POST /api/products`, `PATCH /api/products/{id}`, `POST /api/products/{id}/submit`, `/hide`, `/publish`, `/versions` | 판매자 본인 |
-| 다운로드 | `GET /api/products/{id}/versions/{versionId}/download` | 구매자, 판매자, 관리자. `Sec-Fetch-Site`가 있고 `same-origin`도 `none`도 아니면 403(다른 사이트의 링크로 구매가 확정되는 것을 막는다) |
+| 다운로드 | `GET /api/products/{id}/versions/{versionId}/download` | 구매자, 판매자, 관리자. `Sec-Fetch-Site`가 있고 `same-origin`도 `none`도 아니면 403, `Sec-Fetch-Mode`가 있고 `navigate`가 아니면 403(다른 사이트의 링크와 설명 속 이미지로 구매가 확정되는 것을 막는다) |
 | 주문 | `POST /api/orders`, `POST /api/orders/{id}/pay`, `/refund`, `/license/reveal` | 주문자 |
 | 이슈 | `POST /api/products/{id}/issues`, `PATCH /api/issues/{id}/status`, `POST /api/issues/{id}/comments`, `/reopen`, `/private` | 7.3 규칙 |
 | AI | `POST /api/ai/estimates` | 공개 |
@@ -647,7 +647,7 @@ P01은 조회 전용이다.
 - [ ] 진행 중 계약 해지와 분쟁 처리 추가. 없으면 제작자가 잠적했을 때 환불할 방법이 없다
 - [ ] `settlement` 테이블과 실제 지급, 정산 계좌, 미지급 정산이 있으면 탈퇴 차단
 - [ ] 본인인증과 사업자 정보, 민감정보 암호화
-- [ ] 업로드 파일 악성코드 검사, S3 전환
+- [ ] 업로드 파일 악성코드 검사, S3 전환. 관리자가 심사용으로 내려받는 승인 전 버전도 검사 대상에 넣는다
 - [ ] `ddl-auto: update`를 Flyway로 전환 (실제 데이터가 쌓이기 전에)
 - [ ] 세션 저장소 검토 (서버를 늘리거나 재시작해도 로그인이 유지되도록)
 - [ ] HTTPS, 세션 쿠키 Secure, `dev` 프로필과 샘플 데이터 제거, 자동 승인 끄기
@@ -656,3 +656,14 @@ P01은 조회 전용이다.
 - [ ] 메일 도메인 DMARC 강화
 - [ ] 로그인 제한 보강. 지금은 같은 계정에 동시에 보낸 요청이 잠금 전에 모두 비밀번호 검사를 받아 5회 제한을 넘을 수 있고, 잠금 안내가 계정 존재 여부를 드러낸다. 계정 단위 직렬화나 프록시 요청 제한을 넣는다
 - [ ] `app.security.hash-salt` 기본값 제거. 환경변수가 없으면 앱이 뜨지 않게 한다
+- [ ] **실 PG 결제 흐름.** 토스페이먼츠는 결제창에서 받은 `paymentKey`로 서버가 승인하는 방식이라 `PaymentGateway.confirm(orderKey, amount)`를 `paymentKey`를 받는 형태로 바꾼다. PG 주문번호는 시도마다 유일해야 하므로 `order-{id}` 대신 시도 번호를 붙이거나 저장한다. 승인 호출은 상품 행 잠금(판매 수 UPDATE) 밖으로 뺀다. 지금은 잠금을 쥔 채 호출해 같은 상품의 결제와 판매자 수정이 PG 응답 시간만큼 줄을 선다. 환불도 같은 이유로 PG 호출 동안 상품 행을 잡지 않게 한다.
+- [ ] **PG 오류 처리.** 승인 거절과 환불 실패는 `BusinessException`으로 감싸 알맞은 메시지(예: 502 "환불 처리에 실패했습니다")를 준다. 지금은 일반 500이다. 환불은 멱등 키로 보내고, "이미 취소된 결제" 응답은 성공으로 처리한다. 그렇지 않으면 PG는 환불했는데 DB는 `PAID`로 남아 7일 뒤 자동 확정되고 판매자에게 정산된다. 승인 응답이 끊기면 PG 조회 API로 결과를 확인한다.
+- [ ] **대사와 웹훅.** "결과 불명"(STATUS_UNKNOWN)과 "롤백 후 승인 취소 실패" 로그를 사람이 찾는 대신, PG 거래 목록과 `payment`를 매일 맞추는 작업과 알림을 둔다. PG 쪽 취소는 웹훅으로 받는다.
+- [ ] **`app.payment.gateway` 기본값 `mock` 제거.** `hash-salt`와 같이 운영에서 값이 없으면 앱이 뜨지 않게 한다. 지금은 설정을 빠뜨리면 모의 결제로 공개된다.
+- [ ] **MySQL `binlog_format`.** `STATEMENT`면 `pay`의 READ COMMITTED 쓰기가 오류 1665로 실패한다. `ROW`(8.0 기본) 또는 `MIXED`를 유지한다. 관리형 DB의 파라미터 그룹도 확인한다.
+- [ ] **판매자 탈퇴와 결제의 교착.** 같은 판매자의 상품 결제와 탈퇴가 같은 순간 겹치면 드물게 교착이 나서 한쪽이 409를 받는다. 결제 쪽이면 승인 취소로 보상된다. 빈도를 보고 필요하면 탈퇴의 잠금 순서를 상품 먼저로 맞춘다.
+- [ ] **구매 확정 증빙.** 청약철회 제한(전자상거래법 제17조 제2항)을 주장하려면 사용 사실을 보여야 한다. 확정 사유(다운로드, 키 보기, 자동), 시각, 버전, IP를 남기는 기록을 둔다.
+- [ ] **다운로드 티켓.** 다운로드 확정을 `Sec-Fetch-*` 헤더에 기대지 않는다. "다운로드" 버튼이 CSRF가 붙은 POST로 짧게 유효한 회원 전용 토큰을 받고, 그 토큰이 있는 GET만 확정한다. 오래된 브라우저(헤더 없음), 외부 앱에서 연 링크(`none`), 속임 마크다운 링크로 인한 확정을 막고 이어받기도 유지한다.
+- [ ] **마크다운 외부 이미지.** 추적 픽셀과 혼합 콘텐츠를 막도록 CSP `img-src`를 제한하거나 업로드 이미지만 허용한다.
+- [ ] **고아 업로드 정리와 회원별 업로드 한도.** P02는 상품 저장 전에 파일(최대 500MB)을 올리므로 버려진 파일이 쌓인다. 누구나 바로 판매자가 될 수 있어 디스크를 채우기 쉽다.
+- [ ] **자동 처리 작업.** 서버를 여러 대로 늘리면 매시 작업이 중복 실행된다. 행 잠금으로 결과는 안전하지만 ShedLock 등을 둔다. `orders(status, paid_at)` 인덱스를 Flyway 전환 때 추가한다.
