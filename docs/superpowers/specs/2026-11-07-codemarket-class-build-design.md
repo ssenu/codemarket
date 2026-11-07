@@ -476,7 +476,7 @@ P01은 조회 전용이다.
 ### 8.3 권한 구조
 
 1. **URL 규칙(`SecurityConfig`):** 아래 공개 목록만 열어 두고 나머지는 로그인을 요구한다. `/seller/**`와 `/api/seller/**`는 판매자, `/admin/**`와 `/api/admin/**`는 관리자만 접근한다. 팀원이 새 URL을 만들어도 로그인 없이는 열리지 않는다.
-   - 공개 페이지(GET): `/`, `/market`, `/products/**`, `/ai/estimate`, `/creators/**`, `/outsourcing`, `/outsourcing/{숫자}`, `/policies/**`, `/login`, `/join`, `/password/**`, `/files/**`, `/css/**`, `/js/**`, `/error`
+   - 공개 페이지(GET, HEAD): `/`, `/market`, `/products/**`, `/ai/estimate`, `/creators`, `/creators/{id}`, `/outsourcing`, `/outsourcing/{숫자}`, `/policies/**`, `/login`, `/join`, `/password/**`, `/files/{id}`, `/css/**`, `/js/**`, `/images/**`, `/favicon.ico`, `/error/**`
    - 공개 API: `POST /api/auth/**`, `POST /api/ai/estimates`, `GET /api/products/{id}/reviews`, `GET /api/sellers/{id}/reviews`
 2. **당사자 확인(서비스):** `contractService.getForParty(id, me)`처럼 조회 단계에서 확인한다. 남의 비공개 자원은 존재 여부를 숨기도록 404로 응답한다.
 
@@ -563,7 +563,7 @@ P01은 조회 전용이다.
 | U01 | 소셜 계정 연결, 기기 사용 수, 라이선스 증서 제거. 비밀번호 변경·탈퇴 창 구현, 판매자 등록과 프로필 수정 추가 |
 | P01 | "상품 관리"를 내 상품 목록으로, "프로필 관리"를 U01 설정으로 연결 |
 | P02 | 악성코드 검사 안내 제거 |
-| P03 | 분쟁 보류 타일, 정산 계좌 제거. 시안의 ₩26,303과 ₩773,697은 계산이 어긋나 있어 ₩26,400과 ₩773,600이 된다 |
+| P03 | 분쟁 보류 타일, 정산 계좌 제거. 시안의 금액(매출 ₩906,000, 원천징수 ₩26,403, 지급액 ₩773,697)은 그 입력으로는 맞다. 화면 샘플과 테스트는 12장의 값(매출 900,000원, 수수료 100,000원이면 원천징수 26,400원, 지급액 773,600원)을 쓴다 |
 | X01 | 분쟁, 신고, 정산, 설정 탭 제거 |
 | 공통 | 상단 "제작자"와 홈의 "제작자 찾기"를 `/creators`로 연결 |
 
