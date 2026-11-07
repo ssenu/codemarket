@@ -131,9 +131,12 @@ public class IssueService {
     @Transactional
     public void reopen(long issueId, long userId, boolean admin) {
         Issue issue = access.lockedIssue(issueId, userId, admin);
-        issue.reopen(userId);
-        comments.save(new IssueComment(issue, users.getReferenceById(userId), IssueCommentKind.STATUS_CHANGE, "이슈를 다시 열었습니다."));
         Product product = issue.getProduct();
+        issue.reopen(userId); // 작성자, 닫힘, 한 번 규칙은 엔티티가 확인한다. 아래에서 던지면 트랜잭션이 되돌린다.
+        if (!access.canWrite(product, userId)) {
+            throw BusinessException.forbidden("이 상품을 구매한 회원만 다시 열 수 있습니다.");
+        }
+        comments.save(new IssueComment(issue, users.getReferenceById(userId), IssueCommentKind.STATUS_CHANGE, "이슈를 다시 열었습니다."));
         notifyIfActive(product.getSeller(), NotificationType.ISSUE_STATUS_CHANGED,
                 "'%s' 이슈(#%d)가 다시 열렸습니다.".formatted(product.getTitle(), issue.getId()), link(issue));
     }

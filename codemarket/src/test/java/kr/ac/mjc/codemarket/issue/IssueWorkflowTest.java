@@ -206,6 +206,25 @@ class IssueWorkflowTest extends IntegrationTestBase {
     }
 
     @Test
+    void refundedAuthorCannotReopenButCommentOnAClosedIssueIsAccepted() throws Exception {
+        User refunded = testUsers.create("refunded@example.com", "환불회원");
+        long orderId = testIssues.pay(product, refunded);
+        issueId = testIssues.open(product, refunded, IssueType.BUG, "환불 전에 남긴 이슈");
+        moveToInProgress();
+        changeStatus(seller, "RESOLVED", v1.getId(), null).andExpect(status().isOk());
+        comment(refunded, "해결 뒤에 남기는 댓글").andExpect(status().isOk());
+        purchases.refund(orderId, refunded.getId());
+        long notificationsBefore = notifications().size();
+
+        reopen(refunded).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("이 상품을 구매한 회원만 다시 열 수 있습니다."));
+
+        assertThat(issue().getStatus()).isEqualTo(IssueStatus.RESOLVED);
+        assertThat(issue().isReopened()).isFalse();
+        assertThat(notifications()).hasSize((int) notificationsBefore);
+    }
+
+    @Test
     void buyersSellerAndAdminCommentAndTheSellersFirstReplyIsKept() throws Exception {
         User otherBuyer = testIssues.buyer(product, "other@example.com", "서지우");
         comment(author, "추가 정보: 병합 셀이 있으면 멈춥니다.").andExpect(status().isOk()).andExpect(jsonPath("$.data.id").isNumber());
