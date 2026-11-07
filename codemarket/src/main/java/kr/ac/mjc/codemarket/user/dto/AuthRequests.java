@@ -1,0 +1,37 @@
+package kr.ac.mjc.codemarket.user.dto;
+
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+public final class AuthRequests {
+
+    private AuthRequests() {
+    }
+
+    public record EmailRequest(
+            @NotBlank(message = "이메일을 입력해 주세요.") @Email(message = "이메일 형식을 확인해 주세요.") String email) {
+    }
+
+    public record VerifyCodeRequest(
+            @NotBlank(message = "이메일을 입력해 주세요.") @Email(message = "이메일 형식을 확인해 주세요.") String email,
+            @Pattern(regexp = "\\d{6}", message = "6자리 코드를 입력해 주세요.") String code) {
+    }
+
+    public record JoinRequest(
+            @NotBlank(message = "이메일을 입력해 주세요.") @Email(message = "이메일 형식을 확인해 주세요.") String email,
+            @NotBlank(message = "닉네임을 입력해 주세요.") @Size(min = 2, max = 12, message = "닉네임은 2~12자로 입력해 주세요.") String nickname,
+            @NotBlank(message = "비밀번호를 입력해 주세요.") String password,
+            @AssertTrue(message = "이용약관에 동의해 주세요.") boolean termsAgreed,
+            @AssertTrue(message = "개인정보 수집·이용에 동의해 주세요.") boolean privacyAgreed,
+            @AssertTrue(message = "만 14세 이상만 가입할 수 있습니다.") boolean ageConfirmed,
+            boolean marketingAgreed) {
+    }
+
+    public record ResetPasswordRequest(
+            @NotBlank(message = "링크가 올바르지 않습니다.") String token,
+            @NotBlank(message = "새 비밀번호를 입력해 주세요.") String newPassword) {
+    }
+}

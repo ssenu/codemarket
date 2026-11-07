@@ -6,6 +6,7 @@ import kr.ac.mjc.codemarket.user.repository.UserRepository;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.core.task.SyncTaskExecutor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -16,6 +17,18 @@ public class TestSupportConfig {
     @Primary
     public MutableClock testClock() {
         return new MutableClock();
+    }
+
+    @Bean
+    @Primary
+    public FakeMailGateway fakeMailGateway() {
+        return new FakeMailGateway();
+    }
+
+    /** @Async 메서드를 같은 스레드에서 실행해 테스트에서 바로 결과를 확인한다. */
+    @Bean(name = "taskExecutor")
+    public SyncTaskExecutor taskExecutor() {
+        return new SyncTaskExecutor();
     }
 
     @Bean
