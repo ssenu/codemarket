@@ -58,4 +58,17 @@ public class AccountService {
         user.changePassword(encoder.encode(newPassword));
         sessions.expireSessions(user.getId(), null);
     }
+
+    /** 현재 세션은 유지하고 다른 기기의 세션을 끊는다. 남아 있는 재설정 링크도 무효로 한다. */
+    @Transactional
+    public void changePassword(long userId, String currentPassword, String newPassword, String currentSessionId) {
+        User user = users.findById(userId).orElseThrow(() -> BusinessException.notFound("회원을 찾을 수 없습니다."));
+        if (!encoder.matches(currentPassword, user.getPasswordHash())) {
+            throw BusinessException.badRequest("현재 비밀번호가 올바르지 않습니다.");
+        }
+        PasswordPolicy.validate(newPassword);
+        user.changePassword(encoder.encode(newPassword));
+        emailTokens.revokePasswordResets(user.getEmail());
+        sessions.expireSessions(userId, currentSessionId);
+    }
 }
