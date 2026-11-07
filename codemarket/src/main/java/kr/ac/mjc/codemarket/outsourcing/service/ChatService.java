@@ -13,6 +13,7 @@ import kr.ac.mjc.codemarket.outsourcing.repository.ContractRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.MessageRepository;
 import kr.ac.mjc.codemarket.user.model.User;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -50,9 +51,10 @@ public class ChatService {
         return found.stream().map(message -> views.of(message, viewerId)).toList();
     }
 
-    @Transactional
+    /** 방 행을 먼저 잠그므로 같은 방에 동시에 보내도 줄을 선다(교착 없이, 메시지 id 순서가 커밋 순서와 같다). */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public MessageView send(long roomId, long senderId, SendRequest request) {
-        ChatRoom room = access.room(roomId, senderId);
+        ChatRoom room = access.lockedRoom(roomId, senderId);
         if (!ChatAccess.counterpart(room, senderId).isActive()) {
             throw BusinessException.conflict("탈퇴한 회원에게는 메시지를 보낼 수 없습니다.");
         }

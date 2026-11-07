@@ -23,6 +23,11 @@ public class ChatAccess {
         return rooms.findById(roomId).filter(room -> room.isMember(viewerId)).orElseThrow(ChatAccess::notFound);
     }
 
+    /** room과 같지만 방 행을 먼저 잠근다. 방에 메시지를 남기는 요청은 이것으로 시작해 같은 방의 쓰기끼리 줄을 서게 한다. */
+    public ChatRoom lockedRoom(long roomId, long viewerId) {
+        return rooms.findWithLockById(roomId).filter(room -> room.isMember(viewerId)).orElseThrow(ChatAccess::notFound);
+    }
+
     /** 대화 상대. 의뢰인이면 판매자를, 판매자면 의뢰인을 돌려준다. */
     public static User counterpart(ChatRoom room, long viewerId) {
         return room.getClient().getId() == viewerId ? room.getSeller() : room.getClient();

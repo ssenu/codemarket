@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import kr.ac.mjc.codemarket.market.model.Product;
+import kr.ac.mjc.codemarket.outsourcing.repository.MessageRepository;
 import kr.ac.mjc.codemarket.support.IntegrationTestBase;
 import kr.ac.mjc.codemarket.support.TestOutsourcing;
 import kr.ac.mjc.codemarket.support.TestUsers;
@@ -30,6 +31,8 @@ class ChatPageTest extends IntegrationTestBase {
 
     @Autowired
     private TestOutsourcing outsourcing;
+    @Autowired
+    private MessageRepository messages;
     @Autowired
     private SellerProfileRepository sellers;
     @Autowired
@@ -82,6 +85,11 @@ class ChatPageTest extends IntegrationTestBase {
 
         String clientView = page(get("/chat").with(user(testUsers.principal(client))));
         assertThat(clientView).contains("안 읽음 0").doesNotContain("안 읽은 메시지");
+
+        long last = messages.findMaxIdByRoomId(roomId).orElseThrow();
+        mvc.perform(post("/api/chat/rooms/" + roomId + "/read").with(user(testUsers.principal(seller))).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(json(Map.of("lastMessageId", last)))).andExpect(status().isOk());
+        assertThat(page(get("/chat").with(user(testUsers.principal(seller))))).contains("안 읽음 0").doesNotContain("안 읽은 메시지");
     }
 
     @Test

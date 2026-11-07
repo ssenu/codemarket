@@ -14,11 +14,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
 import kr.ac.mjc.codemarket.outsourcing.model.ChatRoom;
 import kr.ac.mjc.codemarket.outsourcing.model.Message;
 import kr.ac.mjc.codemarket.outsourcing.repository.ChatRoomRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.MessageRepository;
 import kr.ac.mjc.codemarket.support.IntegrationTestBase;
+import kr.ac.mjc.codemarket.support.Races;
 import kr.ac.mjc.codemarket.support.TestOutsourcing;
 import kr.ac.mjc.codemarket.support.TestUsers;
 import kr.ac.mjc.codemarket.user.model.User;
@@ -83,6 +85,25 @@ class ChatApiTest extends IntegrationTestBase {
 
     private ChatRoom room() {
         return rooms.findById(roomId).orElseThrow();
+    }
+
+    @Test
+    void messagesSentAtTheSameMomentAreAllSavedWithoutDeadlock() throws Exception {
+        for (int round = 0; round < 5; round++) {
+            int senders = 8;
+            List<Callable<Integer>> sends = new ArrayList<>();
+            for (int i = 0; i < senders; i++) {
+                User as = i % 2 == 0 ? client : seller;
+                String text = "동시 " + round + "-" + i;
+                sends.add(() -> say(as, text).andReturn().getResponse().getStatus());
+            }
+            long before = messages.count();
+
+            List<Integer> statuses = Races.run(sends);
+
+            assertThat(statuses).containsOnly(200);
+            assertThat(messages.count() - before).isEqualTo(senders);
+        }
     }
 
     @Test

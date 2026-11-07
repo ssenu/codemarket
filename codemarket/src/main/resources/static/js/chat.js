@@ -16,6 +16,12 @@ document.addEventListener("DOMContentLoaded", () => {
   let lastDate = null;
   let lastReadSent = 0;
   let loading = false;
+  let pending = null; // 가져오는 중에 요청이 오면 끝난 뒤 한 번 더 가져온다: null, "poll", "full"
+  let bottomNext = false; // 가져오는 중에 보냈다면 다음 가져오기에서도 맨 아래로 내린다
+  let wantBottom = false; // 방금 보낸 메시지가 보이도록 다음에 가져온 뒤 맨 아래로 내린다
+  let stopped = false; // 로그인이 풀렸거나 방을 볼 수 없으면 더 가져오지 않는다
+  let failing = false; // 가져오기 실패를 이미 알렸는지
+  let timer = null;
   let rendered = new Set();
 
   const el = (tag, className, content) => {
@@ -159,48 +165,100 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function markRead() {
-    if (lastId <= lastReadSent || document.visibilityState !== "visible") return;
+    if (stopped || lastId <= lastReadSent || document.visibilityState !== "visible") return;
     lastReadSent = lastId;
     api.post(`/api/chat/rooms/${roomId}/read`, { lastMessageId: lastId }).catch(() => {});
   }
 
-  async function load(full) {
-    if (loading) return;
-    loading = true;
-    let reload = false;
+  // 백그라운드 가져오기는 api.js를 거치지 않는다. 로그인이 풀려도 화면을 옮기지 않아 쓰던 글이 남고, 실패는 한 번만 알린다.
+  async function fetchMessages(after) {
+    let response;
     try {
-      const messages = await api.get(`/api/chat/rooms/${roomId}/messages?after=${full ? 0 : lastId}`);
-      const stay = full || atBottom();
-      if (full) {
-        list.replaceChildren();
-        rendered = new Set();
-        lastDate = null;
-      }
-      reload = !full && messages.some((m) => !["TEXT", "FILE"].includes(m.type));
-      if (!reload) {
-        messages.forEach(render);
-        if (stay) toBottom();
-        markRead();
-      }
+      response = await fetch(`/api/chat/rooms/${roomId}/messages?after=${after}`, { headers: { Accept: "application/json" } });
     } catch (e) {
-      // 실패 메시지는 api.js가 이미 보였다. 다음 차례에 다시 가져온다.
+      return { error: "서버에 연결할 수 없습니다. 네트워크를 확인해 주세요.", fatal: false };
+    }
+    if (response.status === 401) return { error: "로그인이 풀렸습니다. 쓰던 글은 그대로 두었으니 새 창에서 로그인한 뒤 이 화면을 새로 고쳐 주세요.", fatal: true, login: true };
+    if (response.status === 404) return { error: "대화방을 볼 수 없습니다.", fatal: true };
+    const json = response.headers.get("content-type")?.includes("application/json") ? await response.json().catch(() => null) : null;
+    if (!json || json.success !== true) return { error: json?.message || `메시지를 가져오지 못했습니다. (${response.status})`, fatal: false };
+    return { messages: json.data };
+  }
+
+  function stop(result) {
+    stopped = true;
+    clearInterval(timer);
+    const notice = el("div", "alert alert-danger chat-wrap", result.error + " ");
+    notice.setAttribute("role", "alert");
+    if (result.login) {
+      const link = el("a", null, "로그인");
+      link.href = "/login?next=" + encodeURIComponent(location.pathname);
+      link.target = "_blank";
+      link.rel = "noopener";
+      notice.appendChild(link);
+    }
+    form?.parentNode.insertBefore(notice, form);
+    if (sendButton) sendButton.disabled = false;
+  }
+
+  async function load(full) {
+    if (stopped) return;
+    if (loading) {
+      if (wantBottom) bottomNext = true;
+      pending = full || pending === "full" ? "full" : "poll";
+      return;
+    }
+    loading = true;
+    try {
+      const result = await fetchMessages(full ? 0 : lastId);
+      if (result.error) {
+        if (result.fatal) stop(result);
+        else if (!failing) api.showError(result.error);
+        failing = true;
+      } else {
+        failing = false;
+        const messages = result.messages;
+        const stay = full || wantBottom || atBottom();
+        wantBottom = bottomNext;
+        bottomNext = false;
+        if (full) {
+          list.replaceChildren();
+          rendered = new Set();
+          lastDate = null;
+        }
+        if (!full && messages.some((m) => !["TEXT", "FILE"].includes(m.type))) {
+          pending = "full";
+        } else {
+          messages.forEach(render);
+          if (stay) toBottom();
+          markRead();
+          // 한 번에 300개까지만 온다. 남은 것이 있으면 바로 이어서 가져온다.
+          if (!full && messages.length >= 300 && pending !== "full") pending = "poll";
+        }
+      }
     } finally {
       loading = false;
     }
-    if (reload) await load(true);
+    const next = pending;
+    pending = null;
+    if (next) await load(next === "full");
   }
 
-  function showSent(message) {
-    render(message);
-    toBottom();
+  // 보낸 메시지는 응답으로 그리지 않는다. 커서(lastId)를 보낸 메시지 번호로 옮기면 그 사이에 온 상대 메시지를 건너뛰므로,
+  // 기존 커서부터 다시 가져와 상대 메시지와 내 메시지를 번호 순서대로 그린다.
+  async function afterSend() {
+    wantBottom = true;
+    await load(false);
   }
 
   async function sendText() {
-    const body = text.value.trim();
+    const raw = text.value;
+    const body = raw.trim();
     if (!body || sendButton.disabled) return;
     await api.busy(sendButton, async () => {
-      showSent(await api.post(`/api/chat/rooms/${roomId}/messages`, { body }));
-      text.value = "";
+      await api.post(`/api/chat/rooms/${roomId}/messages`, { body });
+      if (text.value === raw) text.value = ""; // 보내는 동안 더 쓴 글은 지우지 않는다
+      await afterSend();
     });
   }
 
@@ -210,7 +268,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   // Enter로 보내고 Shift+Enter로 줄을 바꾼다. 한글을 조합하는 중의 Enter는 보내지 않는다.
   text?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
       sendText();
     }
@@ -229,7 +287,8 @@ document.addEventListener("DOMContentLoaded", () => {
       data.append("file", file);
       data.append("purpose", "CHAT");
       const stored = await api.upload("/api/files", data);
-      showSent(await api.post(`/api/chat/rooms/${roomId}/messages`, { fileId: stored.id }));
+      await api.post(`/api/chat/rooms/${roomId}/messages`, { fileId: stored.id });
+      await afterSend();
     });
   });
 
@@ -253,7 +312,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") load(false);
   });
-  setInterval(() => {
+  timer = setInterval(() => {
     if (document.visibilityState === "visible") load(false);
   }, 3000);
   load(true);

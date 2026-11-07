@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  * 채팅방에 메시지를 남기는 유일한 곳. 메시지를 저장하고 방의 마지막 메시지 시각을 바꾼다.
  * 요청, 견적, 계약, 납품처럼 대화 밖에서 일어난 일도 시스템 메시지와 카드로 이곳을 거쳐 남긴다.
  * actorId는 그 일을 한 사람이다. 자기가 한 일의 메시지는 읽은 것으로 남겨 안 읽은 수에 들지 않게 한다(자동 처리는 null).
- * 호출하는 쪽의 트랜잭션 안에서 쓴다.
+ * 호출하는 쪽의 트랜잭션 안에서 쓴다. 같은 방에 쓰는 요청이 줄을 서도록 방 행을 먼저 잠그고(ChatAccess.lockedRoom) 부른다.
  */
 @Component
 public class ChatLog {
@@ -28,8 +28,10 @@ public class ChatLog {
     }
 
     public Message post(Message message, Long actorId) {
-        Message saved = messages.save(message);
+        // 방 행을 먼저 갱신(배타 잠금)한 뒤 메시지를 넣는다. 거꾸로 하면 메시지의 외래 키 검사가 방 행에 공유 잠금을 잡아
+        // 두 요청이 서로의 잠금 승격을 기다리다 교착한다.
         rooms.touch(message.getRoom().getId(), LocalDateTime.now(clock));
+        Message saved = messages.save(message);
         if (actorId != null) {
             markRead(message.getRoom(), actorId, saved.getId());
         }
