@@ -28,7 +28,7 @@ public class ProfileService {
     @Transactional
     public void updateProfile(long userId, ProfileRequest request) {
         User user = getUser(userId);
-        user.updateProfile(request.nickname().trim(), request.bio());
+        user.updateProfile(request.nickname(), request.bio());
         if (request.avatarFileId() != null) {
             user.changeAvatar(ownPublicFile(request.avatarFileId(), userId));
         }
@@ -47,6 +47,7 @@ public class ProfileService {
 
     @Transactional
     public void updateSeller(long userId, SellerProfileRequest request) {
+        getUser(userId);
         validatePriceRange(request);
         SellerProfile profile = sellers.findByUserId(userId)
                 .orElseThrow(() -> BusinessException.notFound("판매자로 등록되어 있지 않습니다."));
@@ -72,6 +73,8 @@ public class ProfileService {
     }
 
     private User getUser(long userId) {
-        return users.findById(userId).orElseThrow(() -> BusinessException.notFound("회원을 찾을 수 없습니다."));
+        return users.findById(userId)
+                .filter(User::isActive)
+                .orElseThrow(() -> BusinessException.notFound("회원을 찾을 수 없습니다."));
     }
 }

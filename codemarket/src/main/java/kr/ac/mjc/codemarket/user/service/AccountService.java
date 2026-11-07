@@ -45,7 +45,7 @@ public class AccountService {
             throw BusinessException.conflict("이미 가입된 이메일입니다.");
         }
         LocalDateTime now = LocalDateTime.now(clock);
-        users.save(User.register(email, encoder.encode(request.password()), request.nickname().trim(), now,
+        users.save(User.register(email, encoder.encode(request.password()), request.nickname(), now,
                 request.marketingAgreed(), verified ? now : null));
     }
 

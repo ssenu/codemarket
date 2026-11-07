@@ -32,6 +32,9 @@ public final class AuthRequests {
             @AssertTrue(message = "개인정보 수집·이용에 동의해 주세요.") boolean privacyAgreed,
             @AssertTrue(message = "만 14세 이상만 가입할 수 있습니다.") boolean ageConfirmed,
             boolean marketingAgreed) {
+        public JoinRequest {
+            nickname = nickname == null ? null : nickname.strip();
+        }
     }
 
     public record ResetPasswordRequest(

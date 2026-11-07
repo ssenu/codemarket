@@ -22,6 +22,7 @@ import kr.ac.mjc.codemarket.support.IntegrationTestBase;
 import kr.ac.mjc.codemarket.support.TestUsers;
 import kr.ac.mjc.codemarket.user.model.SellerProfile;
 import kr.ac.mjc.codemarket.user.repository.SellerProfileRepository;
+import kr.ac.mjc.codemarket.user.repository.UserRepository;
 import kr.ac.mjc.codemarket.user.service.EmailTokenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,8 @@ class MeApiTest extends IntegrationTestBase {
 
     @Autowired
     private SellerProfileRepository sellers;
+    @Autowired
+    private UserRepository users;
     @Autowired
     private StoredFileRepository files;
     @Autowired
@@ -86,6 +89,22 @@ class MeApiTest extends IntegrationTestBase {
         mvc.perform(patch("/api/me/profile").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("nickname", "가"))))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void nicknameLengthIsCheckedAfterTrimming() throws Exception {
+        mvc.perform(patch("/api/me/profile").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("nickname", "가 "))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void nicknameIsStoredTrimmed() throws Exception {
+        mvc.perform(patch("/api/me/profile").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("nickname", "  민준  "))))
+                .andExpect(status().isOk());
+
+        assertThat(users.findByEmail(EMAIL).orElseThrow().getNickname()).isEqualTo("민준");
     }
 
     @Test

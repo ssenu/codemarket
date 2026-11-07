@@ -15,6 +15,9 @@ public final class MeRequests {
             @NotBlank(message = "닉네임을 입력해 주세요.") @Size(min = 2, max = 12, message = "닉네임은 2~12자로 입력해 주세요.") String nickname,
             @Size(max = 120, message = "한 줄 소개는 120자까지 쓸 수 있습니다.") String bio,
             Long avatarFileId) {
+        public ProfileRequest {
+            nickname = nickname == null ? null : nickname.strip();
+        }
     }
 
     public record ChangePasswordRequest(

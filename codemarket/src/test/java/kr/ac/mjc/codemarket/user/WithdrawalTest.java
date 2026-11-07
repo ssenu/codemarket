@@ -1,6 +1,7 @@
 package kr.ac.mjc.codemarket.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
@@ -38,12 +39,18 @@ import kr.ac.mjc.codemarket.outsourcing.repository.ChatRoomRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.ContractRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.OutsourcingRequestRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.QuoteRepository;
+import kr.ac.mjc.codemarket.common.error.BusinessException;
 import kr.ac.mjc.codemarket.support.IntegrationTestBase;
 import kr.ac.mjc.codemarket.support.TestUsers;
+import kr.ac.mjc.codemarket.user.dto.MeRequests.ProfileRequest;
+import kr.ac.mjc.codemarket.user.dto.MeRequests.SellerProfileRequest;
+import kr.ac.mjc.codemarket.user.model.SellerType;
 import kr.ac.mjc.codemarket.user.model.User;
 import kr.ac.mjc.codemarket.user.model.UserStatus;
 import kr.ac.mjc.codemarket.user.repository.SellerProfileRepository;
 import kr.ac.mjc.codemarket.user.repository.UserRepository;
+import kr.ac.mjc.codemarket.user.service.ProfileService;
+import kr.ac.mjc.codemarket.user.service.WithdrawalService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -73,6 +80,10 @@ class WithdrawalTest extends IntegrationTestBase {
     private ContractRepository contracts;
     @Autowired
     private OutsourcingRequestRepository requests;
+    @Autowired
+    private WithdrawalService withdrawals;
+    @Autowired
+    private ProfileService profiles;
 
     private User seller;
     private User buyer;
@@ -193,5 +204,31 @@ class WithdrawalTest extends IntegrationTestBase {
         assertThat(contracts.findById(draft.getId()).orElseThrow().getStatus()).isEqualTo(ContractStatus.CANCELLED);
         assertThat(requests.findById(open.getId()).orElseThrow().getStatus()).isEqualTo(RequestStatus.CLOSED);
         assertThat(sellers.findByUserId(seller.getId()).orElseThrow().isOutsourcingAvailable()).isFalse();
+    }
+
+    private static SellerProfileRequest sellerRequest() {
+        return new SellerProfileRequest(SellerType.INDIVIDUAL, "웹 개발", "소개", null, true, null, null, List.of("Java"));
+    }
+
+    @Test
+    void withdrawnUserCannotChangeProfileOrRegisterAsSeller() {
+        withdrawals.withdraw(buyer.getId(), TestUsers.PASSWORD);
+
+        assertThatThrownBy(() -> profiles.updateProfile(buyer.getId(), new ProfileRequest("새닉네임", "소개", null)))
+                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> profiles.registerSeller(buyer.getId(), sellerRequest()))
+                .isInstanceOf(BusinessException.class);
+
+        assertThat(users.findById(buyer.getId()).orElseThrow().getNickname()).isEqualTo(User.WITHDRAWN_NICKNAME);
+        assertThat(sellers.existsByUserId(buyer.getId())).isFalse();
+    }
+
+    @Test
+    void withdrawnSellerCannotUpdateSellerProfile() {
+        withdrawals.withdraw(seller.getId(), TestUsers.PASSWORD);
+
+        assertThatThrownBy(() -> profiles.updateSeller(seller.getId(), sellerRequest()))
+                .isInstanceOf(BusinessException.class);
+        assertThat(users.findById(seller.getId()).orElseThrow().getNickname()).isEqualTo(User.WITHDRAWN_NICKNAME);
     }
 }

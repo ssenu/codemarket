@@ -89,4 +89,12 @@ class JoinWithoutVerificationTest extends IntegrationTestBase {
         badNickname.put("nickname", "가");
         join(badNickname).andExpect(status().isBadRequest());
     }
+
+    @Test
+    void nicknameLengthIsCheckedAfterTrimming() throws Exception {
+        Map<String, Object> spaced = request();
+        spaced.put("nickname", "가 ");
+        join(spaced).andExpect(status().isBadRequest());
+        assertThat(users.count()).isZero();
+    }
 }
