@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('내 정보', null)}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('home')}"></header>
+
+<main class="container page">
+  <div class="layout-sidebar" data-tabs>
+    <aside class="sticky">
+      <div class="card card-pad mb-16">
+        <div class="row">
+          <img th:if="${me.avatarUrl != null}" th:src="@{${me.avatarUrl}}" alt="프로필 이미지" class="avatar" style="object-fit:cover">
+          <span th:if="${me.avatarUrl == null}" class="avatar" th:text="${me.initial}">김</span>
+          <div><div class="bold" th:text="${me.nickname}">김민준</div><div class="xs subtle" th:text="${me.email}">minjun@example.com</div></div>
+        </div>
+        <div class="row wrap mt-16"><span class="badge badge-primary">구매자</span><span th:if="${me.sellerForm != null}" class="badge badge-success">판매자</span></div>
+      </div>
+      <nav class="side-nav" aria-label="내 정보 메뉴">
+        <div class="side-title">내 활동</div>
+        <a href="#purchases">구매 내역 · 라이선스 <span class="badge badge-gray" th:text="${#lists.size(purchases)}">3</span></a>
+        <div class="side-title">계정</div>
+        <a href="#settings">설정</a>
+        <a th:if="${me.sellerForm != null}" th:href="@{/seller/products}">내 상품 관리 →</a>
+      </nav>
+    </aside>
+
+    <section>
+      <h1 class="page-title">내 정보</h1>
+      <p class="page-desc">구매한 소프트웨어와 라이선스, 계정 설정을 한곳에서 관리하세요.</p>
+      <div th:if="${param.paid != null}" class="alert alert-success mb-16" role="status">✓ <div>결제를 마쳤습니다. 아래에서 내려받거나 라이선스 키를 확인할 수 있어요.</div></div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="purchases">구매 내역<span class="count" th:text="${#lists.size(purchases)}">3</span></button>
+        <button class="tab" data-tab="settings">설정</button>
+      </div>
+
+      <div class="tab-panel active" data-panel="purchases">
+        <div class="stack" th:if="${!#lists.isEmpty(purchases)}">
+          <div class="card" th:each="p : ${purchases}" th:attr="data-order-id=${p.orderId}">
+            <div class="card-body">
+              <div class="row-between wrap mb-16">
+                <div class="row">
+                  <div class="product-thumb" th:classappend="${p.thumbUrl == null} ? ${p.thumbClass}" style="width:72px;aspect-ratio:1;border-radius:8px;font-size:22px;overflow:hidden">
+                    <img th:if="${p.thumbUrl != null}" th:src="@{${p.thumbUrl}}" alt="" style="width:100%;height:100%;object-fit:cover">
+                    <th:block th:if="${p.thumbUrl == null}" th:text="${p.icon}">📊</th:block>
+                  </div>
+                  <div>
+                    <div class="row wrap">
+                      <span class="badge" th:classappend="${p.executable} ? 'badge-exe' : 'badge-src'" th:text="${p.typeLabel}">실행파일</span>
+                      <span class="badge" data-status th:text="${p.statusLabel}"
+                            th:classappend="${p.status == 'PAID'} ? 'badge-warning' : (${p.status == 'CONFIRMED'} ? 'badge-success' : 'badge-gray')">구매 확정</span>
+                      <span th:if="${p.newVersion and p.downloadVersion != null}" class="badge badge-ai" th:text="'새 버전 v' + ${p.downloadVersion}">새 버전</span>
+                    </div>
+                    <a th:if="${p.productVisible}" th:href="@{/products/{id}(id=${p.productId})}" class="bold" th:text="${p.productTitle}">ExcelBot Pro</a>
+                    <span th:if="${!p.productVisible}" class="bold" th:text="${p.productTitle}">ExcelBot Pro</span>
+                    <div class="xs muted" th:text="${p.sellerNickname} + ' · ' + ${p.paidDate} + ' 결제 · ' + ${p.tierLabel} + ' · ₩' + ${#numbers.formatInteger(p.amount, 1, 'COMMA')}">박지훈 · 2026-09-14 결제 · ₩29,000</div>
+                  </div>
+                </div>
+                <div class="row wrap">
+                  <a th:if="${p.downloadVersionId != null}" class="btn btn-primary btn-sm" data-download
+                     th:href="@{/api/products/{pid}/versions/{vid}/download(pid=${p.productId},vid=${p.downloadVersionId})}"
+                     th:attr="data-confirm-download=${p.status == 'PAID'}" th:text="'⬇ 다운로드 v' + ${p.downloadVersion}">⬇ 다운로드</a>
+                  <button th:if="${p.refundable}" type="button" class="btn btn-danger btn-sm" data-refund>환불 요청</button>
+                </div>
+              </div>
+              <div class="grid grid-2" th:if="${p.maskedKey != null}">
+                <div>
+                  <div class="label mb-8" th:text="${p.keyLabel}">라이선스 키</div>
+                  <div class="key-box">
+                    <span data-key th:text="${p.maskedKey}">****-****-****-41TC</span>
+                    <button type="button" class="btn btn-ghost btn-sm" data-reveal th:attr="data-confirmed=${p.status == 'CONFIRMED'}">키 보기</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-copy hidden>복사</button>
+                  </div>
+                </div>
+                <div class="row wrap" style="align-items:flex-end;justify-content:flex-end">
+                  <a th:if="${p.productVisible}" th:href="@{/products/{id}(id=${p.productId})} + '#reviews'" class="btn btn-ghost btn-sm">★ 리뷰 쓰기</a>
+                </div>
+              </div>
+              <div th:if="${p.status == 'PAID'}" class="alert alert-info mt-16 small" data-paid-note>ℹ
+                <div th:if="${p.refundable}">아직 다운로드·라이선스 키 확인 전이라 <b>전액 환불</b>할 수 있어요. 내려받거나 키를 보거나
+                  <b th:text="${p.confirmByDate}">2026-11-10</b>이 지나면 자동으로 구매가 확정됩니다.</div>
+                <div th:if="${!p.refundable}">결제 후 7일이 지나 구매가 확정되었습니다.</div>
+              </div>
+              <p th:if="${p.status == 'REFUNDED'}" class="small muted">환불한 주문입니다. 라이선스는 더 이상 쓸 수 없습니다.</p>
+            </div>
+          </div>
+        </div>
+        <div class="card card-pad" th:if="${#lists.isEmpty(purchases)}" style="text-align:center">
+          <p class="bold mb-8">아직 구매한 상품이 없습니다.</p>
+          <a th:href="@{/market}" class="btn btn-primary btn-sm mt-8">마켓 둘러보기</a>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="settings">
+        <div class="stack">
+          <div class="card">
+            <div class="card-head"><h3>프로필</h3></div>
+            <div class="card-body">
+              <div class="row mb-16">
+                <span id="avatar-preview">
+                  <img th:if="${me.avatarUrl != null}" th:src="@{${me.avatarUrl}}" alt="프로필 이미지" class="avatar avatar-lg" style="object-fit:cover">
+                  <span th:if="${me.avatarUrl == null}" class="avatar avatar-lg" th:text="${me.initial}">김</span>
+                </span>
+                <label class="btn btn-outline btn-sm">이미지 변경<input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp" hidden></label>
+              </div>
+              <div class="grid grid-2">
+                <div class="field"><label class="label" for="nickname">닉네임</label><input id="nickname" class="input" maxlength="12" th:value="${me.nickname}"></div>
+                <div class="field"><label class="label" for="email">이메일</label><input id="email" class="input" th:value="${me.email}" disabled></div>
+              </div>
+              <div class="field"><label class="label" for="bio">한 줄 소개</label><input id="bio" class="input" maxlength="120" th:value="${me.bio}"></div>
+              <button type="button" class="btn btn-primary" data-action="save-profile">저장</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>비밀번호 변경</h3></div>
+            <div class="card-body">
+              <div class="field"><label class="label" for="current-password">현재 비밀번호</label><input id="current-password" type="password" class="input" autocomplete="current-password"></div>
+              <div class="grid grid-2">
+                <div class="field"><label class="label" for="new-password">새 비밀번호</label><input id="new-password" type="password" class="input" autocomplete="new-password"><span class="hint">8자 이상, 영문과 숫자 포함</span></div>
+                <div class="field"><label class="label" for="new-password2">새 비밀번호 확인</label><input id="new-password2" type="password" class="input" autocomplete="new-password"></div>
+              </div>
+              <div class="alert alert-success mb-16" id="password-done" hidden>비밀번호를 바꿨습니다. 다른 기기에서는 로그아웃됩니다.</div>
+              <button type="button" class="btn btn-outline" data-action="change-password">비밀번호 변경</button>
+            </div>
+          </div>
+
+          <div class="card" id="seller">
+            <div class="card-head"><h3 th:text="${me.sellerForm == null} ? '판매자 등록' : '판매자 프로필'">판매자 등록</h3>
+              <span class="hint" th:if="${me.sellerForm == null}">입력하면 바로 판매자가 되어 상품을 올릴 수 있습니다.</span></div>
+            <div class="card-body">
+              <div class="field">
+                <span class="label">판매자 유형<span class="req">*</span></span>
+                <div class="row wrap">
+                  <label class="checkbox"><input type="radio" name="sellerType" value="INDIVIDUAL"
+                         th:checked="${me.sellerForm == null or me.sellerForm.sellerType == 'INDIVIDUAL'}"> 개인</label>
+                  <label class="checkbox"><input type="radio" name="sellerType" value="BUSINESS"
+                         th:checked="${me.sellerForm != null and me.sellerForm.sellerType == 'BUSINESS'}"> 사업자</label>
+                </div>
+              </div>
+              <div class="field"><label class="label" for="seller-headline">한 줄 소개<span class="req">*</span></label>
+                <input id="seller-headline" class="input" maxlength="60" placeholder="예: 업무 자동화 · 데스크톱 앱 개발 8년" th:value="${me.sellerForm?.headline}"></div>
+              <div class="field"><div class="row-between"><label class="label" for="seller-bio">자세한 소개</label><span class="hint">마크다운 지원</span></div>
+                <textarea id="seller-bio" class="textarea" th:text="${me.sellerForm?.bio}"></textarea></div>
+              <div class="field"><label class="label" for="seller-tech">기술 스택<span class="req">*</span></label>
+                <input id="seller-tech" class="input" placeholder="쉼표로 나눠 입력: Python, C#, Electron" th:value="${me.sellerForm?.techStack}"></div>
+              <div class="field"><label class="label" for="seller-portfolio">포트폴리오 주소</label>
+                <input id="seller-portfolio" class="input" placeholder="https://" th:value="${me.sellerForm?.portfolioUrl}"></div>
+              <label class="checkbox mb-16"><input type="checkbox" id="seller-outsourcing" th:checked="${me.sellerForm == null or me.sellerForm.outsourcingAvailable}"> 외주 요청 받기</label>
+              <div class="grid grid-2">
+                <div class="field"><label class="label" for="seller-price-min">희망 단가 최소(원)</label><input id="seller-price-min" type="number" min="0" class="input" th:value="${me.sellerForm?.priceMin}"></div>
+                <div class="field"><label class="label" for="seller-price-max">희망 단가 최대(원)</label><input id="seller-price-max" type="number" min="0" class="input" th:value="${me.sellerForm?.priceMax}"></div>
+              </div>
+              <button type="button" class="btn btn-primary" data-action="save-seller" th:attr="data-mode=${me.sellerForm == null ? 'register' : 'update'}"
+                      th:text="${me.sellerForm == null} ? '판매자 등록' : '판매자 프로필 저장'">판매자 등록</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>회원 탈퇴</h3></div>
+            <div class="card-body">
+              <p class="small muted mb-16">탈퇴하면 구매 내역과 라이선스 키에 더 이상 접근할 수 없습니다. 진행 중인 계약이나 구매 확정 전인 판매 주문이 있으면 탈퇴할 수 없습니다.</p>
+              <div class="field"><label class="label" for="withdraw-password">비밀번호 확인</label><input id="withdraw-password" type="password" class="input" autocomplete="current-password"></div>
+              <button type="button" class="btn btn-ghost btn-sm subtle" data-action="withdraw">회원 탈퇴</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<script th:src="@{/js/mypage.js}"></script>
+</body>
+</html>

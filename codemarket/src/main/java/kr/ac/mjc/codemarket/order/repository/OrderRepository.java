@@ -34,4 +34,6 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     @Query("select o.id from Order o where o.status = :status and o.paidAt <= :cutoff order by o.id")
     List<Long> findIdsByStatusPaidBefore(@Param("status") OrderStatus status, @Param("cutoff") LocalDateTime cutoff);
+
+    List<Order> findByBuyerIdAndStatusInOrderByIdDesc(Long buyerId, Collection<OrderStatus> statuses);
 }
