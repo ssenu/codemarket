@@ -141,12 +141,24 @@ public class IssueService {
                 "'%s' 이슈(#%d)가 다시 열렸습니다.".formatted(product.getTitle(), issue.getId()), link(issue));
     }
 
-    /** 보안 문제처럼 공개하면 안 되는 이슈를 판매자가 비공개로 돌린다. 비공개 이슈는 작성자, 판매자, 관리자만 본다. */
+    /**
+     * 보안 문제처럼 공개하면 안 되는 이슈를 판매자가 비공개로 돌린다. 비공개 이슈는 작성자, 판매자, 관리자만 본다.
+     * 공개 여부가 실제로 바뀌면 작성자에게 알린다(내 글이 누구에게 보이는지가 바뀌므로).
+     */
     @Transactional
     public void changePrivacy(long issueId, long userId, boolean admin, boolean privateIssue) {
         Issue issue = access.lockedIssue(issueId, userId, admin);
-        requireSeller(issue.getProduct(), userId, "판매자만 공개 여부를 바꿀 수 있습니다.");
+        Product product = issue.getProduct();
+        requireSeller(product, userId, "판매자만 공개 여부를 바꿀 수 있습니다.");
+        if (issue.isPrivateIssue() == privateIssue) {
+            return;
+        }
         issue.changePrivacy(privateIssue);
+        String message = privateIssue
+                ? "판매자가 '%s' 이슈(#%d)를 비공개로 바꿨습니다. 작성자, 판매자, 관리자만 볼 수 있습니다."
+                : "판매자가 '%s' 이슈(#%d)를 다시 공개했습니다.";
+        notifyIfActive(issue.getAuthor(), NotificationType.ISSUE_STATUS_CHANGED, message.formatted(product.getTitle(), issue.getId()),
+                link(issue));
     }
 
     static String link(Issue issue) {

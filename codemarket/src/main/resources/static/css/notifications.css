@@ -1,0 +1,9 @@
+/* 알림 목록(🔔). 시안에는 상단 메뉴의 펼침 목록만 있어, 같은 모양의 줄을 한 화면으로 옮겼다. */
+.notification-page { max-width: 760px; }
+.notification-desc { margin-bottom: 0; }
+.notification-item { align-items: center; color: inherit; }
+.notification-item.is-unread { background: var(--primary-50); }
+.notification-icon { font-size: 20px; width: 28px; text-align: center; flex-shrink: 0; }
+.notification-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.notification-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--danger); flex-shrink: 0; }
+.notification-empty { text-align: center; }

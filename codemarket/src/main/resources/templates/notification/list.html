@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('알림', '/css/notifications.css')}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('home')}"></header>
+
+<main class="container page notification-page">
+  <div class="row-between wrap mb-16">
+    <div>
+      <h1 class="page-title">알림</h1>
+      <p class="page-desc notification-desc">주문, 외주, 이슈 소식을 모아 봅니다. 최근 50개까지 보입니다.</p>
+    </div>
+    <button th:if="${unread > 0}" type="button" class="btn btn-outline btn-sm" data-read-all>모두 읽음</button>
+  </div>
+
+  <div class="card" th:if="${!#lists.isEmpty(items)}">
+    <a th:each="n : ${items}" th:href="@{${n.link}}" class="list-item notification-item" th:classappend="${n.unread} ? 'is-unread'"
+       th:data-notification-id="${n.id}">
+      <span class="notification-icon" aria-hidden="true" th:text="${n.icon}">📦</span>
+      <div class="notification-body">
+        <div th:text="${n.message}">이서연님이 '화면 개발' 단계를 납품했습니다.</div>
+        <div class="xs subtle mt-8" th:text="${n.time}">방금 전</div>
+      </div>
+      <span th:if="${n.unread}" class="notification-dot" role="img" aria-label="안 읽음"></span>
+    </a>
+  </div>
+  <div class="card card-pad notification-empty" th:if="${#lists.isEmpty(items)}">
+    <p class="bold mb-8">아직 알림이 없습니다.</p>
+    <p class="small muted">주문, 외주 요청, 견적, 납품, 이슈 소식이 생기면 여기에 모입니다.</p>
+  </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<script th:src="@{/js/notifications.js}"></script>
+</body>
+</html>

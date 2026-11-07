@@ -43,6 +43,16 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
             """)
     List<RoomUnread> countUnread(@Param("roomIds") Collection<Long> roomIds, @Param("userId") Long userId);
 
+    /** 상단 메뉴의 💬 표시: 안 읽은 메시지가 있는 방의 수. */
+    @Query("""
+            select count(distinct r.id)
+            from Message m join m.room r left join m.sender s
+            where (s is null or s.id <> :userId)
+              and ((r.client.id = :userId and m.id > coalesce(r.clientLastReadId, 0))
+                or (r.seller.id = :userId and m.id > coalesce(r.sellerLastReadId, 0)))
+            """)
+    long countRoomsWithUnread(@Param("userId") Long userId);
+
     /** 이 파일이 userId가 들어 있는 방의 메시지로 오갔는지. 채팅 파일 다운로드 권한(스펙 10장)에 쓴다. */
     @Query("select count(m) > 0 from Message m where m.file.id = :fileId and (m.room.client.id = :userId or m.room.seller.id = :userId)")
     boolean existsFileForMember(@Param("fileId") Long fileId, @Param("userId") Long userId);

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout/fragments :: head('내 정보', null)}"></head>
+<head th:replace="~{layout/fragments :: head('내 정보', '/css/mypage.css')}"></head>
 <body>
 <header th:replace="~{layout/fragments :: gnb('home')}"></header>
 
@@ -18,6 +18,7 @@
       <nav class="side-nav" aria-label="내 정보 메뉴">
         <div class="side-title">내 활동</div>
         <a href="#purchases">구매 내역 · 라이선스 <span class="badge badge-gray" th:text="${#lists.size(purchases)}">3</span></a>
+        <a href="#outsourcing">내 외주 <span class="badge badge-gray" th:text="${outsourcing.count()}">2</span></a>
         <a href="#issues">내 이슈 <span class="badge badge-gray" th:text="${#lists.size(myIssues)}">3</span></a>
         <div class="side-title">계정</div>
         <a href="#settings">설정</a>
@@ -27,11 +28,12 @@
 
     <section>
       <h1 class="page-title">내 정보</h1>
-      <p class="page-desc">구매한 소프트웨어와 라이선스, 내가 남긴 이슈, 계정 설정을 한곳에서 관리하세요.</p>
+      <p class="page-desc">구매한 소프트웨어와 라이선스, 외주, 내가 남긴 이슈, 계정 설정을 한곳에서 관리하세요.</p>
       <div th:if="${param.paid != null}" class="alert alert-success mb-16" role="status">✓ <div>결제를 마쳤습니다. 아래에서 내려받거나 라이선스 키를 확인할 수 있어요.</div></div>
 
       <div class="tabs" role="tablist">
         <button class="tab active" data-tab="purchases">구매 내역<span class="count" th:text="${#lists.size(purchases)}">3</span></button>
+        <button class="tab" data-tab="outsourcing">내 외주<span class="count" th:text="${outsourcing.count()}">2</span></button>
         <button class="tab" data-tab="issues">내 이슈<span class="count" th:text="${#lists.size(myIssues)}">3</span></button>
         <button class="tab" data-tab="settings">설정</button>
       </div>
@@ -91,6 +93,64 @@
         <div class="card card-pad" th:if="${#lists.isEmpty(purchases)}" style="text-align:center">
           <p class="bold mb-8">아직 구매한 상품이 없습니다.</p>
           <a th:href="@{/market}" class="btn btn-primary btn-sm mt-8">마켓 둘러보기</a>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="outsourcing" th:with="o=${outsourcing}">
+        <div class="stack" th:if="${!#lists.isEmpty(o.contracts)}">
+          <div class="card" th:each="k : ${o.contracts}">
+            <div class="card-head">
+              <div class="row wrap my-out-title"><span class="badge" th:classappend="${k.statusBadge}" th:text="${k.statusLabel}">진행 중</span>
+                <h3 th:text="${k.title}">미용실 예약 관리 앱</h3></div>
+              <span th:if="${k.note != null}" class="badge" th:classappend="${k.noteBadge}" th:text="${k.note}">승인 대기 · D-3</span>
+            </div>
+            <div class="card-body">
+              <div class="row-between wrap mb-8 small">
+                <span th:text="${k.role} + ' · ' + (${k.role == '의뢰'} ? '제작자 ' : '의뢰인 ') + ${k.counterpart}">의뢰 · 제작자 이서연</span>
+                <span class="muted">계약 금액 <b class="price" th:text="'₩' + ${#numbers.formatInteger(k.total, 1, 'COMMA')}">₩3,800,000</b></span>
+              </div>
+              <div class="row-between small mb-8"><span th:text="'승인한 단계 ' + ${k.approvedCount} + ' / ' + ${k.milestoneCount}">승인한 단계 1 / 4</span>
+                <span class="muted" th:text="${k.percent} + '%'">16%</span></div>
+              <div class="progress"><span th:style="'width:' + ${k.percent} + '%'"></span></div>
+              <div class="row wrap mt-16">
+                <a th:href="@{/contracts/{id}(id=${k.id})}" class="btn btn-primary btn-sm">계약 보기</a>
+                <a th:href="@{/chat/{id}(id=${k.roomId})}" class="btn btn-outline btn-sm">💬 채팅</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="my-out-head" th:if="${!#lists.isEmpty(o.requests)}">내가 올린 요청</h3>
+        <div class="card" th:if="${!#lists.isEmpty(o.requests)}">
+          <a th:each="r : ${o.requests}" th:href="@{/outsourcing/{id}(id=${r.id})}" class="list-item">
+            <div class="my-out-body">
+              <div class="row wrap mb-8"><span class="badge" th:classappend="${r.statusBadge}" th:text="${r.kind} + ' · ' + ${r.statusLabel}">공개 요청 · 모집 중</span>
+                <span class="badge badge-gray" th:text="${r.platform}">웹</span></div>
+              <div class="bold my-out-title" th:text="${r.title}">사내 출퇴근 기록 웹앱</div>
+              <div class="xs muted mt-8" th:text="${r.createdDate} + ' 등록 · 예산 ' + ${r.budget} + (${r.dueDate != null} ? ' · 희망 마감 ' + ${r.dueDate} : '')">2026-11-01 등록 · 예산 ₩1,500,000 ~ ₩2,500,000</div>
+            </div>
+            <span th:if="${r.publicRequest}" class="badge badge-primary" th:text="'받은 제안 ' + ${r.proposalCount} + '건'">받은 제안 3건</span>
+          </a>
+        </div>
+
+        <h3 class="my-out-head" th:if="${!#lists.isEmpty(o.proposals)}">내가 보낸 제안</h3>
+        <div class="card" th:if="${!#lists.isEmpty(o.proposals)}">
+          <a th:each="p : ${o.proposals}" th:href="@{/outsourcing/{id}(id=${p.requestId})}" class="list-item">
+            <div class="my-out-body">
+              <div class="bold my-out-title" th:text="${p.requestTitle}">동네 헬스장 회원 출석 앱</div>
+              <div class="xs muted mt-8" th:text="${p.date} + ' 제안 · ₩' + ${#numbers.formatInteger(p.price, 1, 'COMMA')}">2026-11-02 제안 · ₩4,500,000</div>
+            </div>
+            <span class="badge" th:classappend="${p.statusBadge}" th:text="${p.statusLabel}">검토 중</span>
+          </a>
+        </div>
+
+        <div class="card card-pad" th:if="${o.count() == 0}" style="text-align:center">
+          <p class="bold mb-8">아직 외주가 없습니다.</p>
+          <p class="small muted">공개 요청을 올려 제안을 받거나, 제작자 프로필에서 바로 외주를 요청해 보세요.</p>
+          <div class="row mt-16" style="justify-content:center">
+            <a th:href="@{/outsourcing/new}" class="btn btn-primary btn-sm">요청 올리기</a>
+            <a th:href="@{/creators}" class="btn btn-outline btn-sm">제작자 둘러보기</a>
+          </div>
         </div>
       </div>
 

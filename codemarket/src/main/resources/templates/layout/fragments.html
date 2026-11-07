@@ -34,7 +34,11 @@
         <a th:href="@{/join}" class="btn btn-primary btn-sm">회원가입</a>
       </th:block>
       <th:block th:if="${currentUser != null}">
-        <a th:href="@{/chat}" class="icon-btn" aria-label="채팅">💬</a>
+        <a th:href="@{/chat}" class="icon-btn" th:aria-label="${headerBadges.chats > 0} ? '채팅, 안 읽은 대화 ' + ${headerBadges.chats} + '개' : '채팅'">💬<span
+            th:if="${headerBadges.chats > 0}" class="dot"></span></a>
+        <a th:href="@{/notifications}" class="icon-btn" th:aria-label="${headerBadges.notifications > 0} ? '알림, 안 읽은 알림 ' + ${headerBadges.notifications} + '개' : '알림'">🔔<span
+            th:if="${headerBadges.notifications > 0}" class="unread" style="position:absolute;top:0;right:-2px" aria-hidden="true"
+            th:text="${headerBadges.notificationLabel}">3</span></a>
         <div class="dropdown">
           <button class="icon-btn" aria-label="내 정보" data-dropdown>
             <span class="avatar avatar-sm" th:text="${#strings.substring(currentUser.nickname, 0, 1)}">김</span>
@@ -45,6 +49,7 @@
             <a th:href="@{/me}">구매 내역 · 라이선스</a>
             <a th:href="@{/me#outsourcing}">내 외주</a>
             <a th:href="@{/chat}">채팅</a>
+            <a th:href="@{/notifications}">알림</a>
             <a th:href="@{/me#issues}">내 이슈</a>
             <th:block th:if="${currentUser.seller}"><hr><a th:href="@{/seller}"><b>판매자 센터</b></a></th:block>
             <th:block th:if="${currentUser.admin}"><hr><a th:href="@{/admin}" class="subtle">관리자</a></th:block>

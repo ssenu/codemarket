@@ -2,6 +2,8 @@ package kr.ac.mjc.codemarket.common.web;
 
 import kr.ac.mjc.codemarket.common.config.AppProperties;
 import kr.ac.mjc.codemarket.common.security.UserPrincipal;
+import kr.ac.mjc.codemarket.notification.service.NotificationService;
+import kr.ac.mjc.codemarket.outsourcing.service.UnreadChats;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -11,9 +13,13 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class GlobalModelAdvice {
 
     private final AppProperties properties;
+    private final NotificationService notifications;
+    private final UnreadChats chats;
 
-    public GlobalModelAdvice(AppProperties properties) {
+    public GlobalModelAdvice(AppProperties properties, NotificationService notifications, UnreadChats chats) {
         this.properties = properties;
+        this.notifications = notifications;
+        this.chats = chats;
     }
 
     @ModelAttribute("appName")
@@ -24,5 +30,11 @@ public class GlobalModelAdvice {
     @ModelAttribute("currentUser")
     public UserPrincipal currentUser(@AuthenticationPrincipal UserPrincipal principal) {
         return principal;
+    }
+
+    /** 상단 메뉴의 🔔·💬 수. 레이아웃이 읽을 때만 조회한다(HeaderBadges). 로그인하지 않았으면 null이다. */
+    @ModelAttribute("headerBadges")
+    public HeaderBadges headerBadges(@AuthenticationPrincipal UserPrincipal principal) {
+        return principal == null ? null : new HeaderBadges(principal.getId(), notifications, chats);
     }
 }
