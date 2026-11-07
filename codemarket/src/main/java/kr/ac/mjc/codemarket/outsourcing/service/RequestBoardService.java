@@ -17,7 +17,6 @@ import kr.ac.mjc.codemarket.outsourcing.repository.OutsourcingRequestRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.ProposalRepository;
 import kr.ac.mjc.codemarket.user.model.SellerProfile;
 import kr.ac.mjc.codemarket.user.model.User;
-import kr.ac.mjc.codemarket.user.repository.SellerProfileRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 공개 요청의 제안, 제안 고르기, 요청 마감(스펙 7.5). 판매자는 요청마다 제안 하나를 보낸다(proposal 유일 키).
  * 의뢰인이 제안을 고르면 그 제작자와의 채팅방이 열린다. 여러 제안을 고를 수 있고, 같은 제안을 다시 고르면 같은 방을 돌려준다.
- * 고르기와 마감은 요청 행을 잠그고 READ COMMITTED로 실행해, 동시에 눌러도 방이 하나만 생기고 상태를 덮어쓰지 않는다.
+ * 제안, 고르기, 마감은 요청 행을 잠그고 READ COMMITTED로 실행해, 동시에 눌러도 방이 하나만 생기고 상태를 덮어쓰지 않으며
+ * 마감된 요청에 제안이 들어가지 않는다.
  * 제안 메시지는 계약 전이라 연락처를 가려 저장한다.
  */
 @Service
@@ -34,26 +34,31 @@ public class RequestBoardService {
     private final OutsourcingRequestRepository requests;
     private final ProposalRepository proposals;
     private final ChatRoomRepository rooms;
-    private final SellerProfileRepository sellers;
+    private final OutsourcingTargets targets;
     private final ChatLog chatLog;
     private final NotificationService notifications;
 
     public RequestBoardService(OutsourcingRequestRepository requests, ProposalRepository proposals, ChatRoomRepository rooms,
-            SellerProfileRepository sellers, ChatLog chatLog, NotificationService notifications) {
+            OutsourcingTargets targets, ChatLog chatLog, NotificationService notifications) {
         this.requests = requests;
         this.proposals = proposals;
         this.rooms = rooms;
-        this.sellers = sellers;
+        this.targets = targets;
         this.chatLog = chatLog;
         this.notifications = notifications;
     }
 
-    @Transactional
+    /**
+     * 요청 행을 잠그고 시작한다. 마감(close)이나 같은 판매자의 다른 제안과 줄을 서므로, 기다린 뒤에는 커밋된 상태를 본다:
+     * 마감된 요청이면 409이고 알림을 보내지 않으며, 먼저 들어간 제안이 있으면 "이미 이 요청에 제안했습니다."다.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ProposalSent propose(long requestId, long sellerId, ProposalRequest form) {
-        OutsourcingRequest request = requests.findById(requestId)
+        OutsourcingRequest request = requests.findWithLockById(requestId)
                 .filter(r -> r.isPublicRequest() || r.getClient().getId() == sellerId || r.getTargetSeller().getId() == sellerId)
                 .orElseThrow(() -> BusinessException.notFound("요청을 찾을 수 없습니다."));
-        SellerProfile profile = sellers.findByUserId(sellerId)
+        // 판매자가 아니거나 탈퇴한 회원은 본인 상태의 문제라 404가 아니라 403이다.
+        SellerProfile profile = targets.findActiveSeller(sellerId)
                 .orElseThrow(() -> BusinessException.forbidden("판매자만 제안할 수 있습니다. 내 정보의 설정에서 판매자로 등록해 주세요."));
         if (!profile.isOutsourcingAvailable()) {
             throw BusinessException.forbidden("외주 받기를 켠 판매자만 제안할 수 있습니다. 내 정보의 설정에서 켜 주세요.");

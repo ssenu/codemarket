@@ -10,12 +10,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import kr.ac.mjc.codemarket.outsourcing.dto.OutsourcingRequests.CreateRequest;
+import kr.ac.mjc.codemarket.outsourcing.model.OutsourcingRequest;
 import kr.ac.mjc.codemarket.outsourcing.model.Platform;
 import kr.ac.mjc.codemarket.outsourcing.model.ProposalStatus;
 import kr.ac.mjc.codemarket.outsourcing.model.RequestStatus;
@@ -29,6 +37,7 @@ import kr.ac.mjc.codemarket.support.TestUsers;
 import kr.ac.mjc.codemarket.user.model.SellerProfile;
 import kr.ac.mjc.codemarket.user.model.User;
 import kr.ac.mjc.codemarket.user.repository.SellerProfileRepository;
+import kr.ac.mjc.codemarket.user.repository.UserRepository;
 import kr.ac.mjc.codemarket.user.service.WithdrawalService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,6 +66,8 @@ class ProposalFlowTest extends IntegrationTestBase {
     private TransactionTemplate tx;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private UserRepository users;
 
     private User client;
     private User seller;
@@ -182,6 +193,79 @@ class ProposalFlowTest extends IntegrationTestBase {
         assertThat(Races.run(clicks)).containsOnly(200);
         assertThat(rooms.count()).isEqualTo(1);
         assertThat(jdbc.queryForObject("select count(*) from message", Long.class)).isEqualTo(1);
+    }
+
+    private String outcome(ResultActions result) throws Exception {
+        String body = result.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return result.andReturn().getResponse().getStatus() + " " + JsonPath.read(body, "$.message");
+    }
+
+    /**
+     * 다른 트랜잭션이 요청 행을 잠근 동안 calls를 시작하고, 잠깐 기다렸다가 whileLocked를 실행해 커밋한다.
+     * 제안이 그 잠금을 기다렸다가 커밋된 상태를 보는지 확인한다. calls의 결과를 순서대로 돌려준다.
+     */
+    private List<String> whileTheRequestIsLocked(Consumer<OutsourcingRequest> whileLocked, List<Callable<String>> calls) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(calls.size() + 1);
+        try {
+            CountDownLatch locked = new CountDownLatch(1);
+            Future<?> holder = pool.submit(() -> tx.executeWithoutResult(status -> {
+                OutsourcingRequest request = requests.findWithLockById(requestId).orElseThrow();
+                locked.countDown();
+                try {
+                    Thread.sleep(700);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                whileLocked.accept(request);
+            }));
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+            List<Future<String>> futures = calls.stream().map(pool::submit).toList();
+            holder.get(30, TimeUnit.SECONDS);
+            List<String> results = new ArrayList<>();
+            for (Future<String> future : futures) {
+                results.add(future.get(30, TimeUnit.SECONDS));
+            }
+            return results;
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private List<String> proposalNotifications() {
+        return jdbc.queryForList("select message from notification where type = 'PROPOSAL_RECEIVED'", String.class);
+    }
+
+    @Test
+    void aProposalThatWaitedWhileTheClientClosedTheRequestIsRefusedWithoutANotification() throws Exception {
+        List<String> results = whileTheRequestIsLocked(OutsourcingRequest::close,
+                List.of(() -> outcome(propose(seller, requestId, 4_500_000L, "늦은 제안"))));
+
+        assertThat(results).containsExactly("409 모집 중인 공개 요청에만 제안할 수 있습니다.");
+        assertThat(proposals.count()).isZero();
+        assertThat(proposalNotifications()).isEmpty();
+    }
+
+    @Test
+    void theSameSellerProposingTwiceAtOnceGetsTheAlreadyProposedMessage() throws Exception {
+        List<String> results = whileTheRequestIsLocked(request -> { },
+                List.of(() -> outcome(propose(seller, requestId, 4_500_000L, "첫 제안")),
+                        () -> outcome(propose(seller, requestId, 4_000_000L, "두 번째 제안"))));
+
+        assertThat(results).filteredOn(r -> r.startsWith("200")).hasSize(1);
+        assertThat(results).filteredOn(r -> !r.startsWith("200")).containsExactly("409 이미 이 요청에 제안했습니다.");
+        assertThat(proposals.count()).isEqualTo(1);
+        assertThat(proposalNotifications()).hasSize(1);
+    }
+
+    @Test
+    void aSellerWhoIsNoLongerActiveCannotProposeEvenWithOutsourcingLeftOn() throws Exception {
+        User gone = testUsers.createSeller("gone@example.com", "떠난 판매자");
+        tx.executeWithoutResult(status -> users.findById(gone.getId()).orElseThrow().withdraw(LocalDateTime.now(clock)));
+
+        propose(gone, requestId, 1_000_000L, "제안").andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("판매자만 제안할 수 있습니다. 내 정보의 설정에서 판매자로 등록해 주세요."));
+        assertThat(proposals.count()).isZero();
+        assertThat(proposalNotifications()).isEmpty();
     }
 
     @Test

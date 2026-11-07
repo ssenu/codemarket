@@ -28,23 +28,24 @@ public interface OutsourcingRequestRepository extends JpaRepository<OutsourcingR
     Optional<OutsourcingRequest> findWithLockById(Long id);
 
     /**
-     * 외주 게시판(O02): 공개 요청만. openOnly면 모집 중(OPEN)만, platforms 중 하나, 최대 예산이 minBudget~maxBudget(null이면 제한 없음).
-     * 정렬은 pageable로 받는다.
+     * 외주 게시판(O02): 공개 요청만. openOnly면 모집 중(OPEN)만, platforms 중 하나, 예산이 minBudget~maxBudget(null이면 제한 없음).
+     * 예산은 최대 예산으로 보고, 최소만 적었으면("₩X 이상") 그 최소로 본다. 둘 다 없는 "협의"는 범위에 들지 않는다.
+     * 정렬은 pageable로 받는다(BoardQuery.SortOption). 예산 정렬식은 이 쿼리의 별칭 r을 쓰므로 별칭을 바꾸지 않는다.
      */
     @Query(value = """
             select r from OutsourcingRequest r
             where r.targetSeller is null
               and (:openOnly = false or r.status = kr.ac.mjc.codemarket.outsourcing.model.RequestStatus.OPEN)
               and r.platform in :platforms
-              and (:minBudget is null or r.budgetMax >= :minBudget)
-              and (:maxBudget is null or r.budgetMax <= :maxBudget)
+              and (:minBudget is null or coalesce(r.budgetMax, r.budgetMin) >= :minBudget)
+              and (:maxBudget is null or coalesce(r.budgetMax, r.budgetMin) <= :maxBudget)
             """, countQuery = """
             select count(r) from OutsourcingRequest r
             where r.targetSeller is null
               and (:openOnly = false or r.status = kr.ac.mjc.codemarket.outsourcing.model.RequestStatus.OPEN)
               and r.platform in :platforms
-              and (:minBudget is null or r.budgetMax >= :minBudget)
-              and (:maxBudget is null or r.budgetMax <= :maxBudget)
+              and (:minBudget is null or coalesce(r.budgetMax, r.budgetMin) >= :minBudget)
+              and (:maxBudget is null or coalesce(r.budgetMax, r.budgetMin) <= :maxBudget)
             """)
     Page<OutsourcingRequest> searchBoard(@Param("openOnly") boolean openOnly, @Param("platforms") Collection<Platform> platforms,
             @Param("minBudget") Long minBudget, @Param("maxBudget") Long maxBudget, Pageable pageable);

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.StringJoiner;
 import kr.ac.mjc.codemarket.outsourcing.model.Platform;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.JpaSort;
 
 /**
  * 외주 게시판(O02)의 검색 조건. 주소의 값을 너그럽게 읽어 모르는 값은 버리고, 같은 조건의 주소를 다시 만든다.
@@ -16,7 +17,10 @@ public record BoardQuery(List<Platform> platforms, Budget budget, boolean openOn
     public static final int PAGE_SIZE = 20;
     private static final int MAX_PAGE = 1000;
 
-    /** 예산 범위. 요청의 최대 예산으로 나눈다. 예산이 "협의"인 요청은 "전체"에서만 보인다. */
+    /**
+     * 예산 범위(양 끝 포함). 요청의 최대 예산으로 나누고, 최소만 적은 요청("₩X 이상")은 그 최소로 나눈다.
+     * 최소도 최대도 없는 "협의" 요청은 "전체"에서만 보인다.
+     */
     public enum Budget {
         ALL("all", "전체", null, null),
         UNDER_1M("under1m", "100만원 미만", null, 999_999L),
@@ -56,10 +60,13 @@ public record BoardQuery(List<Platform> platforms, Budget budget, boolean openOn
         }
     }
 
-    /** 마감 임박순은 마감일이 없는 요청을 뒤로 보낸다. */
+    /**
+     * 예산 높은순은 예산 범위와 같은 값(최대 예산, 없으면 최소)으로 정렬하고 "협의"는 뒤로 보낸다(MySQL은 내림차순에서 NULL을 뒤에 둔다).
+     * 마감 임박순은 마감일이 없는 요청을 뒤로 보낸다.
+     */
     public enum SortOption {
         LATEST("latest", "최신순", Sort.by(Sort.Order.desc("id"))),
-        BUDGET("budget", "예산 높은순", Sort.by(Sort.Order.desc("budgetMax"), Sort.Order.desc("id"))),
+        BUDGET("budget", "예산 높은순", JpaSort.unsafe(Sort.Direction.DESC, "coalesce(r.budgetMax, r.budgetMin)").and(Sort.by(Sort.Order.desc("id")))),
         DUE("due", "마감 임박순", Sort.by(Sort.Order.asc("dueDate").nullsLast(), Sort.Order.desc("id")));
 
         private final String param;

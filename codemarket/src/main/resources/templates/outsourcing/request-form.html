@@ -54,9 +54,9 @@
         <div class="field">
           <span class="label" id="budget-label">예산 범위 <span class="subtle small">(선택)</span></span>
           <div class="budget-range" role="group" aria-labelledby="budget-label">
-            <input id="budget-min" type="number" class="input" min="1000" step="10000" inputmode="numeric" aria-label="최소 예산(원)" th:value="${f.budgetMin}">
+            <input id="budget-min" type="number" class="input" min="1000" step="1000" inputmode="numeric" aria-label="최소 예산(원)" th:value="${f.budgetMin}">
             <span class="muted">~</span>
-            <input id="budget-max" type="number" class="input" min="1000" step="10000" inputmode="numeric" aria-label="최대 예산(원)" th:value="${f.budgetMax}">
+            <input id="budget-max" type="number" class="input" min="1000" step="1000" inputmode="numeric" aria-label="최대 예산(원)" th:value="${f.budgetMax}">
           </div>
           <span class="hint">원 단위</span>
         </div>

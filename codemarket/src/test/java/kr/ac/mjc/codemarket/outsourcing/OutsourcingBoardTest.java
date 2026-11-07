@@ -102,6 +102,35 @@ class OutsourcingBoardTest extends IntegrationTestBase {
         assertThat(byDue.indexOf("작은 웹")).isLessThan(byDue.indexOf("큰 웹"));
     }
 
+    /** 예산 범위는 최대 예산으로, 최소만 적은 요청("₩X 이상")은 그 최소로 나눈다. 경계값은 범위에 들고, "협의"는 "전체"에서만 보인다. */
+    @Test
+    void budgetRangesUseTheMaximumOrTheMinimumWhenOnlyAMinimumIsGiven() throws Exception {
+        request("최대999999", Platform.WEB, 500_000L, 999_999L, null, null);
+        request("최대1000000", Platform.WEB, null, 1_000_000L, null, null);
+        request("최대5000000", Platform.WEB, 2_000_000L, 5_000_000L, null, null);
+        request("최대5000001", Platform.WEB, null, 5_000_001L, null, null);
+        request("최소300000만", Platform.WEB, 300_000L, null, null, null);
+        request("최소6000000만", Platform.WEB, 6_000_000L, null, null, null);
+        request("최소1000000만", Platform.WEB, 1_000_000L, null, null, null);
+        request("예산협의", Platform.WEB, null, null, null, null);
+
+        assertThat(page(get("/outsourcing").param("budget", "under1m"))).contains("최대999999", "최소300000만")
+                .doesNotContain("최대1000000", "최대5000000", "최대5000001", "최소6000000만", "최소1000000만", "예산협의");
+        assertThat(page(get("/outsourcing").param("budget", "1m-5m"))).contains("최대1000000", "최대5000000", "최소1000000만")
+                .doesNotContain("최대999999", "최대5000001", "최소300000만", "최소6000000만", "예산협의");
+        assertThat(page(get("/outsourcing").param("budget", "over5m"))).contains("최대5000001", "최소6000000만")
+                .doesNotContain("최대999999", "최대1000000", "최대5000000", "최소300000만", "최소1000000만", "예산협의");
+        assertThat(page(get("/outsourcing"))).contains("예산협의", "이 조건 <b>8</b>건");
+
+        String byBudget = page(get("/outsourcing").param("sort", "budget"));
+        List<String> expected = List.of("최소6000000만", "최대5000001", "최대5000000", "최소1000000만", "최대1000000", "최대999999", "최소300000만",
+                "예산협의");
+        for (int i = 1; i < expected.size(); i++) {
+            assertThat(byBudget.indexOf(expected.get(i - 1))).as(expected.get(i - 1) + " before " + expected.get(i))
+                    .isLessThan(byBudget.indexOf(expected.get(i)));
+        }
+    }
+
     @Test
     void theBoardIsSplitIntoPagesOfTwenty() throws Exception {
         for (int i = 1; i <= 21; i++) {

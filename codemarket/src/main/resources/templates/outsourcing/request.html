@@ -74,7 +74,7 @@
         <p class="xs muted mb-16">제안 내용은 의뢰인과 그 제안을 보낸 제작자만 봅니다.</p>
         <form th:if="${r.proposeState == 'FORM'}" id="proposal-form" novalidate>
           <div class="field"><label class="label" for="proposal-price">제안 금액(원)<span class="req">*</span></label>
-            <input id="proposal-price" type="number" class="input" min="1000" step="10000" inputmode="numeric"></div>
+            <input id="proposal-price" type="number" class="input" min="1000" step="1000" inputmode="numeric"></div>
           <div class="field"><label class="label" for="proposal-message">메시지<span class="req">*</span></label>
             <textarea id="proposal-message" class="textarea" maxlength="2000" placeholder="비슷한 작업 경험, 예상 기간, 진행 방식을 적어 주세요."></textarea>
             <span class="hint">계약 전에는 연락처와 계좌번호가 자동으로 가려집니다.</span></div>

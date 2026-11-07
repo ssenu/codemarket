@@ -1,5 +1,6 @@
 package kr.ac.mjc.codemarket.outsourcing.service;
 
+import java.util.Optional;
 import kr.ac.mjc.codemarket.common.error.BusinessException;
 import kr.ac.mjc.codemarket.user.model.SellerProfile;
 import kr.ac.mjc.codemarket.user.repository.SellerProfileRepository;
@@ -32,8 +33,14 @@ public class OutsourcingTargets {
 
     /** 문의를 받을 수 있는 판매자: 활동 중인 판매자. 외주 받기를 껐어도 상품 문의는 받는다. */
     public SellerProfile activeSeller(long sellerId) {
-        return sellers.findByUserId(sellerId)
-                .filter(profile -> profile.getUser().isActive())
-                .orElseThrow(() -> BusinessException.notFound("제작자를 찾을 수 없습니다."));
+        return findActiveSeller(sellerId).orElseThrow(() -> BusinessException.notFound("제작자를 찾을 수 없습니다."));
+    }
+
+    /**
+     * 활동 중인 판매자의 프로필. 판매자가 아니거나 탈퇴한 회원이면 비어 있다. "활동 중인 판매자" 규칙은 이 메서드 한곳에 둔다.
+     * 받는 쪽(activeSeller)은 비어 있으면 404이고, 제안하는 쪽(RequestBoardService.propose)은 본인 상태이므로 403이다.
+     */
+    public Optional<SellerProfile> findActiveSeller(long sellerId) {
+        return sellers.findByUserId(sellerId).filter(profile -> profile.getUser().isActive());
     }
 }
