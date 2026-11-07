@@ -51,7 +51,7 @@ window.api = (function () {
     const isJson = (response.headers.get("content-type") || "").includes("application/json");
     const json = isJson ? await response.json().catch(() => null) : null;
     if (!json) throw fail(`서버 응답을 처리할 수 없습니다. (${response.status})`);
-    if (!json.success) throw fail(json.message);
+    if (json.success !== true) throw fail(json.message || `요청을 처리하지 못했습니다. (${response.status})`);
     return json.data;
   }
 
