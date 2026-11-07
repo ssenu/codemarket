@@ -44,6 +44,8 @@ class QuoteFlowTest extends IntegrationTestBase {
     @Autowired
     private ContractRepository contracts;
     @Autowired
+    private kr.ac.mjc.codemarket.outsourcing.repository.ChatRoomRepository rooms;
+    @Autowired
     private WithdrawalService withdrawals;
     @Autowired
     private TransactionTemplate tx;
@@ -291,5 +293,38 @@ class QuoteFlowTest extends IntegrationTestBase {
 
         send(seller, twoSteps()).andExpect(status().isConflict()).andExpect(jsonPath("$.message").value("탈퇴한 회원에게는 견적을 보낼 수 없습니다."));
         assertThat(statusOf(quoteId)).isEqualTo(QuoteStatus.SENT);
+    }
+
+    @Test
+    void aRoomWithoutARequestGetsTheSellersNameAsContractTitle() throws Exception {
+        User other = testUsers.create("other@example.com", "박지훈");
+        roomId = outsourcing.inquiryRoom(other, seller);
+        long quoteId = sent(twoSteps());
+
+        long contractId = id(answer(other, quoteId, "accept").andExpect(status().isOk()), "$.data.contractId");
+
+        tx.executeWithoutResult(status -> assertThat(contracts.findById(contractId).orElseThrow().getTitle()).isEqualTo("이서연님과의 외주"));
+    }
+
+    @Test
+    void aQuoteFromSomeoneOtherThanTheRoomsSellerCannotBeAccepted() throws Exception {
+        User stranger = testUsers.createSeller("stranger@example.com", "최하은");
+        long quoteId = tx.execute(status -> quotes.save(new kr.ac.mjc.codemarket.outsourcing.model.Quote(
+                rooms.findById(roomId).orElseThrow(), stranger, 1_000_000, "[]", 2, "산출물")).getId());
+
+        answer(client, quoteId, "accept").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("이 대화의 제작자가 보낸 견적이 아닙니다."));
+        assertThat(statusOf(quoteId)).isEqualTo(QuoteStatus.SENT);
+        assertThat(contracts.count()).isZero();
+    }
+
+    @Test
+    void aWithdrawnSellersQuoteCannotBeAccepted() throws Exception {
+        long quoteId = sent(twoSteps());
+        withdrawals.withdraw(seller.getId(), TestUsers.PASSWORD);
+
+        answer(client, quoteId, "accept").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("탈퇴한 제작자의 견적은 수락할 수 없습니다."));
+        assertThat(contracts.count()).isZero();
     }
 }

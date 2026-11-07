@@ -20,12 +20,15 @@ import org.springframework.stereotype.Component;
 /**
  * 표준 약관(resources/contract/terms.md)에 계약 값을 채운다(스펙 7.5). 결과는 contract.terms_snapshot에 그대로 남아,
  * 나중에 약관 파일이 바뀌어도 맺은 계약의 내용은 바뀌지 않는다. 결과는 마크다운이라 화면은 MarkdownRenderer로 그린다.
- * 사용자가 쓴 값은 한 번에 채워 넣으므로 값 안의 {{...}}는 다시 바뀌지 않는다. 줄바꿈은 목록 모양을 깨지 않게 공백으로 바꾼다.
+ * 사용자가 쓴 값은 한 번에 채워 넣으므로 값 안의 {{...}}는 다시 바뀌지 않는다. 줄바꿈은 목록 모양을 깨지 않게 공백으로 바꾸고, 마크다운 기호는 \로 이스케이프해 링크·이미지·제목·마스킹 표시(***)가 글자 그대로 보이게 한다.
  */
 @Component
 public class ContractTerms {
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{(\\w+)}}");
+
+    /** CommonMark가 \ 뒤에서 글자로만 읽는 ASCII 기호. &는 엔티티(&#35; 등)를 막는다. */
+    private static final Pattern MARKDOWN_PUNCTUATION = Pattern.compile("([\\\\`*_{}\\[\\]()<>#+\\-.!|~&])");
 
     private final String template;
     private final AppProperties properties;
@@ -76,6 +79,6 @@ public class ContractTerms {
     }
 
     private static String oneLine(String value) {
-        return value == null ? "" : value.replaceAll("\\s+", " ").strip();
+        return value == null ? "" : MARKDOWN_PUNCTUATION.matcher(value.replaceAll("\\s+", " ").strip()).replaceAll("\\\\$1");
     }
 }
