@@ -114,17 +114,19 @@ public class ContractService {
         if (contract.getClient().getId() != clientId) {
             throw BusinessException.forbidden("의뢰인만 결제할 수 있습니다.");
         }
-        switch (contract.getStatus()) {
-            case PENDING_PAYMENT -> {
-            }
-            case DRAFT -> throw BusinessException.conflict("양측이 계약서에 동의해야 결제할 수 있습니다.");
-            case IN_PROGRESS, COMPLETED -> throw BusinessException.conflict("이미 결제한 계약입니다.");
-            case CANCELLED -> throw BusinessException.conflict("취소된 계약입니다.");
+        if (contract.getStatus() != ContractStatus.PENDING_PAYMENT) {
+            throw BusinessException.conflict(switch (contract.getStatus()) {
+                case DRAFT -> "양측이 계약서에 동의해야 결제할 수 있습니다.";
+                case IN_PROGRESS, COMPLETED -> "이미 결제한 계약입니다.";
+                case CANCELLED -> "취소된 계약입니다.";
+                case PENDING_PAYMENT -> throw new IllegalStateException();
+            });
         }
         if (!contract.getSeller().isActive()) {
             throw BusinessException.conflict("제작자가 탈퇴해 결제할 수 없습니다.");
         }
 
+        PaymentCompensation.requireFeeRate(properties.fee().outsourcing(), "app.fee.outsourcing");
         LocalDateTime now = LocalDateTime.now(clock);
         String key = "contract-" + contract.getId();
         PaymentResult result = gateway.confirm(new PaymentRequest(key, contract.getTotal()));
@@ -139,6 +141,8 @@ public class ContractService {
         notifications.notify(contract.getSeller().getId(), NotificationType.CONTRACT_PAID,
                 "%s님이 '%s' 계약을 결제했습니다. 첫 단계를 시작해 주세요.".formatted(contract.getClient().getNickname(), contract.getTitle()),
                 link(contract));
+        // 제약 위반 같은 SQL 오류를 트랜잭션 본문에서 확정한다. 남는 불확실성은 COMMIT 자체의 실패뿐이다.
+        payments.flush();
     }
 
     static String link(Contract contract) {

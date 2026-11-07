@@ -31,6 +31,9 @@ import kr.ac.mjc.codemarket.user.repository.UserRepository;
 import kr.ac.mjc.codemarket.user.service.WithdrawalService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
@@ -40,6 +43,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 계약 동의, 결제, 취소(스펙 7.5): 양측 동의 → 결제 대기 → 의뢰인 결제 → 진행 중. 결제는 상품 결제와 같은 안전 규칙을 따른다
  * (행 잠금, 한 번만 결제, 승인 뒤 롤백이면 승인 취소). 판매자 탈퇴와 겹쳐도 둘 다 성공하지 않는다.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class ContractPaymentTest extends IntegrationTestBase {
 
     @Autowired
@@ -190,6 +194,29 @@ class ContractPaymentTest extends IntegrationTestBase {
         assertThat(contract(contractId).getStatus()).isEqualTo(ContractStatus.PENDING_PAYMENT);
         assertThat(paymentGateway.refunds()).containsExactly(new Refund("same-tx", 1_000_000));
         assertThat(payments()).isEqualTo(1);
+    }
+
+    @Test
+    void aCompensationRefundIsLoggedWithTheKeyAndTheTransactionId(CapturedOutput output) throws Exception {
+        paymentGateway.useTransactionId("logged-tx");
+        outsourcing.startedContract(outsourcing.requestRoom(client, seller, "다른 외주"));
+        bothAgree(contractId);
+
+        act(client, "pay").andExpect(status().isConflict());
+
+        assertThat(output.getAll()).contains("WARN").contains("key=contract-" + contractId).contains("tx=logged-tx").contains("amount=1000000");
+    }
+
+    @Test
+    void aFailedCompensationRefundIsLoggedAsAnError(CapturedOutput output) throws Exception {
+        paymentGateway.useTransactionId("failed-tx");
+        paymentGateway.failNextRefund();
+        outsourcing.startedContract(outsourcing.requestRoom(client, seller, "다른 외주"));
+        bothAgree(contractId);
+
+        act(client, "pay").andExpect(status().isConflict());
+
+        assertThat(output.getAll()).contains("ERROR").contains("refund FAILED").contains("tx=failed-tx");
     }
 
     @Test

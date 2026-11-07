@@ -136,6 +136,7 @@ public class OrderService {
             throw BusinessException.conflict(ALREADY_BOUGHT);
         }
 
+        PaymentCompensation.requireFeeRate(properties.fee().market(), "app.fee.market");
         LocalDateTime now = LocalDateTime.now(clock);
         PaymentResult result = gateway.confirm(new PaymentRequest("order-" + order.getId(), order.getAmount()));
         compensation.cancelIfRolledBack(result.transactionId(), order.getAmount(), "order-" + order.getId());
@@ -144,5 +145,7 @@ public class OrderService {
         licenses.save(new License(order, licenseKeys.generate()));
         notifications.notify(product.getSeller().getId(), NotificationType.ORDER_RECEIVED,
                 "'%s' 주문이 들어왔습니다.".formatted(product.getTitle()), "/seller/products");
+        // 제약 위반 같은 SQL 오류를 트랜잭션 본문에서 확정한다. 남는 불확실성은 COMMIT 자체의 실패뿐이다.
+        payments.flush();
     }
 }

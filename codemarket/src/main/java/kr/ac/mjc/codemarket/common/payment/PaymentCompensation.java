@@ -1,5 +1,6 @@
 package kr.ac.mjc.codemarket.common.payment;
 
+import java.math.BigDecimal;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -7,8 +8,11 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * 결제 승인 뒤의 보상. 승인한 다음 DB가 롤백되면 승인을 취소해 돈만 빠져나가는 일이 없게 한다. 커밋 결과를 알 수 없으면 취소하지 않고
- * 사람이 대사할 수 있게 기록만 한다. 상품 주문(OrderService.pay)과 외주 계약(ContractService.pay)이 같은 규칙을 쓴다.
+ * 결제 승인 뒤의 보상. 승인한 다음 DB가 롤백되면 승인을 취소해 돈만 빠져나가는 일이 없게 한다. 취소는 항상 WARN으로 남긴다.
+ * 결제 메서드는 끝에서 flush하므로 제약 위반 같은 SQL 오류는 트랜잭션 본문에서 확정된다. 그 뒤에 COMMIT 자체가 실패하면
+ * 스프링은 이를 롤백으로 알려 주는데(STATUS_UNKNOWN은 이 스택에서 오지 않는다), MySQL이 실제로는 커밋했을 수도 있다.
+ * 그래도 취소하되 "커밋 결과가 불확실하다"고 기록해 사람이 대사할 수 있게 한다. 실제 PG에는 대사 절차가 필요하다(스펙 15장).
+ * 상품 주문(OrderService.pay)과 외주 계약(ContractService.pay)이 같은 규칙을 쓴다.
  * 결제 트랜잭션 안에서, 승인(PaymentGateway.confirm) 바로 뒤에 부른다.
  */
 @Component
@@ -22,23 +26,28 @@ public class PaymentCompensation {
         this.gateway = gateway;
     }
 
+    /** 수수료율이 0 이상 1 미만인지 승인 전에 확인한다. 설정 오류면 결제하지 않는다. */
+    public static void requireFeeRate(BigDecimal rate, String name) {
+        if (rate == null || rate.signum() < 0 || rate.compareTo(BigDecimal.ONE) >= 0) {
+            throw new IllegalStateException("Fee rate " + name + " must be at least 0 and below 1");
+        }
+    }
+
     /** paymentKey는 가맹점 주문 번호("order-{id}", "contract-{id}")이고 기록에만 쓴다. */
     public void cancelIfRolledBack(String transactionId, long amount, String paymentKey) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
-                if (status == STATUS_UNKNOWN) {
-                    // 커밋 결과를 알 수 없다. 환불하지 않고 사람이 대사할 수 있게 남긴다.
-                    log.error("Payment outcome unknown, reconcile manually: tx={}, key={}", transactionId, paymentKey);
+                if (status == STATUS_COMMITTED) {
                     return;
                 }
-                if (status != STATUS_ROLLED_BACK) {
-                    return;
-                }
+                log.warn("Payment compensation refund (DB commit outcome uncertain, reconcile if needed): key={}, tx={}, amount={}",
+                        paymentKey, transactionId, amount);
                 try {
                     gateway.refund(transactionId, amount);
                 } catch (RuntimeException e) {
-                    log.error("Payment cancel after rollback failed: tx={}", transactionId, e);
+                    log.error("Payment compensation refund FAILED, refund manually: key={}, tx={}, amount={}",
+                            paymentKey, transactionId, amount, e);
                 }
             }
         });
