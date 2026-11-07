@@ -1,0 +1,67 @@
+package kr.ac.mjc.codemarket.order.service;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.List;
+import kr.ac.mjc.codemarket.common.error.BusinessException;
+import kr.ac.mjc.codemarket.common.file.FileStorage;
+import kr.ac.mjc.codemarket.common.file.model.StoredFile;
+import kr.ac.mjc.codemarket.market.model.Product;
+import kr.ac.mjc.codemarket.market.model.ProductStatus;
+import kr.ac.mjc.codemarket.market.model.ProductVersion;
+import kr.ac.mjc.codemarket.market.repository.ProductVersionRepository;
+import kr.ac.mjc.codemarket.order.dto.DownloadFile;
+import kr.ac.mjc.codemarket.order.model.Order;
+import kr.ac.mjc.codemarket.order.model.OrderStatus;
+import kr.ac.mjc.codemarket.order.repository.OrderRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 상품 파일 다운로드 권한. 결제한 구매자(PAID, CONFIRMED), 판매자, 관리자만 받는다.
+ * 상품이 숨겨지거나 재심사 중이어도, 판매자가 탈퇴해도 이미 산 사람은 계속 받는다.
+ */
+@Service
+public class DownloadService {
+
+    private static final List<OrderStatus> PURCHASED = List.of(OrderStatus.PAID, OrderStatus.CONFIRMED);
+
+    private final ProductVersionRepository versions;
+    private final OrderRepository orders;
+    private final FileStorage storage;
+    private final Clock clock;
+
+    public DownloadService(ProductVersionRepository versions, OrderRepository orders, FileStorage storage, Clock clock) {
+        this.versions = versions;
+        this.orders = orders;
+        this.storage = storage;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public DownloadFile prepare(long productId, long versionId, long viewerId, boolean admin) {
+        ProductVersion version = versions.findById(versionId)
+                .filter(v -> v.getProduct().getId() == productId)
+                .orElseThrow(() -> BusinessException.notFound("파일을 찾을 수 없습니다."));
+        Product product = version.getProduct();
+        List<Order> owned = List.of();
+        if (!product.isOwnedBy(viewerId) && !admin) {
+            owned = orders.findWithLockByBuyerIdAndProductIdAndStatusIn(viewerId, productId, PURCHASED);
+            if (owned.isEmpty()) {
+                // 공개되지 않은 상품은 있는지조차 알리지 않는다.
+                if (product.getStatus() != ProductStatus.PUBLISHED) {
+                    throw BusinessException.notFound("파일을 찾을 수 없습니다.");
+                }
+                throw BusinessException.forbidden("구매한 회원만 내려받을 수 있습니다.");
+            }
+        }
+        StoredFile file = version.getFile();
+        if (!storage.open(file.getStorageKey()).isReadable()) {
+            throw BusinessException.notFound("파일을 찾을 수 없습니다.");
+        }
+        // 첫 다운로드에서 구매가 확정된다. 이후로는 환불할 수 없다.
+        LocalDateTime now = LocalDateTime.now(clock);
+        owned.forEach(order -> order.confirm(now));
+        return new DownloadFile(file.getStorageKey(), file.getOriginalName());
+    }
+}

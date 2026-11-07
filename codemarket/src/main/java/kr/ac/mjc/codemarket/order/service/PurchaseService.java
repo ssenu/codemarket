@@ -1,0 +1,110 @@
+package kr.ac.mjc.codemarket.order.service;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import kr.ac.mjc.codemarket.common.error.BusinessException;
+import kr.ac.mjc.codemarket.common.payment.PaymentGateway;
+import kr.ac.mjc.codemarket.market.repository.ProductRepository;
+import kr.ac.mjc.codemarket.order.model.License;
+import kr.ac.mjc.codemarket.order.model.Order;
+import kr.ac.mjc.codemarket.order.model.OrderStatus;
+import kr.ac.mjc.codemarket.order.model.Payment;
+import kr.ac.mjc.codemarket.order.repository.LicenseRepository;
+import kr.ac.mjc.codemarket.order.repository.OrderRepository;
+import kr.ac.mjc.codemarket.order.repository.PaymentRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * 구매 확정과 환불(스펙 7.2의 3, 4단계). 확정은 첫 다운로드, 라이선스 키 보기, 결제 후 7일 중 가장 빠른 때 일어나고,
+ * 환불은 확정 전에만 된다. 다운로드에서의 확정은 DownloadService가 한다.
+ */
+@Service
+public class PurchaseService {
+
+    /** 결제 후 이 기간이 지나면 자동으로 구매가 확정되어 환불할 수 없다. */
+    public static final Duration CONFIRM_AFTER = Duration.ofDays(7);
+
+    private static final Logger log = LoggerFactory.getLogger(PurchaseService.class);
+
+    private final OrderRepository orders;
+    private final LicenseRepository licenses;
+    private final PaymentRepository payments;
+    private final ProductRepository products;
+    private final PaymentGateway gateway;
+    private final TransactionTemplate tx;
+    private final Clock clock;
+
+    public PurchaseService(OrderRepository orders, LicenseRepository licenses, PaymentRepository payments, ProductRepository products,
+            PaymentGateway gateway, TransactionTemplate tx, Clock clock) {
+        this.orders = orders;
+        this.licenses = licenses;
+        this.payments = payments;
+        this.products = products;
+        this.gateway = gateway;
+        this.tx = tx;
+        this.clock = clock;
+    }
+
+    /** 키를 보여 주면 구매가 확정된다. 이미 확정된 주문은 다시 봐도 된다. */
+    @Transactional
+    public String revealLicense(long orderId, long buyerId) {
+        Order order = ownOrder(orderId, buyerId);
+        order.confirm(LocalDateTime.now(clock));
+        return licenses.findByOrderId(orderId)
+                .filter(license -> !license.isRevoked())
+                .map(License::getLicenseKey)
+                .orElseThrow(() -> BusinessException.conflict("사용할 수 없는 라이선스입니다."));
+    }
+
+    @Transactional
+    public void refund(long orderId, long buyerId) {
+        Order order = ownOrder(orderId, buyerId);
+        LocalDateTime now = LocalDateTime.now(clock);
+        // 자동 확정 작업이 아직 돌지 않았어도 7일이 지났으면 환불하지 않는다.
+        if (order.getStatus() == OrderStatus.PAID && !now.isBefore(order.getPaidAt().plus(CONFIRM_AFTER))) {
+            throw BusinessException.conflict("결제 후 7일이 지나 구매가 확정되었습니다. 환불할 수 없습니다.");
+        }
+        order.refund(now);
+        licenses.findByOrderId(orderId).ifPresent(license -> license.revoke(now));
+        Payment payment = payments.findByOrderId(orderId)
+                .orElseThrow(() -> new IllegalStateException("Paid order has no payment: " + orderId));
+        payment.markRefunded(now);
+        products.decreaseSales(order.getProduct().getId());
+        // 돈을 돌려주는 호출은 마지막에 한다. 앞의 DB 변경이 실패하면 호출되지 않는다.
+        gateway.refund(payment.getGatewayTxId(), payment.getAmount());
+    }
+
+    /** 결제 후 7일이 지난 PAID 주문을 확정하고 건수를 돌려준다. 한 건씩 따로 트랜잭션을 써서 한 건의 실패가 나머지를 막지 않는다. */
+    public int confirmOverdue() {
+        LocalDateTime cutoff = LocalDateTime.now(clock).minus(CONFIRM_AFTER);
+        int confirmed = 0;
+        for (Long id : orders.findIdsByStatusPaidBefore(OrderStatus.PAID, cutoff)) {
+            try {
+                Boolean done = tx.execute(status -> orders.findWithLockById(id)
+                        .filter(order -> order.getStatus() == OrderStatus.PAID)
+                        .map(order -> {
+                            order.confirm(LocalDateTime.now(clock));
+                            return true;
+                        })
+                        .orElse(false));
+                if (Boolean.TRUE.equals(done)) {
+                    confirmed++;
+                }
+            } catch (RuntimeException e) {
+                log.warn("Order auto-confirm failed: id={}", id, e);
+            }
+        }
+        return confirmed;
+    }
+
+    private Order ownOrder(long orderId, long buyerId) {
+        return orders.findWithLockById(orderId)
+                .filter(order -> order.isBoughtBy(buyerId))
+                .orElseThrow(() -> BusinessException.notFound("주문을 찾을 수 없습니다."));
+    }
+}

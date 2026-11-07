@@ -56,4 +56,9 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
             where p.id = :id and p.status = kr.ac.mjc.codemarket.market.model.ProductStatus.PUBLISHED
             """)
     int increaseSalesIfPublished(@Param("id") long id);
+
+    /** 환불하면 판매 수를 1 줄인다. 0 밑으로 내려가지 않는다. */
+    @Modifying
+    @Query("update Product p set p.salesCount = p.salesCount - 1 where p.id = :id and p.salesCount > 0")
+    int decreaseSales(@Param("id") long id);
 }
