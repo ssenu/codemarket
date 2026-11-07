@@ -11,6 +11,10 @@ import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.MissingCsrfTokenException;
+import org.springframework.security.web.session.SessionInformationExpiredStrategy;
+import org.springframework.security.web.session.SimpleRedirectSessionInformationExpiredStrategy;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
@@ -75,10 +79,23 @@ public class SecurityConfig {
             }
         };
         AccessDeniedHandler forbidden = (request, response, e) -> {
-            if (api.matches(request)) {
+            // 세션이 만료된 뒤의 쓰기는 CSRF 토큰이 없어 403이 되지만, 사용자에게는 로그인 요청(401)이어야 한다.
+            if (e instanceof MissingCsrfTokenException && carriesDeadSession(request)) {
+                unauthorized.commence(request, response, null);
+            } else if (api.matches(request)) {
                 ApiSecurityResponses.write(response, HttpServletResponse.SC_FORBIDDEN, "권한이 없습니다.");
             } else {
                 errorPage.handle(request, response, e);
+            }
+        };
+
+        // 만료되거나 종료된 세션: API는 JSON 401, 페이지는 만료 안내가 붙은 로그인 화면.
+        SessionInformationExpiredStrategy pageExpired = new SimpleRedirectSessionInformationExpiredStrategy("/login?expired");
+        SessionInformationExpiredStrategy expired = event -> {
+            if (api.matches(event.getRequest())) {
+                ApiSecurityResponses.write(event.getResponse(), HttpServletResponse.SC_UNAUTHORIZED, "로그인이 필요합니다.");
+            } else {
+                pageExpired.onExpiredSessionDetected(event);
             }
         };
 
@@ -104,10 +121,15 @@ public class SecurityConfig {
                 .sessionManagement(session -> session
                         .maximumSessions(-1)
                         .sessionRegistry(sessionRegistry)
-                        .expiredUrl("/login?expired"))
+                        .expiredSessionStrategy(expired))
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(unauthorized)
                         .accessDeniedHandler(forbidden));
         return http.build();
+    }
+
+    /** 요청이 세션 쿠키를 들고 왔지만 서버에는 그 세션이 없는 경우(타임아웃 등). */
+    private static boolean carriesDeadSession(HttpServletRequest request) {
+        return request.getRequestedSessionId() != null && !request.isRequestedSessionIdValid();
     }
 }

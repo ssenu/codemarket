@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import kr.ac.mjc.codemarket.support.IntegrationTestBase;
 import kr.ac.mjc.codemarket.user.model.User;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -85,5 +87,38 @@ class SecurityRulesTest extends IntegrationTestBase {
         mvc.perform(post(path)).andExpect(status().isForbidden());
         int withToken = mvc.perform(post(path).with(csrf())).andReturn().getResponse().getStatus();
         assertThat(withToken).isNotIn(401, 403);
+    }
+
+    /** 세션이 만료된 브라우저가 옛 쿠키를 들고 요청하는 상황. */
+    private static RequestPostProcessor deadSession() {
+        return request -> {
+            request.setRequestedSessionId("dead");
+            request.setRequestedSessionIdValid(false);
+            return request;
+        };
+    }
+
+    @Test
+    void apiWriteAfterSessionTimeoutGets401() throws Exception {
+        mvc.perform(post("/api/orders").with(deadSession()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("로그인이 필요합니다."));
+    }
+
+    @Test
+    void pageWriteAfterSessionTimeoutGoesToLogin() throws Exception {
+        mvc.perform(post("/logout").with(deadSession()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    void wrongCsrfTokenOnLiveSessionStaysForbidden() throws Exception {
+        User user = testUsers.create("user@example.com", "회원");
+        mvc.perform(post("/api/orders").session(new MockHttpSession()).with(user(testUsers.principal(user)))
+                        .header("X-CSRF-TOKEN", "wrong-token"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("권한이 없습니다."));
     }
 }
