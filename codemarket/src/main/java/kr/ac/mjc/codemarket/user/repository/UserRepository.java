@@ -18,4 +18,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<User> findWithLockById(Long id);
+
+    /**
+     * 회원 행에 공유 잠금을 잡는다(FOR SHARE). 행을 가리키는 INSERT의 외래 키 검사가 잡을 공유 잠금을 미리 정한 순서로 잡아 둘 때 쓴다.
+     * 다른 공유 잠금과는 함께 잡히고, 회원 행을 바꾸는 쪽(탈퇴)과는 줄을 선다.
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    Optional<User> findWithShareLockById(Long id);
 }

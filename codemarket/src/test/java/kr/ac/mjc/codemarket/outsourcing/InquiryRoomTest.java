@@ -110,6 +110,25 @@ class InquiryRoomTest extends IntegrationTestBase {
         assertThat(messages(roomIds.getFirst())).hasSize(1);
     }
 
+    /** 두 판매자가 서로에게 처음 문의하면 두 방(서로 의뢰인·판매자가 바뀐)이 생긴다. 회원 행을 id 순으로 잠그므로 교착(409)이 없다. */
+    @Test
+    void twoSellersOpeningFirstInquiriesToEachOtherAtTheSameMomentBothGetARoom() throws Exception {
+        for (int round = 0; round < 5; round++) {
+            User a = testUsers.createSeller("a" + round + "@example.com", "판매자가" + round);
+            User b = testUsers.createSeller("b" + round + "@example.com", "판매자나" + round);
+
+            List<Integer> statuses = Races.run(List.<Callable<Integer>>of(
+                    () -> inquire(a, b.getId(), null).andReturn().getResponse().getStatus(),
+                    () -> inquire(b, a.getId(), null).andReturn().getResponse().getStatus()));
+
+            assertThat(statuses).as("round %d", round).containsExactly(200, 200);
+            assertThat(rooms.findFirstByClientIdAndSellerIdAndRequestIsNullOrderByIdAsc(a.getId(), b.getId())).isPresent();
+            assertThat(rooms.findFirstByClientIdAndSellerIdAndRequestIsNullOrderByIdAsc(b.getId(), a.getId())).isPresent();
+        }
+        assertThat(rooms.count()).isEqualTo(10);
+        assertThat(jdbc.queryForObject("select count(*) from message", Long.class)).isEqualTo(10);
+    }
+
     @Test
     void inquiriesNeedAnActiveSellerOtherThanYourself() throws Exception {
         User plain = testUsers.create("plain@example.com", "회원");

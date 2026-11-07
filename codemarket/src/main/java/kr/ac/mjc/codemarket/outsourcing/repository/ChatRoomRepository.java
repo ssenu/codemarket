@@ -35,7 +35,14 @@ public interface ChatRoomRepository extends JpaRepository<ChatRoom, Long> {
             """)
     List<ChatRoom> findForMember(@Param("userId") Long userId, Pageable pageable);
 
-    /** 마지막 메시지 시각. 두 사람이 동시에 보내도 서로 덮어쓰지 않게 엔티티 대신 UPDATE 한 줄로 바꾼다. */
+    /**
+     * 마지막 메시지 시각. 두 사람이 동시에 보내도 서로 덮어쓰지 않게 엔티티 대신 UPDATE 한 줄로 바꾼다.
+     * <p>
+     * 이 UPDATE는 조건 없이 기본 키로만 찾아야 한다(lastMessageAt &lt; :now 같은 조건을 붙이지 않는다). ChatLog.post는 이 UPDATE가 잡는
+     * 방 행의 배타 잠금으로 같은 방에 쓰는 요청을 줄 세워, 방마다 메시지 id가 커밋 순서대로 붙게 한다(chat.js의 after=lastId가 빠뜨리지 않는다).
+     * READ COMMITTED에서 InnoDB는 WHERE에 맞지 않은 행의 잠금을 바로 풀기 때문에, 조건을 붙여 행이 맞지 않으면 아무 잠금 없이
+     * 지나가 쓰는 요청이 줄을 서지 않는다.
+     */
     @Modifying(flushAutomatically = true)
     @Query("update ChatRoom r set r.lastMessageAt = :now where r.id = :roomId")
     int touch(@Param("roomId") Long roomId, @Param("now") LocalDateTime now);

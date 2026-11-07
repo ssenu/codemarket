@@ -197,8 +197,17 @@ document.addEventListener("DOMContentLoaded", () => {
       link.rel = "noopener";
       notice.appendChild(link);
     }
-    form?.parentNode.insertBefore(notice, form);
-    if (sendButton) sendButton.disabled = false;
+    // 상대가 탈퇴했으면 입력 칸 대신 안내 칸(.chat-closed)이 있다. 어느 쪽이든 보이는 자리에 넣는다.
+    const anchor = form || room.querySelector(".chat-closed");
+    if (anchor) anchor.parentNode.insertBefore(notice, anchor);
+    else room.appendChild(notice);
+    lockSend();
+  }
+
+  // 멈춘 뒤에 보내면 api.js가 401에서 로그인 화면으로 옮겨 쓰던 글이 사라진다. 보내기와 파일 첨부를 막아 둔다.
+  function lockSend() {
+    if (sendButton) sendButton.disabled = true;
+    if (fileInput) fileInput.disabled = true;
   }
 
   async function load(full) {
@@ -252,6 +261,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function sendText() {
+    if (stopped) return;
     const raw = text.value;
     const body = raw.trim();
     if (!body || sendButton.disabled) return;
@@ -260,6 +270,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (text.value === raw) text.value = ""; // 보내는 동안 더 쓴 글은 지우지 않는다
       await afterSend();
     });
+    // 보낸 뒤 가져오기(afterSend)에서 멈췄으면 busy의 finally가 버튼을 다시 켰으므로 다시 막는다.
+    if (stopped) lockSend();
   }
 
   form?.addEventListener("submit", (e) => {
@@ -277,7 +289,7 @@ document.addEventListener("DOMContentLoaded", () => {
   fileInput?.addEventListener("change", async () => {
     const file = fileInput.files[0];
     fileInput.value = "";
-    if (!file) return;
+    if (!file || stopped) return;
     if (file.size > MAX_FILE) {
       api.showError("파일은 100MB까지 보낼 수 있습니다.");
       return;
@@ -290,6 +302,7 @@ document.addEventListener("DOMContentLoaded", () => {
       await api.post(`/api/chat/rooms/${roomId}/messages`, { fileId: stored.id });
       await afterSend();
     });
+    if (stopped) lockSend();
   });
 
   list.addEventListener("click", (e) => {
