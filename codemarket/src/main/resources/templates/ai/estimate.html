@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('AI 견적', '/css/ai.css')}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('ai')}"></header>
+
+<main>
+  <section class="hero ai-hero">
+    <div class="container ai-narrow">
+      <span class="badge badge-ai mb-16">✦ AI 견적 · 무료</span>
+      <h1>만들고 싶은 프로그램,<br>얼마나 들까요?</h1>
+      <p>개발을 몰라도 괜찮아요. 평소 말하듯 설명하면 예상 금액과 기간, 비슷한 상품과 맞는 제작자를 알려 드려요.</p>
+
+      <form id="estimate-form" class="card card-pad ai-form" novalidate>
+        <div class="field">
+          <label class="label" for="estimate-input">어떤 프로그램이 필요하세요?<span class="req">*</span></label>
+          <textarea id="estimate-input" class="textarea ai-input" maxlength="2000" required
+                    placeholder="예: 미용실 예약 앱이 필요해요. 손님은 앱으로 디자이너와 시간을 골라 예약하고, 사장님은 웹에서 예약 현황을 보고 싶어요."
+                    th:text="${formInput}"></textarea>
+          <div class="row-between"><span class="hint">기능, 쓰는 사람, 참고하는 앱 등을 적으면 더 정확해요.</span><span class="hint" id="estimate-count">0 / 2,000</span></div>
+        </div>
+        <div class="field">
+          <span class="label" id="platform-label">어디서 쓰나요? <span class="subtle small">(선택)</span></span>
+          <div class="row wrap" role="radiogroup" aria-labelledby="platform-label">
+            <label class="chip ai-chip" th:each="p : ${platforms}">
+              <input type="radio" name="platform" class="visually-hidden" th:value="${p.name()}" th:checked="${formPlatform == p}">
+              <span th:text="${p.label}">웹</span>
+            </label>
+            <label class="chip ai-chip">
+              <input type="radio" name="platform" class="visually-hidden" value="" th:checked="${formPlatform == null}">
+              <span>잘 모르겠어요</span>
+            </label>
+          </div>
+        </div>
+        <div class="row-between wrap">
+          <span class="xs subtle" th:text="'비회원 하루 ' + ${limits.guest} + '회 · 회원 하루 ' + ${limits.member} + '회 무료 (오늘 ' + ${usage.remaining} + '회 남음)'">비회원 하루 3회 · 회원 하루 20회 무료 (오늘 2회 남음)</span>
+          <button type="submit" class="btn btn-ai btn-lg">✦ 예상 견적 받기</button>
+        </div>
+        <div id="estimate-loading" class="ai-loading mt-16" role="status" aria-live="polite" hidden>
+          <span class="ai-spinner" aria-hidden="true"></span>
+          <span>AI가 설명을 읽고 기능을 나누고 있어요. 1분쯤 걸릴 수 있어요.</span>
+        </div>
+        <div id="estimate-notice" class="alert alert-warning mt-16" role="alert" hidden>
+          <span>ⓘ</span><div data-notice-text></div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <div class="container page ai-result" id="result" th:if="${result != null}">
+    <div class="alert alert-warning mb-24" role="status" th:if="${result.sample}">
+      <span>ⓘ</span>
+      <div><b>AI 연결에 실패해 예시를 보여 드립니다.</b> 아래는 미용실 예약 앱을 예로 든 결과예요. 저장되지 않고 오늘 횟수에도 들어가지 않아요. 잠시 뒤 다시 시도해 주세요.</div>
+    </div>
+    <div class="alert alert-ai mb-24">
+      <span>✦</span>
+      <div>AI가 설명을 분석해 <b th:text="'기능 ' + ${#lists.size(result.features)} + '개'">기능 5개</b>로 나눠 봤어요. 아래 결과는 마켓 기준 단가로 계산한 <b>참고용 예상치</b>입니다.</div>
+    </div>
+
+    <div class="grid grid-2 mb-24">
+      <div class="card card-pad ai-stat">
+        <div class="stat-label">예상 금액</div>
+        <div class="stat-value ai-big ai-price"
+             th:text="'₩' + ${#numbers.formatInteger(result.minPrice, 1, 'COMMA')} + ' ~ ₩' + ${#numbers.formatInteger(result.maxPrice, 1, 'COMMA')}">₩5,700,000 ~ ₩10,100,000</div>
+        <div class="small muted mt-8" th:text="'총 공수 ' + ${result.totalDays} + '일 · 1일 ' + ${#numbers.formatInteger(result.dayRate, 1, 'COMMA')} + '원 기준'">총 공수 24일 · 1일 300,000원 기준</div>
+      </div>
+      <div class="card card-pad">
+        <div class="stat-label">예상 기간</div>
+        <div class="stat-value ai-big" th:text="${result.weekRange()}">4 ~ 7주</div>
+        <div class="small muted mt-8">개발자 한 명이 주 5일 일한다고 보고 계산했어요.</div>
+      </div>
+    </div>
+
+    <section class="card mb-24">
+      <div class="card-head"><h3>AI가 이해한 기능 목록</h3><span class="small muted">비중 = 전체 비용 중 차지하는 비율</span></div>
+      <div class="table-wrap">
+        <table class="table ai-features">
+          <thead><tr><th>기능</th><th class="ai-desc-col">설명</th><th>난이도</th><th class="ai-share-col">비중</th></tr></thead>
+          <tbody>
+            <tr th:each="f : ${result.features}">
+              <td>
+                <div class="bold" th:text="${f.name}">예약하기</div>
+                <div class="small muted ai-desc-inline" th:text="${f.description}">디자이너·시술·시간 선택</div>
+              </td>
+              <td class="small muted ai-desc-col" th:text="${f.description}">디자이너·시술·시간 선택</td>
+              <td><span class="badge" th:classappend="${f.badge}" th:text="${f.difficultyLabel}">상</span></td>
+              <td>
+                <div class="row">
+                  <div class="progress ai" style="flex:1" role="presentation"><span th:style="'width:' + ${f.share} + '%'" style="width:42%"></span></div>
+                  <span class="xs" th:text="${f.share} + '%'">42%</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card card-pad mb-24" th:if="${!#lists.isEmpty(result.factors)}">
+      <h3 class="bold mb-16 ai-subhead">견적이 달라질 수 있는 요인</h3>
+      <div class="grid grid-2">
+        <div class="small" th:each="factor : ${result.factors}">
+          <b th:text="${factor.name}">디자인 수준</b>
+          <div class="muted" th:text="${factor.description}">브랜드에 맞춘 디자인이면 늘어납니다.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>💡 이미 비슷한 상품이 있어요</h2>
+        <a th:href="@{/market(category=${result.category})}">마켓에서 더 보기 →</a>
+      </div>
+      <p class="small muted mb-16">기성품을 사서 고쳐 쓰면 비용과 기간을 크게 줄일 수 있어요.</p>
+      <div class="grid grid-3" th:if="${!#lists.isEmpty(result.recommendations.products)}">
+        <th:block th:each="pick : ${result.recommendations.products}">
+          <div class="ai-pick">
+            <a th:replace="~{market/fragments :: productCard(${pick.card})}"></a>
+            <p class="xs muted mt-8 ai-reason" th:text="${pick.reason}">카테고리 일치: 모바일</p>
+          </div>
+        </th:block>
+      </div>
+      <div class="card card-pad muted" th:if="${#lists.isEmpty(result.recommendations.products)}">조건에 맞는 상품이 아직 없어요.</div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>이 프로젝트에 맞는 제작자</h2>
+        <a th:href="@{/creators}">제작자 더 찾기 →</a>
+      </div>
+      <div class="grid grid-3" th:if="${!#lists.isEmpty(result.recommendations.creators)}">
+        <div class="card creator-card" th:each="pick : ${result.recommendations.creators}" th:with="s=${pick.card}">
+          <div class="row">
+            <span class="avatar" th:text="${s.initial}" aria-hidden="true">이</span>
+            <div class="ai-min0"><div class="bold" th:text="${s.nickname}">이서연</div><div class="small muted ai-wrap" th:text="${s.headline}">웹 · 커머스 전문</div></div>
+          </div>
+          <div class="row wrap"><span class="tag" th:each="tech : ${s.techStack}" th:text="${tech}">Flutter</span></div>
+          <div class="stat-row">
+            <span th:if="${s.ratingAvg != null}">★ <b th:text="${s.ratingAvg}">4.8</b></span>
+            <span>상품 <b th:text="${s.productCount}">3</b>개</span>
+          </div>
+          <div class="xs ai-reason" th:text="${pick.reason}">태그 일치: Flutter</div>
+          <div class="row">
+            <a th:href="@{/creators/{id}(id=${s.userId})}" class="btn btn-outline btn-sm ai-grow">프로필</a>
+            <a th:href="@{${result.requestUrl(s.userId)}}" class="btn btn-primary btn-sm ai-grow">외주 요청</a>
+          </div>
+        </div>
+      </div>
+      <div class="card card-pad muted" th:if="${#lists.isEmpty(result.recommendations.creators)}">조건에 맞는 제작자가 아직 없어요.</div>
+      <p class="xs subtle mt-8">외주를 요청하면 위 설명과 예상 금액이 요청서에 자동으로 채워져요.</p>
+    </section>
+
+    <div class="card card-pad row-between wrap mb-24 ai-cta">
+      <div><b>여러 제작자에게 제안을 받아 보고 싶다면?</b><div class="small muted">공개 요청으로 올리면 판매자들이 금액과 함께 제안을 보내요.</div></div>
+      <a th:href="@{${result.outsourcingUrl()}}" class="btn btn-primary">공개 요청으로 올리기</a>
+    </div>
+
+    <div class="alert alert-warning small">
+      <span>ⓘ</span>
+      <div>AI가 산출한 <b>참고용 예상치</b>이며, 실제 금액과 기간은 제작자와 협의해 정합니다. 이 결과는 보증되지 않습니다.</div>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<script th:src="@{/js/ai-estimate.js}"></script>
+</body>
+</html>

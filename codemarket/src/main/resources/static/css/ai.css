@@ -1,0 +1,40 @@
+/* AI 견적(A01). 시안 ai-estimate.html의 인라인 스타일을 옮기고, 플랫폼 라디오 칩과 로딩 표시를 더했다. */
+.ai-hero { background: linear-gradient(180deg, var(--ai-50), var(--bg)); }
+.ai-narrow { max-width: 860px; }
+.ai-form { box-shadow: var(--shadow); }
+.ai-input { min-height: 140px; }
+/* 결과 주소는 #result로 끝난다. 위에 붙는 상단 메뉴(64px)에 결과의 첫 줄이 가리지 않게 한다. */
+.ai-result { max-width: 1000px; scroll-margin-top: 80px; }
+
+/* 플랫폼은 라디오 하나만 고른다. 입력은 숨기고 칩 모양 라벨을 누른다(포커스 표시는 style.css의 label:has 규칙). */
+.ai-chip { position: relative; }
+.ai-chip:has(input:checked) { border-color: var(--ai); color: var(--ai); background: var(--ai-50); }
+
+.ai-loading { display: flex; align-items: center; gap: 10px; color: var(--ai); font-size: 14px; }
+.ai-spinner { width: 18px; height: 18px; border-radius: 999px; border: 2px solid var(--ai-50); border-top-color: var(--ai);
+  animation: ai-spin 0.8s linear infinite; flex-shrink: 0; }
+@keyframes ai-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ai-spinner { animation: none; } }
+
+.ai-stat { border-color: color-mix(in srgb, var(--ai) 35%, transparent); }
+.ai-big { font-size: 32px; overflow-wrap: anywhere; }
+.ai-price { color: var(--ai); }
+.ai-share-col { width: 180px; }
+/* 설명은 넓은 화면에서 따로 칸에, 좁은 화면에서는 기능 이름 아래에 보인다(칸이 너무 좁아지지 않게). */
+.ai-desc-inline { display: none; margin-top: 4px; font-weight: 400; }
+/* 좁은 화면에서 "예약하/기"처럼 낱말 가운데서 끊지 않는다. 띄어쓰기에서 줄을 바꾸고, 아주 긴 낱말만 아무 데서나 끊는다. */
+.ai-features th, .ai-features td { word-break: keep-all; overflow-wrap: anywhere; }
+.ai-subhead { font-size: 16px; }
+.ai-pick { display: flex; flex-direction: column; min-width: 0; }
+.ai-reason { color: var(--ai); overflow-wrap: anywhere; }
+.ai-min0 { min-width: 0; }
+.ai-wrap { overflow-wrap: anywhere; }
+.ai-grow { flex: 1; }
+.ai-cta { background: var(--bg-subtle); }
+
+@media (max-width: 720px) {
+  .ai-big { font-size: 24px; }
+  .ai-share-col { width: 96px; }
+  .ai-desc-col { display: none; }
+  .ai-desc-inline { display: block; }
+}
