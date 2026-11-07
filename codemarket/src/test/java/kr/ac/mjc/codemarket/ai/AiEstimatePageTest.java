@@ -93,7 +93,7 @@ class AiEstimatePageTest extends IntegrationTestBase {
 
         assertThat(result).contains("id=\"result\"", "기능 5개", "₩5,700,000 ~ ₩10,100,000", "4 ~ 7주",
                 "총 공수 24일 · 1일 300,000원 기준", "상품 관리", "상품 등록과 재고", ">상</span>", "42%", "8%", "디자인 수준",
-                "참고용 예상치", "href=\"/outsourcing/new?estimateId=" + id + "\"", "쇼핑몰을 만들고 싶어요</textarea>",
+                "참고용 예상치", "자동으로 채워져요", "href=\"/outsourcing/new?estimateId=" + id + "\"", "쇼핑몰을 만들고 싶어요</textarea>",
                 "value=\"WEB\" checked=\"checked\"");
         mvc.perform(get("/ai/estimate").param("result", String.valueOf(id)).session(new MockHttpSession()))
                 .andExpect(status().isNotFound());
@@ -126,7 +126,7 @@ class AiEstimatePageTest extends IntegrationTestBase {
 
         assertThat(sample).contains("AI 연결에 실패해 예시를 보여 드립니다", "예약하기", "₩5,700,000 ~ ₩10,100,000", "4 ~ 7주",
                         "참고용 예상치", "href=\"/outsourcing/new\"", "value=\"\" checked=\"checked\"")
-                .doesNotContain("estimateId=", SampleEstimate.INPUT);
+                .doesNotContain("estimateId=", SampleEstimate.INPUT, "자동으로 채워져요");
     }
 
     @Test
@@ -170,10 +170,16 @@ class AiEstimatePageTest extends IntegrationTestBase {
         assertThat(prefill).isEqualTo(new EstimatePrefill(mine, "예약 앱", Platform.MOBILE, 5_700_000, 10_100_000));
         assertThatThrownBy(() -> queries.prefill(mine, other.getId(), List.of()))
                 .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+        // 회원이 만든 견적의 id가 세션 목록에 있어도(같은 브라우저에서 로그아웃하고 다른 사람이 로그인) 비회원 때 만든 것이 아니면 열리지 않는다.
+        assertThatThrownBy(() -> queries.prefill(mine, other.getId(), List.of(mine)))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+        assertThatThrownBy(() -> queries.prefill(mine, null, List.of(mine)))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
 
         MockHttpSession session = new MockHttpSession();
         long guestMade = create(session, null, "비회원 견적");
-        assertThatThrownBy(() -> queries.prefill(guestMade, null, List.of())).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> queries.prefill(guestMade, null, List.of()))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
         MockHttpSession loggedIn = (MockHttpSession) mvc.perform(post("/login").param("email", "other@example.com")
                         .param("password", TestUsers.PASSWORD).with(csrf()).session(session))
                 .andReturn().getRequest().getSession(false);

@@ -76,7 +76,9 @@ public class AiEstimateQueryService {
 
     private AiEstimate readable(long estimateId, Long viewerId, Collection<Long> sessionEstimateIds) {
         return estimates.findById(estimateId)
-                .filter(e -> (viewerId != null && ownedBy(e, viewerId)) || sessionEstimateIds.contains(e.getId()))
+                .filter(e -> (viewerId != null && ownedBy(e, viewerId))
+                        // 세션 목록은 비회원으로 만든 견적을 로그인 뒤에도 이어 보게 하는 용도다. 회원이 만든 견적은 목록에 있어도 본인만 연다.
+                        || (e.getUser() == null && sessionEstimateIds.contains(e.getId())))
                 .orElseThrow(() -> BusinessException.notFound(NOT_FOUND));
     }
 

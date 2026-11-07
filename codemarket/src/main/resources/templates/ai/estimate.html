@@ -147,7 +147,7 @@
         </div>
       </div>
       <div class="card card-pad muted" th:if="${#lists.isEmpty(result.recommendations.creators)}">조건에 맞는 제작자가 아직 없어요.</div>
-      <p class="xs subtle mt-8">외주를 요청하면 위 설명과 예상 금액이 요청서에 자동으로 채워져요.</p>
+      <p class="xs subtle mt-8" th:unless="${result.sample}">외주를 요청하면 위 설명과 예상 금액이 요청서에 자동으로 채워져요.</p>
     </section>
 
     <div class="card card-pad row-between wrap mb-24 ai-cta">
