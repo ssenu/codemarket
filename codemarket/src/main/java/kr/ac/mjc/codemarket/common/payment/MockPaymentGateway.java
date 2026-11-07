@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 /** 모의 결제. 항상 승인하고 "mock-"으로 시작하는 거래 번호를 돌려준다. 실제 공개 전에 PG 연동으로 바꿔야 한다(스펙 15장). */
 @Component
-@ConditionalOnProperty(name = "app.payment.gateway", havingValue = "mock", matchIfMissing = true)
+@ConditionalOnProperty(name = "app.payment.gateway", havingValue = "mock")
 public class MockPaymentGateway implements PaymentGateway {
 
     private static final Logger log = LoggerFactory.getLogger(MockPaymentGateway.class);

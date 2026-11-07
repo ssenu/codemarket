@@ -20,7 +20,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import kr.ac.mjc.codemarket.common.error.BusinessException;
 import kr.ac.mjc.codemarket.market.model.LicenseTier;
+import kr.ac.mjc.codemarket.market.model.LicenseTierType;
 import kr.ac.mjc.codemarket.market.model.Product;
 import kr.ac.mjc.codemarket.market.model.ProductCategory;
 import kr.ac.mjc.codemarket.market.model.ProductType;
@@ -289,6 +291,94 @@ class OrderApiTest extends IntegrationTestBase {
 
         assertThat(salesCount()).isEqualTo(count);
         assertThat(orders.findAll()).allMatch(o -> o.getStatus() == OrderStatus.PAID);
+    }
+
+    private static final String ALREADY_BOUGHT = "이미 구매한 상품입니다. 내 정보에서 내려받을 수 있습니다.";
+
+    @Test
+    void payingASecondTierOfAnAlreadyBoughtProductIsRefused() throws Exception {
+        product = testProducts.published(seller, ProductType.SOURCE, ProductCategory.AUTOMATION, "소스 상품", 29_990, p -> {
+        });
+        tier = testProducts.firstTier(product);
+        LicenseTier other = testProducts.tier(product, LicenseTierType.COMMERCIAL, 59_990, null);
+        long a = orderId(buyer, tier.getId());
+        long b = orderId(buyer, other.getId());
+
+        pay(buyer, a, true).andExpect(status().isOk());
+        pay(buyer, b, true).andExpect(status().isConflict()).andExpect(jsonPath("$.message").value(ALREADY_BOUGHT));
+
+        assertThat(order(a).getStatus()).isEqualTo(OrderStatus.PAID);
+        assertThat(order(b).getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
+        assertThat(paymentGateway.confirms()).hasSize(1);
+        assertThat(salesCount()).isEqualTo(1);
+    }
+
+    @Test
+    void sameBuyerPayingTwoPendingOrdersAtTheSameTimeIsChargedOnce() throws Exception {
+        product = testProducts.published(seller, ProductType.SOURCE, ProductCategory.AUTOMATION, "소스 상품", 29_990, p -> {
+        });
+        tier = testProducts.firstTier(product);
+        LicenseTier other = testProducts.tier(product, LicenseTierType.COMMERCIAL, 59_990, null);
+        long buyerId = buyer.getId();
+        List<Long> orderIds = List.of(orderService.create(buyerId, tier.getId()), orderService.create(buyerId, other.getId()));
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Boolean>> results = new ArrayList<>();
+        try {
+            for (long orderId : orderIds) {
+                Callable<Boolean> task = () -> {
+                    start.await();
+                    try {
+                        orderService.pay(orderId, buyerId, true);
+                        return true;
+                    } catch (BusinessException e) {
+                        assertThat(e.getMessage()).isEqualTo(ALREADY_BOUGHT);
+                        return false;
+                    }
+                };
+                results.add(pool.submit(task));
+            }
+            start.countDown();
+            int succeeded = 0;
+            for (Future<Boolean> result : results) {
+                if (result.get(30, TimeUnit.SECONDS)) {
+                    succeeded++;
+                }
+            }
+            assertThat(succeeded).isEqualTo(1);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(orders.findAll()).extracting(Order::getStatus)
+                .containsExactlyInAnyOrder(OrderStatus.PAID, OrderStatus.PENDING_PAYMENT);
+        assertThat(paymentGateway.confirms()).hasSize(1);
+        assertThat(salesCount()).isEqualTo(1);
+    }
+
+    @Test
+    void deactivatedTierRefusesBothNewAndPendingOrders() throws Exception {
+        long pending = orderId(buyer, tier.getId());
+        tier.deactivate();
+        tiers.save(tier);
+
+        createOrder(buyer, tier.getId()).andExpect(status().isConflict());
+        pay(buyer, pending, true).andExpect(status().isConflict());
+        assertThat(order(pending).getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
+        assertThat(paymentGateway.confirms()).isEmpty();
+    }
+
+    @Test
+    void refundedOrderCannotBePaidAgain() throws Exception {
+        long id = orderId(buyer, tier.getId());
+        pay(buyer, id, true).andExpect(status().isOk());
+        Order paid = order(id);
+        paid.refund(LocalDateTime.now(clock));
+        orders.save(paid);
+
+        pay(buyer, id, true).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("환불된 주문입니다. 다시 구매하려면 상품 화면에서 주문해 주세요."));
     }
 
     @Test

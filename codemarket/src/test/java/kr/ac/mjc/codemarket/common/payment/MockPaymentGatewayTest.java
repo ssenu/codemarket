@@ -1,6 +1,7 @@
 package kr.ac.mjc.codemarket.common.payment;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,6 @@ class MockPaymentGatewayTest {
 
     @Test
     void refundDoesNothingButLog() {
-        gateway.refund("mock-1", 29_000);
+        assertThatCode(() -> gateway.refund("mock-1", 29_000)).doesNotThrowAnyException();
     }
 }

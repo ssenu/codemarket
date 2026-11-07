@@ -84,7 +84,7 @@ public class OrderService {
         if (pending.isPresent() && tier.isActive() && pending.get().getAmount() == tier.getPrice()) {
             return pending.get().getId();
         }
-        // 본인 상품(403), 판매를 멈춘 등급(409), 공개되지 않은 상품(409)은 Order가 거절한다.
+        // 본인 상품(403)과 판매를 멈춘 등급(409)은 Order가 거절한다. 공개되지 않은 상품은 위에서 이미 404로 걸러진다.
         return orders.save(new Order(users.getReferenceById(buyerId), tier)).getId();
     }
 
@@ -101,7 +101,9 @@ public class OrderService {
                 .filter(o -> o.isBoughtBy(buyerId))
                 .orElseThrow(() -> BusinessException.notFound("주문을 찾을 수 없습니다."));
         if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
-            throw BusinessException.conflict("이미 결제한 주문입니다.");
+            throw BusinessException.conflict(order.getStatus() == OrderStatus.REFUNDED
+                    ? "환불된 주문입니다. 다시 구매하려면 상품 화면에서 주문해 주세요."
+                    : "이미 결제한 주문입니다.");
         }
         // 결제 전 주문을 다시 쓸 때도 등급과 가격을 다시 확인한다.
         LicenseTier tier = order.getLicenseTier();
@@ -116,10 +118,15 @@ public class OrderService {
         if (products.increaseSalesIfPublished(product.getId()) == 0) {
             throw BusinessException.conflict("지금은 판매하지 않는 상품입니다.");
         }
+        // 위 UPDATE가 상품 행의 X 잠금을 잡았으므로 같은 상품의 결제는 여기서 줄을 선다.
+        // 잠금 읽기라서 앞선 결제가 커밋한 PAID 주문을 놓치지 않는다. 지금 결제하는 주문은 아직 PENDING_PAYMENT라 걸리지 않는다.
+        if (!orders.lockIdsByBuyerAndProductAndStatusIn(buyerId, product.getId(), PURCHASED).isEmpty()) {
+            throw BusinessException.conflict("이미 구매한 상품입니다. 내 정보에서 내려받을 수 있습니다.");
+        }
 
         LocalDateTime now = LocalDateTime.now(clock);
         PaymentResult result = gateway.confirm(new PaymentRequest("order-" + order.getId(), order.getAmount()));
-        cancelIfRolledBack(result.transactionId(), order.getAmount());
+        cancelIfRolledBack(result.transactionId(), order.getAmount(), "order-" + order.getId());
         order.pay(properties.fee().market(), now);
         payments.save(Payment.forOrder(order, result.method(), result.gateway(), result.transactionId(), now));
         licenses.save(new License(order, licenseKeys.generate()));
@@ -127,11 +134,16 @@ public class OrderService {
                 "'%s' 주문이 들어왔습니다.".formatted(product.getTitle()), "/seller/products");
     }
 
-    /** 승인한 뒤 DB 반영이 실패하면(커밋 실패 포함) 승인을 취소해 돈만 빠져나가는 일이 없게 한다. */
-    private void cancelIfRolledBack(String transactionId, long amount) {
+    /** 승인한 뒤 DB가 롤백되면 승인을 취소해 돈만 빠져나가는 일이 없게 한다. 커밋 결과가 불명이면 취소하지 않고 기록만 한다. */
+    private void cancelIfRolledBack(String transactionId, long amount, String orderKey) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
+                if (status == STATUS_UNKNOWN) {
+                    // 커밋 결과를 알 수 없다. 환불하지 않고 사람이 대사할 수 있게 남긴다.
+                    log.error("Payment outcome unknown, reconcile manually: tx={}, order={}", transactionId, orderKey);
+                    return;
+                }
                 if (status != STATUS_ROLLED_BACK) {
                     return;
                 }
