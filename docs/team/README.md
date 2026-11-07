@@ -1,0 +1,80 @@
+# 팀원 공통 안내
+
+전체 규칙은 저장소 루트의 `CLAUDE.md`, 기능 규칙은 `docs/superpowers/specs/2026-11-07-codemarket-class-build-design.md`를 따른다. 화면은 `docs/screen-flow.html`과 `design/*.html`을 본다.
+
+## 준비
+
+1. Docker Desktop과 JDK 21을 설치한다. IntelliJ를 쓰면 프로젝트 JDK를 21로 고른다.
+2. 저장소를 받고 프로젝트 리드가 알려 준 브랜치로 이동한다.
+3. `docker compose up -d db`로 DB를 띄운다.
+   이전에 만든 DB 볼륨이 있어 `codemarket_test`가 없다는 오류가 나면 `docker compose down -v`로 볼륨을 지우고 다시 띄운다. 로컬 DB 데이터가 모두 지워진다.
+4. `codemarket` 폴더에서 `./gradlew bootRun --args='--spring.profiles.active=dev'`로 실행하고 http://localhost:8080 을 연다.
+
+샘플 계정의 비밀번호는 모두 `password12`다.
+
+| 이메일 | 역할 |
+|---|---|
+| minjun@example.com | 구매자 |
+| jihun@example.com | 판매자 (ExcelBot Pro, 심사 중인 POS) |
+| seoyeon@example.com | 판매자 (진행 중인 계약) |
+| haeun@example.com | 판매자 |
+| admin@example.com | 관리자 |
+
+## 지켜야 할 것
+
+- 자기 폴더와 자기 템플릿만 고친다. `SecurityConfig`, `templates/layout/`, `style.css`, `api.js`, `build.gradle`, `application.yaml`, 핵심 엔티티는 고치지 않는다. 필요하면 프로젝트 리드에게 요청한다.
+- 핵심 테이블은 읽기만 한다. Repository에 `@Query`로 SELECT만 쓰고, 서비스에 `@Transactional(readOnly = true)`를 붙인다.
+- 상태 변경은 프로젝트 리드가 제공한 메서드로만 한다.
+- 엔티티를 템플릿이나 API에 직접 넘기지 않고 record DTO로 바꾼다. `open-in-view`가 꺼져 있어 트랜잭션 밖에서 연관 엔티티를 읽으면 오류가 난다.
+- 비밀번호, 키, 토큰을 코드에 쓰지 않는다.
+- `main`에 직접 올리지 않는다. PR을 만들면 테스트가 자동으로 돌고, 프로젝트 리드가 승인한다.
+
+## 코드 틀
+
+페이지는 `@Controller`가 템플릿 이름을 돌려준다. 쓰기는 `@RestController`가 `ApiResponse`를 돌려준다. 수업 코드의 `controller/service/repository/model/dto` 구조와 같다.
+
+    @RestController
+    public class SampleApiController {
+        @PostMapping("/api/samples")
+        public ApiResponse<SampleResponse> create(@Valid @RequestBody SampleRequest request,
+                @AuthenticationPrincipal UserPrincipal principal) {
+            return ApiResponse.ok(service.create(request, principal.getId()));
+        }
+    }
+
+실패는 `throw BusinessException.badRequest("이유")`처럼 던진다. `forbidden`, `notFound`, `conflict`, `tooManyRequests`도 있다. 남의 비공개 자원은 `notFound`로 응답한다.
+
+템플릿의 뼈대는 다음과 같다.
+
+    <head th:replace="~{layout/fragments :: head('제목', null)}"></head>
+    <header th:replace="~{layout/fragments :: gnb('home')}"></header>
+    <footer th:replace="~{layout/fragments :: footer}"></footer>
+
+브라우저에서는 `api.js`를 쓴다. CSRF 토큰과 오류 표시를 자동으로 처리한다.
+
+    const data = await api.post("/api/samples", { name: "이름" });
+
+버튼에 연결할 때는 `api.busy`로 감싼다. 요청 중에 버튼을 막아 중복 전송을 막고, 실패 메시지는 `api.js`가 표시하므로 뒤의 동작은 성공했을 때만 실행된다. 성공 뒤에 할 일을 같은 함수 안에 쓴다.
+
+    button.addEventListener("click", (e) => api.busy(e.currentTarget, async () => {
+      await api.post("/api/samples", { name: "이름" });
+      location.reload();
+    }));
+
+## 테스트
+
+`IntegrationTestBase`를 상속하면 실제 MySQL과 보안 필터로 시험한다. 테스트마다 DB를 비운다. 자기 부분에 정상 동작 1개, 권한 1개 이상을 쓴다.
+
+    class SampleTest extends IntegrationTestBase {
+        @Test
+        void sellerCanOpen() throws Exception {
+            User seller = testUsers.createSeller("seller@example.com", "판매자");
+            mvc.perform(get("/seller").with(user(testUsers.principal(seller)))).andExpect(status().isOk());
+        }
+    }
+
+POST에는 `.with(csrf())`를 붙인다. 실행은 `./gradlew test`다.
+
+## 완료 기준
+
+시안과 같은 레이아웃, 빈 목록과 실패 문구, 정상과 권한 테스트, 390px 폭에서 가로 스크롤 없음.
