@@ -1,10 +1,13 @@
 package kr.ac.mjc.codemarket.outsourcing.service;
 
 import java.text.Normalizer;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * 결제가 끝난 계약이 없는 곳에서 연락처를 가린다(스펙 7.5). 전화번호, 이메일, 계좌번호, 외부 메신저 ID와 메신저 링크를 "***"로 바꾼다.
@@ -13,7 +16,8 @@ import java.util.regex.Pattern;
  * 원문이 남지 않아 잘못 가리면 되돌릴 수 없다. 그래서 날짜, 금액, 시각, 짧은 번호는 건드리지 않고,
  * "카카오 API"처럼 메신저 이름 뒤에 오는 낱말은 숫자나 기호(@ . _ # -)가 있거나 "아이디", "ID", ":"가 붙었을 때만 ID로 본다.
  * 영어 "line"은 "line 300"처럼 코드 이야기에 흔해서 "line ID", "line:"처럼 이름표가 붙을 때만 메신저 이름으로 본다
- * (한글 "라인"과 line.me 링크는 가린다).
+ * (한글 "라인"과 line.me 링크는 가린다). 영어 낱말로 흔한 line·signal·tg 뒤의 콜론은 이름표로 치지 않는다(looksLikeId).
+ * 띄어 쓴 @는 잘 알려진 메일 도메인 앞에서만 이메일로 본다(EMAIL). 숫자 목록 속의 15xx 쌍은 대표번호로 보지 않는다(REPRESENTATIVE).
  * <p>
  * 전각 숫자(０１０), 동그라미 숫자(①), 전각 ＠로 피해 가지 못하게 먼저 NFKC로 접어서 찾는다. 다만 접은 결과가 ASCII이고 원래보다 길지
  * 않은 글자만 접는다. 그래서 한글 낱자(ㅋ, ㅠ)는 그대로이고, 접으면 길어지는 글자(⑩ → 10, ㎏ → kg)도 그대로라 결과는 원문보다 길어지지 않는다.
@@ -23,7 +27,9 @@ import java.util.regex.Pattern;
  * 반복되는 묶음은 재귀 깊이가 길이에 비례하지 않게 글자 묶음 하나로 펴거나 소유 수량자로 받는다.
  * <p>
  * 알려진 한계: 숫자를 한 자씩 띄운 번호(0 1 0 1 2 ...), 띄어 쓴 계좌번호, 메신저 이름 뒤의 영문자만 있는 낱말(카톡 salonkim),
- * 숫자 사이에 0폭 공백(U+200B)을 끼운 번호는 가리지 않는다. 숫자만 있는 ID(카톡 1234)는 규칙대로 가린다.
+ * 숫자 사이에 0폭 공백(U+200B)을 끼운 번호, 띄어 쓴 @ 뒤의 잘 알려지지 않은 도메인(salon @ mysite.kr), 이름표 없이 signal·tg 뒤에 쓴
+ * 영문자만 있는 ID(tg: salonkim)는 가리지 않는다. 숫자만 있는 ID(카톡 1234)는 규칙대로 가린다.
+ * 받아들인 오탐: 옆에 다른 숫자 묶음이 없는 "1600 1200 해상도"는 대표번호로 보고 가리고, "line: foo"의 foo는 ID로 보고 가린다.
  */
 public final class ContactMasker {
 
@@ -37,12 +43,21 @@ public final class ContactMasker {
             "(?i)(?:https?://)?(?:www\\.)?(?:open\\.kakao\\.com|pf\\.kakao\\.com|qr\\.kakao\\.com|kko\\.to|t\\.me|telegram\\.me|discord\\.gg"
                     + "|discord(?:app)?\\.com/(?:users|invite)|instagram\\.com|line\\.me|wa\\.me)/\\S+");
 
+    /** 띄어 쓴 @ 뒤에서도 메일 주소로 보는 잘 알려진 메일 도메인. */
+    private static final List<String> MAIL_DOMAINS = List.of("gmail.com", "naver.com", "daum.net", "hanmail.net", "kakao.com", "nate.com",
+            "outlook.com", "hotmail.com", "icloud.com", "yahoo.com");
+
+    private static final String DOMAIN = "[a-z0-9-][a-z0-9.-]*\\.[a-z]{2,}";
+
     /**
-     * 이메일. @ 대신 "골뱅이", "(at)", "[at]"을 쓰거나 @ 양옆을 띄워도 찾는다. 아이디는 낱말 처음에서만 시작하게 해서(lookbehind)
-     * 긴 낱말을 위치마다 다시 훑지 않고, 도메인은 글자 묶음 하나로 펴서 점이 많아도 재귀하지 않는다.
+     * 이메일. 붙여 쓴 @는 어느 도메인이든 찾는다. "골뱅이", "(at)", "[at]"은 양옆을 띄워도 찾는다. 띄어 쓴 @(salon @ gmail.com)는
+     * 행렬 곱(x @ self.weights) 같은 코드와 헷갈리므로 잘 알려진 메일 도메인(MAIL_DOMAINS) 앞에서만 찾는다.
+     * 아이디는 낱말 처음에서만 시작하게 해서(lookbehind) 긴 낱말을 위치마다 다시 훑지 않고, 도메인은 글자 묶음 하나로 펴서 점이 많아도 재귀하지 않는다.
      */
     private static final Pattern EMAIL = Pattern.compile(
-            "(?i)(?<![a-z0-9._%+-])[a-z0-9._%+-]++\\h*+(?:@|골뱅이|\\(at\\)|\\[at\\])\\h*+[a-z0-9-][a-z0-9.-]*\\.[a-z]{2,}");
+            "(?i)(?<![a-z0-9._%+-])[a-z0-9._%+-]++(?:@" + DOMAIN
+                    + "|\\h*+(?:골뱅이|\\(at\\)|\\[at\\])\\h*+" + DOMAIN
+                    + "|\\h*+@\\h*+(?:" + MAIL_DOMAINS.stream().map(Pattern::quote).collect(Collectors.joining("|")) + ")(?![a-z0-9-]))");
 
     /** 숫자 사이 구분자: -, ., /, _ (양옆 공백 허용) 또는 공백. 공백은 소유 수량자라 되돌아가며 다시 나누지 않는다. */
     private static final String SEP = "(?:\\h*+[-./_]\\h*+|\\s++)";
@@ -60,9 +75,12 @@ public final class ContactMasker {
     /**
      * 1588 같은 전국 대표번호(15xx, 16xx, 18xx. 연도 범위 1990-2000은 두지 않는다). 금액(15000000)과 헷갈리지 않게 가운데에 -, . 이나
      * 공백이 있어야 하고, 글자 수(1800/2000자)와 헷갈리지 않게 /와 _는 구분자로 보지 않으며, 뒤에 단위(1500 2000원, 1800 1900년)가 붙으면 두지 않는다.
+     * 공백으로만 나눈 쌍은 앞이나 뒤에 공백을 사이에 두고 두 자리 이상의 숫자 묶음이 또 있으면 숫자 목록(해상도 1600 1200 800 600)으로 보고 두지 않는다.
+     * 받아들인 오탐: 옆에 다른 숫자 묶음이 없는 "1600 1200 해상도"는 대표번호처럼 가린다.
      */
     private static final Pattern REPRESENTATIVE = Pattern.compile(
-            "(?<!\\d)(?<!\\d\\.)1[568]\\d{2}(?:\\h*+[-.]\\h*+|\\h++)\\d{4}(?!\\d|\\.\\d|\\h*+[원만천억년])");
+            "(?<!\\d)(?<!\\d\\.)1[568]\\d{2}(?:\\h*+[-.]\\h*+\\d{4}|(?<!\\d{2}\\h{1,50}\\d{4})\\h++\\d{4}(?!\\h++\\d{2}))"
+                    + "(?!\\d|\\.\\d|\\h*+[원만천억년])");
 
     /** 한글로 읽은 휴대전화(공일공 1234 5678, 영일영 일이삼사 ...). 낱말을 잘못 가리지 않게 공일·영일 뒤에 숫자가 아홉 자 이상 이어질 때만 본다. */
     private static final Pattern KOREAN_PHONE = Pattern.compile(
@@ -78,6 +96,9 @@ public final class ContactMasker {
                     + "|line(?=\\s*+(?:아이디|계정|id(?![a-z\\d])|[:：])))(?![a-z\\d]))"
                     + "(\\s*+(?:(?:아이디|계정|id(?![a-z\\d]))\\s*+)?(?:[:：]\\s*+)?(?:(?:은|는|이|가|으로|로)\\s*+)?)"
                     + "(@?[a-z0-9][a-z0-9._#-]{2,})");
+
+    /** 영어 낱말로도 흔한 메신저 이름. 이 이름 뒤의 콜론은 ID 이름표가 아니다(looksLikeId). */
+    private static final Set<String> COMMON_ENGLISH_NAMES = Set.of("line", "signal", "tg");
 
     /** 하이픈으로 나눈 숫자 묶음. 숫자가 모두 10~16자리일 때만 계좌번호로 본다(날짜 2026-11-08은 8자리). */
     private static final Pattern DIGIT_GROUPS = Pattern.compile("(?<![\\d-])\\d{2,6}(?:-\\d{2,8}){1,3}(?![\\d-])");
@@ -122,13 +143,29 @@ public final class ContactMasker {
         return out.toString();
     }
 
+    /**
+     * 메신저 이름 뒤의 낱말을 ID로 볼지. "아이디", "계정", "ID" 이름표가 붙거나, 낱말에 숫자나 기호(@ . _ # -)가 있으면 ID다.
+     * 콜론(:)은 한글 이름과 다른 영문 이름 뒤에서는 이름표지만, 영어 낱말로 흔한 line·signal·tg 뒤에서는 이름표가 아니다
+     * (signal: SIGTERM, tg: deploy). line은 이름표나 콜론이 붙어야 이름으로 잡히므로(MESSENGER_ID), 콜론 뒤 낱말에 영문자가 있으면 ID로 보고
+     * 숫자만 있으면 줄 번호로 보고 둔다(line: salonkim은 가리고 error on line: 300은 둔다).
+     */
     private static boolean looksLikeId(Matcher m) {
+        String name = m.group(1).toLowerCase(Locale.ROOT);
         String connector = m.group(2).toLowerCase(Locale.ROOT);
         String id = m.group(3);
         boolean marked = id.startsWith("@") || id.chars().anyMatch(c -> Character.isDigit(c) || "._#-".indexOf(c) >= 0);
-        boolean labelled = connector.contains("아이디") || connector.contains("id") || connector.contains("계정")
-                || connector.contains(":") || connector.contains("：");
-        return marked || labelled;
+        boolean idLabel = connector.contains("아이디") || connector.contains("id") || connector.contains("계정");
+        boolean colon = connector.contains(":") || connector.contains("：");
+        if (idLabel) {
+            return true;
+        }
+        if (!COMMON_ENGLISH_NAMES.contains(name)) {
+            return marked || colon;
+        }
+        if (name.equals("line")) {
+            return id.chars().anyMatch(Character::isLetter);
+        }
+        return marked;
     }
 
     private static final class Masking {

@@ -184,6 +184,59 @@ class ContactMaskerTest {
         assertThat(result.text().length()).isLessThanOrEqualTo(text.length());
     }
 
+    // 최종 리뷰(S5T1)에서 좁힌 규칙: 띄어 쓴 @, 영어 line·signal·tg 뒤의 콜론, 숫자 목록 속의 15xx·16xx·18xx
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "y = x @ self.weights", "scores = q @ k.transpose", "error on line: 300", "kill signal: SIGTERM", "signal: killed",
+            "tg: deploy 끝", "해상도 1600 1200 800 600 중에서", "800 600 1600 1200 1920 1080"})
+    void leavesCodeAndNumberListsAlone(String text) {
+        Result result = ContactMasker.mask(text);
+
+        assertThat(result.text()).isEqualTo(text);
+        assertThat(result.masked()).isFalse();
+    }
+
+    @Test
+    void masksSpacedAtSignsOnlyBeforeWellKnownMailDomains() {
+        assertThat(masked("메일 salon @ naver.com 이요")).isEqualTo("메일 *** 이요");
+        assertThat(masked("메일 salon@ daum.net")).isEqualTo("메일 ***");
+        assertThat(masked("메일 salon @hanmail.net")).isEqualTo("메일 ***");
+        assertThat(masked("메일 salon@mysite.kr")).isEqualTo("메일 ***");
+        assertThat(masked("메일 salon 골뱅이 mysite.kr")).isEqualTo("메일 ***");
+        assertThat(masked("메일 salon [at] mysite.kr")).isEqualTo("메일 ***");
+        assertThat(masked("메일 salon (at) mysite.kr")).isEqualTo("메일 ***");
+    }
+
+    @Test
+    void englishLineSignalAndTgNeedAnIdLabelOrAMarkedId() {
+        assertThat(masked("signal 아이디 salonkim")).isEqualTo("signal 아이디 ***");
+        assertThat(masked("tg id: salonkim")).isEqualTo("tg id: ***");
+        assertThat(masked("line 계정 salonkim")).isEqualTo("line 계정 ***");
+        assertThat(masked("line: kim123")).isEqualTo("line: ***");
+        assertThat(masked("tg @salonkim")).isEqualTo("tg ***");
+        assertThat(masked("텔레그램: salonkim")).isEqualTo("텔레그램: ***");
+        assertThat(masked("라인: salonkim")).isEqualTo("라인: ***");
+        assertThat(masked("시그널: salonkim")).isEqualTo("시그널: ***");
+        assertThat(masked("telegram: salonkim")).isEqualTo("telegram: ***");
+    }
+
+    @Test
+    void representativeNumbersNextToOtherDigitGroups() {
+        assertThat(masked("대표 1588 1234 1번 누르세요")).isEqualTo("대표 *** 1번 누르세요");
+        assertThat(masked("1588-1234 1588-5678")).isEqualTo("*** ***");
+        // 받아들인 오탐(Javadoc): 옆에 다른 숫자 묶음이 없으면 해상도도 대표번호로 본다.
+        assertThat(masked("1600 1200 해상도")).isEqualTo("*** 해상도");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"a @ ", "1588 ", "1600 1200 ", "line: ", "signal: ", "x @ gmail."})
+    void finishesQuicklyOnLongRepeatsOfTheNarrowedForms(String unit) {
+        String text = unit.repeat(5000 / unit.length());
+
+        assertTimeoutPreemptively(FAST, () -> ContactMasker.mask(text));
+    }
+
     @Test
     void maskingTwiceGivesTheSameText() {
         String sample = "번호 ０１０ - 1234 - 5678, 메일 salon 골뱅이 gmail.com, 카톡: salonkim, 계좌 110-123-456789, "
