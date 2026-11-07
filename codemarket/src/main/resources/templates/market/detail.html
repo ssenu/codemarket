@@ -48,7 +48,7 @@
           <button class="tab active" data-tab="intro">소개</button>
           <button class="tab" data-tab="versions">버전 <span class="count" th:text="${#lists.size(detail.versions)}">14</span></button>
           <button class="tab" data-tab="reviews">리뷰 <span class="count" th:text="${detail.ratingCount}">312</span></button>
-          <a class="tab" th:href="@{/products/{id}/issues(id=${detail.id})}">이슈</a>
+          <a class="tab" th:href="@{/products/{id}/issues(id=${detail.id})}">이슈 <span class="count" th:text="${detail.openIssueCount} + ' 열림'">3 열림</span></a>
         </div>
 
         <div class="tab-panel active" data-panel="intro">
@@ -111,12 +111,20 @@
       </div>
 
       <div class="card card-pad">
-        <a th:href="@{/creators/{id}(id=${detail.seller.userId})}" class="row mb-16">
+        <a th:if="${detail.seller.active}" th:href="@{/creators/{id}(id=${detail.seller.userId})}" class="row mb-16">
           <span class="avatar" th:text="${detail.seller.initial}">박</span>
           <div><div class="bold" th:text="${detail.seller.nickname}">박지훈</div><div class="small muted" th:text="${detail.seller.headline}">업무 자동화</div></div>
         </a>
-        <div class="stat-row mb-16"><span>공개 상품 <b th:text="${detail.seller.productCount}">6</b>개</span></div>
-        <a th:href="@{/creators/{id}(id=${detail.seller.userId})}" class="btn btn-ghost btn-block btn-sm">프로필 보기</a>
+        <div th:unless="${detail.seller.active}" class="row mb-16">
+          <span class="avatar" th:text="${detail.seller.initial}">탈</span>
+          <div class="bold" th:text="${detail.seller.nickname}">탈퇴한 회원</div>
+        </div>
+        <div class="stat-row mb-16" style="flex-wrap:wrap">
+          <span>공개 상품 <b th:text="${detail.seller.productCount}">6</b>개</span>
+          <span>이슈 응답률 <b th:text="${detail.seller.issueStats.responseRateLabel}">98%</b></span>
+          <span>평균 해결 <b th:text="${detail.seller.issueStats.avgResolveLabel}">2.1일</b></span>
+        </div>
+        <a th:if="${detail.seller.active}" th:href="@{/creators/{id}(id=${detail.seller.userId})}" class="btn btn-ghost btn-block btn-sm">프로필 보기</a>
       </div>
     </aside>
   </div>

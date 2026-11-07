@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 import kr.ac.mjc.codemarket.common.error.BusinessException;
 import kr.ac.mjc.codemarket.common.markdown.MarkdownRenderer;
+import kr.ac.mjc.codemarket.issue.service.IssueStatsService;
 import kr.ac.mjc.codemarket.market.dto.ProductCard;
 import kr.ac.mjc.codemarket.market.dto.ProductDetail;
 import kr.ac.mjc.codemarket.market.dto.ProductOptions;
@@ -36,9 +37,11 @@ public class ProductDetailService {
     private final OrderQueryService orderQueries;
     private final MarketQueryService market;
     private final MarkdownRenderer markdown;
+    private final IssueStatsService issueStats;
 
     public ProductDetailService(ProductRepository products, ProductVersionRepository versions, LicenseTierRepository tiers,
-            SellerProfileRepository sellers, OrderQueryService orderQueries, MarketQueryService market, MarkdownRenderer markdown) {
+            SellerProfileRepository sellers, OrderQueryService orderQueries, MarketQueryService market, MarkdownRenderer markdown,
+            IssueStatsService issueStats) {
         this.products = products;
         this.versions = versions;
         this.tiers = tiers;
@@ -46,6 +49,7 @@ public class ProductDetailService {
         this.orderQueries = orderQueries;
         this.market = market;
         this.markdown = markdown;
+        this.issueStats = issueStats;
     }
 
     /** 공개 상품은 누구나, 공개되지 않은 상품은 판매자와 관리자만 본다. 그 밖에는 있는지조차 알리지 않는다(404). */
@@ -72,7 +76,8 @@ public class ProductDetailService {
         User seller = product.getSeller();
         String headline = sellers.findByUserId(seller.getId()).map(SellerProfile::getHeadline).orElse("");
         ProductDetail.Seller sellerCard = new ProductDetail.Seller(seller.getId(), seller.getNickname(), SellerCard.initialOf(seller.getNickname()),
-                headline, products.countBySellerIdAndStatus(seller.getId(), ProductStatus.PUBLISHED));
+                headline, products.countBySellerIdAndStatus(seller.getId(), ProductStatus.PUBLISHED), seller.isActive(),
+                issueStats.forSeller(seller.getId()));
 
         boolean purchased = viewerId != null && orderQueries.hasPurchased(viewerId, productId);
         List<String> shots = product.getScreenshotFileIds().stream().map(id -> "/files/" + id).toList();
@@ -87,7 +92,7 @@ public class ProductDetailService {
                 product.getDemoUrl(), latest == null ? null : fileSize(latest.getFile().getSizeBytes()),
                 versionList.stream().map(v -> new ProductDetail.Version(v.getId(), v.getVersion(), v.getCreatedAt().format(DATE), v.getChangelog(), !v.isApproved())).toList(),
                 tierList, sellerCard, ProductDetail.buyState(owner, viewerId != null, purchased, published, !tierList.isEmpty()),
-                owner || admin, related(product));
+                owner || admin, related(product), issueStats.openCount(productId));
     }
 
     private List<ProductCard> related(Product product) {
