@@ -8,13 +8,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 class ApiExceptionHandlerTest {
 
@@ -35,6 +38,15 @@ class ApiExceptionHandlerTest {
         @GetMapping("/boom")
         void boom() {
             throw new IllegalStateException("db password is secret");
+        }
+
+        @GetMapping("/needs-param")
+        void needsParam(@RequestParam String q) {
+        }
+
+        @GetMapping("/gone")
+        void gone() {
+            throw new ResponseStatusException(HttpStatus.GONE);
         }
 
         @PostMapping("/valid")
@@ -74,5 +86,26 @@ class ApiExceptionHandlerTest {
         mvc.perform(get("/boom"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.message").value("서버 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."));
+    }
+
+    @Test
+    void missingRequestParamIsBadRequest() throws Exception {
+        mvc.perform(get("/needs-param"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void unsupportedBodyContentTypeIs415() throws Exception {
+        mvc.perform(post("/valid").contentType(MediaType.TEXT_PLAIN).content("hi"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void responseStatusExceptionKeepsItsStatus() throws Exception {
+        mvc.perform(get("/gone"))
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.success").value(false));
     }
 }
