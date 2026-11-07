@@ -8,8 +8,8 @@
 
 시안의 분쟁, 신고, 정산, 설정 탭은 뺀다. 요약, 상품 심사, 회원 탭만 만든다.
 
-- **요약:** 심사 대기 상품 수, 전체 회원 수, 이번 주 주문 수.
-- **상품 심사:** `status = IN_REVIEW` 상품 목록(상품, 판매자, 유형, 요청 시각). 상품 보기 링크는 `/products/{id}`다.
+- **요약:** 심사 대기 상품 수, 전체 회원 수, 이번 주 주문 수(`PAID`와 `CONFIRMED` 주문을 `paidAt` 기준으로 센다).
+- **상품 심사:** `status = IN_REVIEW` 상품 목록(상품, 판매자, 유형, 요청 시각은 `Product.updatedAt`). 상품 보기 링크는 `/products/{id}`다.
   - `POST /api/admin/products/{id}/approve`: `ProductService.approve(id)`를 호출한다.
   - `POST /api/admin/products/{id}/reject`: 본문 `{ "reason": "사유" }`로 `ProductService.reject(id, reason)`을 호출한다.
   - 승인과 반려 규칙, 판매자 알림은 이 메서드가 처리한다. 상태를 직접 바꾸지 않는다.
@@ -22,7 +22,7 @@
 - `SellerProfile`과 `User`를 조인하고, `User.status = ACTIVE`만 보여 준다.
 - 파라미터: `q`(닉네임, headline 검색), `tech`(기술 스택), `available=true`(외주 가능만). 페이지당 12개다.
 - 결과가 없으면 "조건에 맞는 제작자가 없습니다"를 보여 준다.
-- 평점은 판매자 상품의 `ratingAvg`, `ratingCount`로 가중 평균해 보여 준다. `review` 테이블을 읽지 않는다.
+- 평점은 `PUBLISHED` 상품만 대상으로, 판매자 상품의 `ratingAvg`, `ratingCount`로 가중 평균해 보여 준다. `review` 테이블을 읽지 않는다.
 
 ## 테스트
 

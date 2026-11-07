@@ -8,7 +8,8 @@
 2. 저장소를 받고 프로젝트 리드가 알려 준 브랜치로 이동한다.
 3. `docker compose up -d db`로 DB를 띄운다.
    이전에 만든 DB 볼륨이 있어 `codemarket_test`가 없다는 오류가 나면 `docker compose down -v`로 볼륨을 지우고 다시 띄운다. 로컬 DB 데이터가 모두 지워진다.
-4. `codemarket` 폴더에서 `./gradlew bootRun --args='--spring.profiles.active=dev'`로 실행하고 http://localhost:8080 을 연다.
+4. 프로젝트 리드가 엔티티를 바꾸면 `docker compose down -v`를 한 번 실행한다. `ddl-auto: update`는 데이터가 있는 테이블의 이름 변경과 새 제약을 반영하지 않는다. `docker compose up`과 `bootRun`은 파일 저장 위치가 달라서, 바꿔 쓰면 샘플 파일이 없을 수 있다. 이때도 `down -v`로 새로 시작한다.
+5. `codemarket` 폴더에서 `./gradlew bootRun --args='--spring.profiles.active=dev'`로 실행하고 http://localhost:8080 을 연다.
 
 샘플 계정의 비밀번호는 모두 `password12`다.
 
@@ -23,7 +24,7 @@
 ## 지켜야 할 것
 
 - 자기 폴더와 자기 템플릿만 고친다. `SecurityConfig`, `templates/layout/`, `style.css`, `api.js`, `build.gradle`, `application.yaml`, 핵심 엔티티는 고치지 않는다. 필요하면 프로젝트 리드에게 요청한다.
-- 핵심 테이블은 읽기만 한다. Repository에 `@Query`로 SELECT만 쓰고, 서비스에 `@Transactional(readOnly = true)`를 붙인다.
+- 핵심 테이블은 읽기만 한다. 핵심 엔티티의 Repository는 `JpaRepository`를 상속하지 않는다. `save`와 `delete`가 열리기 때문이다. `org.springframework.data.repository.Repository<Entity, Long>`을 상속하고 `@Query`로 SELECT 메서드만 만든다. Repository에 `@Query`로 SELECT만 쓰고, 서비스에 `@Transactional(readOnly = true)`를 붙인다.
 - 상태 변경은 프로젝트 리드가 제공한 메서드로만 한다.
 - 엔티티를 템플릿이나 API에 직접 넘기지 않고 record DTO로 바꾼다. `open-in-view`가 꺼져 있어 트랜잭션 밖에서 연관 엔티티를 읽으면 오류가 난다.
 - 비밀번호, 키, 토큰을 코드에 쓰지 않는다.
@@ -49,6 +50,8 @@
     <head th:replace="~{layout/fragments :: head('제목', null)}"></head>
     <header th:replace="~{layout/fragments :: gnb('home')}"></header>
     <footer th:replace="~{layout/fragments :: footer}"></footer>
+
+`gnb(...)`에 쓸 수 있는 값은 `home`, `market`, `outsourcing`, `creators`, `ai`다. 강조할 메뉴가 없는 화면은 `home`을 쓴다.
 
 브라우저에서는 `api.js`를 쓴다. CSRF 토큰과 오류 표시를 자동으로 처리한다.
 

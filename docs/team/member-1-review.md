@@ -18,7 +18,7 @@
 | API | 권한 |
 |---|---|
 | `GET /api/products/{id}/reviews` | 공개 |
-| `GET /api/sellers/{id}/reviews` | 공개 |
+| `GET /api/sellers/{id}/reviews` | 공개. `{id}`는 판매자의 사용자 id(`users.id`)이며 `/creators/{userId}`와 같은 id다 |
 | `POST /api/products/{id}/reviews` | 구매자, 상품당 1개 |
 | `PATCH /api/reviews/{id}`, `DELETE /api/reviews/{id}` | 작성자 |
 | `POST /api/reviews/{id}/reply` | 해당 상품의 판매자, 1개 |
@@ -26,20 +26,20 @@
 쓸 수 있는 메서드:
 
 - `OrderQueryService.hasPurchased(userId, productId)`: 구매자 확인. false면 `forbidden`.
-- `ProductService.updateRating(productId, average, count)`: 리뷰를 쓰거나 고치거나 지운 뒤 평균과 개수를 계산해 호출한다.
+- `ProductService.updateRating(productId, average, count)`: 리뷰를 쓰거나 고치거나 지운 뒤 평균과 개수를 계산해 호출한다. 시그니처는 `(long productId, BigDecimal average, int count)`이고 average는 0~5, count는 0 이상이어야 한다(벗어나면 400).
 - `Product.isOwnedBy(userId)`: 판매자 확인.
 
-화면은 `static/js/review.js`가 채운다. 프로젝트 리드가 M02와 O01에 `<div id="reviews" data-product-id="1"></div>` 또는 `data-seller-id="1"`과 스크립트 태그를 넣는다. 파일이 없어도 페이지는 깨지지 않아야 한다. 시안은 `design/product.html`의 리뷰 탭이다. 사용자 입력은 `textContent`로 넣는다. `innerHTML`에 그대로 넣지 않는다.
+화면은 `static/js/review.js`가 채운다. 프로젝트 리드가 M02와 O01에 `<div id="reviews" data-product-id="1"></div>` 또는 `data-seller-id="1"`(판매자의 사용자 id, `users.id`. `/creators/{userId}`와 같은 id)과 스크립트 태그를 넣는다. 파일이 없어도 페이지는 깨지지 않아야 한다. 시안은 `design/product.html`의 리뷰 탭이다. 사용자 입력은 `textContent`로 넣는다. `innerHTML`에 그대로 넣지 않는다.
 
 샘플 리뷰가 필요하면 `dev` 프로필에서만 도는 자기 `ApplicationRunner`를 `review/` 안에 만든다. 샘플 상품의 평점과 리뷰 수는 샘플 데이터가 넣은 값이고 `review` 행은 없다. 리뷰를 쓰면 `updateRating`이 실제 리뷰 기준으로 다시 계산하므로 값이 바뀌는 것이 정상이다.
 
 ## 2. 정책 안내
 
-`GET /policies/{name}`에서 `terms`, `privacy`, `refund`, `safe-trade` 네 페이지를 보여 준다. 다른 이름은 `notFound`다. 내용은 스펙 3장, 6장을 바탕으로 쓰고 맨 위에 "수업 과제용 초안입니다"를 표시한다.
+`GET /policies/{name}`에서 `terms`, `privacy`, `refund`, `safe-trade` 네 페이지를 보여 준다. 다른 이름은 `notFound`다. 내용은 스펙 6.2(약관·개인정보 동의), 6.4(탈퇴), 7.2(환불), 7.5(외주)을 바탕으로 쓰고 맨 위에 "수업 과제용 초안입니다"를 표시한다.
 
 ## 3. 오류 페이지
 
-`templates/error/403.html`, `404.html`, `500.html`을 만든다. 무엇이 잘못됐는지와 어디로 갈 수 있는지만 쓰고, 내부 정보는 보여 주지 않는다. 공통 레이아웃의 `head`, `gnb`, `footer`를 쓴다.
+`templates/error/403.html`, `404.html`, `500.html`을 만든다. 무엇이 잘못됐는지와 어디로 갈 수 있는지만 쓰고, 내부 정보는 보여 주지 않는다. 그 밖의 상태 코드를 위한 대체 페이지로 `error/4xx.html`과 `error/5xx.html`도 만든다. 공통 레이아웃의 `head`, `gnb`, `footer`를 쓴다.
 
 ## 테스트
 
@@ -47,3 +47,4 @@
 - 구매하지 않은 회원은 403, 같은 상품에 두 번 쓰면 409, 비회원의 쓰기는 401이다.
 - 다른 사람의 리뷰를 고치면 403, 판매자가 아니면 답글을 쓸 수 없다.
 - `/policies/terms`는 200, `/policies/unknown`은 404다.
+- 테스트에서 구매 완료 주문을 만들려면 `orders.save(new Order(buyer, tier))` 뒤에 `order.pay(rate, now)`를 부른다. `ProvidedMethodsTest`가 같은 방식이다. 상품은 `PUBLISHED`이고 등급은 판매 중이어야 한다.
