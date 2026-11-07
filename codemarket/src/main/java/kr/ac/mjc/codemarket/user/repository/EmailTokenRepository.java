@@ -24,7 +24,7 @@ public interface EmailTokenRepository extends JpaRepository<EmailToken, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<EmailToken> findByTokenHashAndPurpose(String tokenHash, EmailTokenPurpose purpose);
 
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query("update EmailToken t set t.usedAt = :now where t.email = :email and t.purpose = :purpose and t.usedAt is null")
     int markAllUsed(@Param("email") String email, @Param("purpose") EmailTokenPurpose purpose, @Param("now") LocalDateTime now);
 }

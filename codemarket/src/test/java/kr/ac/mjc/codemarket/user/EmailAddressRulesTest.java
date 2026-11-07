@@ -34,6 +34,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** 이메일 정확 비교, 시도 횟수와 토큰 단일 사용의 동시성, 이전 재설정 링크 폐기. 병렬 테스트라 실제 커밋이 필요하다. */
 @ExtendWith(OutputCaptureExtension.class)
@@ -54,6 +55,9 @@ class EmailAddressRulesTest extends IntegrationTestBase {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private TransactionTemplate tx;
 
     private ResultActions postJson(String url, Object body) throws Exception {
         return mvc.perform(post(url).session(new MockHttpSession()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
@@ -144,6 +148,81 @@ class EmailAddressRulesTest extends IntegrationTestBase {
 
         postJson("/api/auth/password/reset", Map.of("token", newer, "newPassword", "recovered1234")).andExpect(status().isOk());
         postJson("/api/auth/password/reset", Map.of("token", older, "newPassword", "attacker1234")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void revokeIsScopedToOneEmail() throws Exception {
+        String a = "a-user@example.com";
+        String b = "b-user@example.com";
+        testUsers.create(a, "에이");
+        testUsers.create(b, "비이");
+        postJson("/api/auth/password/forgot", Map.of("email", a)).andExpect(status().isOk());
+        postJson("/api/auth/password/forgot", Map.of("email", b)).andExpect(status().isOk());
+        String tokenA = resetToken(a);
+        String tokenB = resetToken(b);
+
+        postJson("/api/auth/password/reset", Map.of("token", tokenA, "newPassword", "recoveredA1234")).andExpect(status().isOk());
+        postJson("/api/auth/password/reset", Map.of("token", tokenB, "newPassword", "recoveredB1234")).andExpect(status().isOk());
+    }
+
+    @Test
+    void passwordResetMailGoesToTheStoredAddress() {
+        testUsers.create(VICTIM, "피해자");
+        emailTokens.issuePasswordReset(VICTIM, "127.0.0.1");
+        assertThat(mail.sentCount()).isEqualTo(1);
+        assertThat(mail.lastTo(VICTIM).to()).isEqualTo(VICTIM);
+    }
+
+    @Test
+    void alreadyRegisteredNoticeGoesToTheStoredAddress() {
+        testUsers.create(VICTIM, "피해자");
+        emailTokens.issueSignupCode(VICTIM, "127.0.0.1");
+        assertThat(mail.sentCount()).isEqualTo(1);
+        assertThat(mail.lastTo(VICTIM).text()).contains("이미");
+    }
+
+    @Test
+    void variantIsRejectedOnVerifyAndJoin() throws Exception {
+        postJson("/api/auth/email-code/verify", Map.of("email", VARIANT, "code", "123456")).andExpect(status().isBadRequest());
+        postJson("/api/auth/join", new JoinRequest(VARIANT, "변형", "password12", true, true, true, false))
+                .andExpect(status().isBadRequest());
+        assertThat(users.count()).isZero();
+    }
+
+    @Test
+    void pendingUserChangeSurvivesRevokeInTheSameTransaction() {
+        User created = testUsers.create(VICTIM, "처음이름");
+        long id = created.getId();
+        tx.executeWithoutResult(status -> {
+            User user = users.findById(id).orElseThrow();
+            user.updateProfile("먼저바꿈", null);
+            emailTokens.revokePasswordResets(VICTIM);
+            // 폐기 뒤에도 같은 엔티티가 영속 상태여야 한다
+            user.changePassword("hash-after-revoke");
+        });
+        User reloaded = users.findById(id).orElseThrow();
+        assertThat(reloaded.getNickname()).isEqualTo("먼저바꿈");
+        assertThat(reloaded.getPasswordHash()).isEqualTo("hash-after-revoke");
+    }
+
+    @Test
+    void twoLiveResetLinksUsedAtOnceYieldOneSuccessAndNoServerError() throws Exception {
+        testUsers.create(VICTIM, "피해자");
+        for (int round = 0; round < 3; round++) {
+            postJson("/api/auth/password/forgot", Map.of("email", VICTIM)).andExpect(status().isOk());
+            String first = resetToken(VICTIM);
+            clock.advance(Duration.ofSeconds(61));
+            postJson("/api/auth/password/forgot", Map.of("email", VICTIM)).andExpect(status().isOk());
+            String second = resetToken(VICTIM);
+            clock.advance(Duration.ofSeconds(61));
+            List<String> tokens = List.of(first, second);
+
+            List<Integer> statuses = parallel(2, i -> postJson("/api/auth/password/reset",
+                    Map.of("token", tokens.get(i), "newPassword", "round" + i + "pass1234")));
+            assertThat(statuses.stream().filter(s -> s == 200).count()).as("round %d: %s", round, statuses).isEqualTo(1);
+            assertThat(statuses.stream().filter(s -> s == 400 || s == 409).count()).as("round %d: %s", round, statuses).isEqualTo(1);
+            clock.advance(Duration.ofHours(2)); // 시간당 발송 한도를 피한다
+        }
     }
 
     @Test
