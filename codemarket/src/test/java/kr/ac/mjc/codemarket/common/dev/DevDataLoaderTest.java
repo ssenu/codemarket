@@ -1,0 +1,121 @@
+package kr.ac.mjc.codemarket.common.dev;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import kr.ac.mjc.codemarket.ai.repository.AiEstimateRepository;
+import kr.ac.mjc.codemarket.issue.repository.IssueRepository;
+import kr.ac.mjc.codemarket.market.model.Product;
+import kr.ac.mjc.codemarket.market.model.ProductStatus;
+import kr.ac.mjc.codemarket.market.repository.ProductRepository;
+import kr.ac.mjc.codemarket.order.model.OrderStatus;
+import kr.ac.mjc.codemarket.order.repository.LicenseRepository;
+import kr.ac.mjc.codemarket.order.repository.OrderRepository;
+import kr.ac.mjc.codemarket.outsourcing.model.Contract;
+import kr.ac.mjc.codemarket.outsourcing.model.ContractStatus;
+import kr.ac.mjc.codemarket.outsourcing.model.Milestone;
+import kr.ac.mjc.codemarket.outsourcing.model.MilestoneStatus;
+import kr.ac.mjc.codemarket.outsourcing.repository.ContractRepository;
+import kr.ac.mjc.codemarket.outsourcing.repository.ProposalRepository;
+import kr.ac.mjc.codemarket.support.DatabaseCleaner;
+import kr.ac.mjc.codemarket.support.TestSupportConfig;
+import kr.ac.mjc.codemarket.user.model.User;
+import kr.ac.mjc.codemarket.user.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@SpringBootTest
+@ActiveProfiles({"test", "dev"})
+@Import(TestSupportConfig.class)
+class DevDataLoaderTest {
+
+    @Autowired
+    private DevDataLoader loader;
+    @Autowired
+    private DatabaseCleaner cleaner;
+    @Autowired
+    private TransactionTemplate tx;
+    @Autowired
+    private PasswordEncoder encoder;
+    @Autowired
+    private UserRepository users;
+    @Autowired
+    private ProductRepository products;
+    @Autowired
+    private OrderRepository orders;
+    @Autowired
+    private LicenseRepository licenses;
+    @Autowired
+    private IssueRepository issues;
+    @Autowired
+    private ContractRepository contracts;
+    @Autowired
+    private ProposalRepository proposals;
+    @Autowired
+    private AiEstimateRepository estimates;
+
+    @BeforeEach
+    void loadFresh() throws Exception {
+        cleaner.clean();
+        loader.run(null);
+    }
+
+    @Test
+    void sampleAccountsCanLogIn() {
+        for (String email : List.of("minjun@example.com", "jihun@example.com", "seoyeon@example.com", "haeun@example.com", "admin@example.com")) {
+            User user = users.findByEmail(email).orElseThrow();
+            assertThat(encoder.matches(DevDataLoader.SAMPLE_PASSWORD, user.getPasswordHash())).isTrue();
+        }
+        assertThat(users.findByEmail("admin@example.com").orElseThrow().isAdmin()).isTrue();
+    }
+
+    @Test
+    void marketHasPublishedProductsAndOneInReview() {
+        List<Product> all = products.findAll();
+        assertThat(all).extracting(Product::getTitle).contains("ExcelBot Pro");
+        assertThat(all).filteredOn(p -> p.getStatus() == ProductStatus.PUBLISHED).hasSize(3);
+        assertThat(all).filteredOn(p -> p.getStatus() == ProductStatus.IN_REVIEW).hasSize(1);
+        assertThat(all).filteredOn(p -> p.getTitle().equals("ExcelBot Pro")).first()
+                .satisfies(p -> assertThat(p.getMinPrice()).isEqualTo(29_000));
+    }
+
+    @Test
+    void buyerHasPurchasesWithLicenses() {
+        assertThat(orders.findAll()).extracting(o -> o.getStatus()).containsExactlyInAnyOrder(OrderStatus.PAID, OrderStatus.CONFIRMED);
+        assertThat(licenses.count()).isEqualTo(2);
+    }
+
+    @Test
+    void sampleContractMatchesDesign() {
+        tx.executeWithoutResult(status -> {
+            Contract contract = contracts.findAll().getFirst();
+            assertThat(contract.getTitle()).isEqualTo("미용실 예약 관리 앱");
+            assertThat(contract.getStatus()).isEqualTo(ContractStatus.IN_PROGRESS);
+            assertThat(contract.getTotal()).isEqualTo(3_800_000);
+            assertThat(contract.paidOutAmount()).isEqualTo(600_000);
+            assertThat(contract.heldAmount()).isEqualTo(3_200_000);
+            assertThat(contract.getMilestones()).extracting(Milestone::getStatus).containsExactly(
+                    MilestoneStatus.APPROVED, MilestoneStatus.DELIVERED, MilestoneStatus.PENDING, MilestoneStatus.PENDING);
+        });
+    }
+
+    @Test
+    void otherSamplesExist() {
+        assertThat(issues.count()).isEqualTo(2);
+        assertThat(proposals.count()).isEqualTo(1);
+        assertThat(estimates.count()).isEqualTo(1);
+    }
+
+    @Test
+    void runningTwiceAddsNothing() throws Exception {
+        long before = users.count();
+        loader.run(null);
+        assertThat(users.count()).isEqualTo(before);
+    }
+}
