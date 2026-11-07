@@ -1,7 +1,35 @@
 package kr.ac.mjc.codemarket.outsourcing.repository;
 
+import java.time.LocalDateTime;
+import java.util.Optional;
 import kr.ac.mjc.codemarket.outsourcing.model.ChatRoom;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ChatRoomRepository extends JpaRepository<ChatRoom, Long> {
+
+    /** 요청 없이 문의만 하는 방. 같은 의뢰인과 판매자 사이에 하나만 둔다(ChatRoomService가 회원 행을 잠그고 찾는다). */
+    Optional<ChatRoom> findFirstByClientIdAndSellerIdAndRequestIsNullOrderByIdAsc(Long clientId, Long sellerId);
+
+    /** 마지막 메시지 시각. 두 사람이 동시에 보내도 서로 덮어쓰지 않게 엔티티 대신 UPDATE 한 줄로 바꾼다. */
+    @Modifying(flushAutomatically = true)
+    @Query("update ChatRoom r set r.lastMessageAt = :now where r.id = :roomId")
+    int touch(@Param("roomId") Long roomId, @Param("now") LocalDateTime now);
+
+    /** 읽은 위치는 앞으로만 움직인다. 상대의 읽은 위치와 마지막 메시지 시각을 덮어쓰지 않게 이 칸만 바꾼다. */
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update ChatRoom r set r.clientLastReadId = :messageId
+            where r.id = :roomId and (r.clientLastReadId is null or r.clientLastReadId < :messageId)
+            """)
+    int markClientRead(@Param("roomId") Long roomId, @Param("messageId") Long messageId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update ChatRoom r set r.sellerLastReadId = :messageId
+            where r.id = :roomId and (r.sellerLastReadId is null or r.sellerLastReadId < :messageId)
+            """)
+    int markSellerRead(@Param("roomId") Long roomId, @Param("messageId") Long messageId);
 }

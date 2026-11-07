@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('외주 요청서', '/css/outsourcing.css')}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('outsourcing')}"></header>
+
+<main class="container page" th:with="f=${form}">
+  <div class="crumbs small muted mb-8"><a th:href="@{/outsourcing}">외주</a> › 요청 작성</div>
+  <h1 class="page-title" th:text="${f.target != null} ? '제작자에게 외주 요청' : '공개 요청 올리기'">공개 요청 올리기</h1>
+  <p class="page-desc" th:if="${f.target != null}">요청을 보내면 제작자와의 채팅방이 바로 열립니다. 채팅에서 요구사항을 맞추고 견적을 받으세요.</p>
+  <p class="page-desc" th:if="${f.target == null}">게시판에 올리면 여러 제작자가 금액과 메시지로 제안합니다. 마음에 드는 제안을 고르면 채팅이 열립니다.</p>
+
+  <div class="layout-aside">
+    <form class="card card-pad" id="request-form" novalidate
+          th:data-target-seller-id="${f.target?.userId}" th:data-estimate-id="${f.estimate?.id}">
+      <div th:if="${f.estimate != null}" class="alert alert-ai mb-24"><span>✦</span>
+        <div><b>AI 견적에서 가져온 내용</b>이 미리 채워졌어요. 예상 견적
+          <b th:text="'₩' + ${#numbers.formatInteger(f.estimate.minPrice, 1, 'COMMA')} + ' ~ ₩' + ${#numbers.formatInteger(f.estimate.maxPrice, 1, 'COMMA')}">₩5,700,000 ~ ₩10,100,000</b>도
+          요청서에 함께 첨부됩니다. <a th:href="@{${f.estimate.url}}" class="underline">견적 다시 보기</a></div>
+      </div>
+
+      <div th:if="${f.target != null}" class="request-target mb-24">
+        <span class="avatar" th:text="${f.target.initial}" aria-hidden="true">이</span>
+        <div>
+          <div class="xs muted">받는 제작자</div>
+          <a th:href="@{/creators/{id}(id=${f.target.userId})}" class="bold" th:text="${f.target.nickname}">이서연</a>
+          <div class="small muted" th:text="${f.target.headline}">웹 · 커머스 전문</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="title">요청 제목<span class="req">*</span></label>
+        <input id="title" class="input" maxlength="100" required placeholder="예: 미용실 예약 관리 앱 제작">
+      </div>
+
+      <div class="field">
+        <label class="label" for="body">요구사항<span class="req">*</span></label>
+        <textarea id="body" class="textarea request-body" maxlength="5000" required th:text="${f.body}"
+                  placeholder="누가 쓰는지, 꼭 필요한 기능, 참고하는 서비스를 적어 주세요."></textarea>
+        <span class="hint">계약 전에는 전화번호, 이메일, 계좌번호, 메신저 ID가 자동으로 가려집니다.</span>
+      </div>
+
+      <div class="field">
+        <span class="label" id="platform-label">플랫폼<span class="req">*</span></span>
+        <div class="row wrap" role="radiogroup" aria-labelledby="platform-label">
+          <label class="chip pick-chip" th:each="p : ${f.platforms}">
+            <input type="radio" name="platform" class="visually-hidden" th:value="${p.name()}" th:checked="${f.platform == p}">
+            <span th:text="${p.label}">웹</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="field">
+          <span class="label" id="budget-label">예산 범위 <span class="subtle small">(선택)</span></span>
+          <div class="budget-range" role="group" aria-labelledby="budget-label">
+            <input id="budget-min" type="number" class="input" min="1000" step="10000" inputmode="numeric" aria-label="최소 예산(원)" th:value="${f.budgetMin}">
+            <span class="muted">~</span>
+            <input id="budget-max" type="number" class="input" min="1000" step="10000" inputmode="numeric" aria-label="최대 예산(원)" th:value="${f.budgetMax}">
+          </div>
+          <span class="hint">원 단위</span>
+        </div>
+        <div class="field">
+          <label class="label" for="due-date">희망 마감일 <span class="subtle small">(선택)</span></label>
+          <input id="due-date" type="date" class="input" th:min="${f.minDueDate}">
+        </div>
+      </div>
+
+      <p class="small muted mb-16" th:if="${f.target == null}">특정 제작자에게만 맡기려면 <a th:href="@{/creators}" class="underline">제작자 프로필</a>에서 "외주 요청"을 누르세요.</p>
+      <p class="small muted mb-16" th:if="${f.target != null}">여러 제작자에게 제안을 받으려면
+        <a th:href="${f.estimate != null} ? @{/outsourcing/new(estimateId=${f.estimate.id})} : @{/outsourcing/new}" class="underline">공개 요청으로 올리세요</a>.</p>
+
+      <div class="row" style="justify-content:flex-end">
+        <button type="submit" class="btn btn-primary btn-lg" th:text="${f.target != null} ? '요청 보내고 대화 시작' : '요청 등록하기'">요청 등록하기</button>
+      </div>
+    </form>
+
+    <aside class="stack sticky">
+      <div class="card card-pad">
+        <h3 class="bold mb-16" style="font-size:16px">진행 순서</h3>
+        <div class="steps">
+          <div class="step current"><div class="step-dot">1</div><div><b class="small">요청 등록</b><div class="xs muted">공개 또는 지정</div></div></div>
+          <div class="step"><div class="step-dot">2</div><div><b class="small">제안 · 채팅</b><div class="xs muted">제작자와 요구사항 조율</div></div></div>
+          <div class="step"><div class="step-dot">3</div><div><b class="small">견적 수락 · 계약 동의</b><div class="xs muted">계약서 자동 생성</div></div></div>
+          <div class="step"><div class="step-dot">4</div><div><b class="small">결제 · 단계별 승인</b><div class="xs muted">승인한 단계만큼 정산</div></div></div>
+        </div>
+      </div>
+      <div class="alert alert-info small"><span>🔒</span><div>결제한 대금은 사이트가 보관하고, 승인한 단계만큼만 제작자에게 정산됩니다. 테스트 결제라 실제 돈은 움직이지 않습니다.</div></div>
+    </aside>
+  </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<script th:src="@{/js/outsourcing-form.js}"></script>
+</body>
+</html>

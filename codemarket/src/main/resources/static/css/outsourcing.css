@@ -1,0 +1,10 @@
+/* 외주(O02 요청서). 시안 outsourcing.html의 작성 탭을 옮기고, 플랫폼 라디오 칩과 받는 제작자 카드를 더했다. */
+.underline { text-decoration: underline; }
+.request-body { min-height: 200px; }
+/* 플랫폼은 하나만 고른다. 입력은 숨기고 칩 모양 라벨을 누른다(포커스 표시는 style.css의 label:has 규칙). */
+.pick-chip { position: relative; }
+.pick-chip:has(input:checked) { border-color: var(--primary); color: var(--primary); background: var(--primary-50); }
+.budget-range { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; }
+.request-target { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border: 1px solid var(--border);
+  border-radius: var(--radius); background: var(--bg-subtle); }
+.request-target > div { min-width: 0; overflow-wrap: anywhere; }
