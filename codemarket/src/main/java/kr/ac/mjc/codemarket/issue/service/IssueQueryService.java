@@ -16,6 +16,7 @@ import kr.ac.mjc.codemarket.issue.dto.IssueListPage.Filter;
 import kr.ac.mjc.codemarket.issue.dto.IssueListPage.PageLink;
 import kr.ac.mjc.codemarket.issue.dto.IssueListPage.VersionOption;
 import kr.ac.mjc.codemarket.issue.dto.IssueQuery;
+import kr.ac.mjc.codemarket.issue.dto.MyIssueView;
 import kr.ac.mjc.codemarket.issue.model.Issue;
 import kr.ac.mjc.codemarket.issue.model.IssueComment;
 import kr.ac.mjc.codemarket.issue.model.IssueCommentKind;
@@ -137,6 +138,27 @@ public class IssueQueryService {
                 issue.getAffectedVersion() == null ? null : issue.getAffectedVersion().getVersion(), issue.getEnvironment(),
                 issue.getResolvedVersion() == null ? null : issue.getResolvedVersion().getVersion(), opening, timeline, canComment,
                 seller, author && closed && !issue.isReopened(), resolveOptions);
+    }
+
+    /** 내 정보(U01)의 내 이슈. 비공개 이슈도 내 것이라 보인다. 환불한 뒤 상품이 내려가 볼 수 없게 된 이슈는 링크 없이 보인다. */
+    @Transactional(readOnly = true)
+    public List<MyIssueView> mine(long userId) {
+        List<Issue> list = issues.findTop100ByAuthorIdOrderByIdDesc(userId);
+        if (list.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Long> commentCounts = comments.countCommentsByIssueIds(list.stream().map(Issue::getId).toList()).stream()
+                .collect(Collectors.toMap(IssueCommentCount::getIssueId, IssueCommentCount::getCount));
+        return list.stream().map(issue -> {
+            Product product = issue.getProduct();
+            IssueStatus status = issue.getStatus();
+            return new MyIssueView(issue.getId(), issue.getTitle(), "/products/" + product.getId() + "/issues/" + issue.getId(),
+                    access.canViewProduct(product, userId, false), product.getTitle(), IssueLabels.typeLabel(issue.getType()),
+                    IssueLabels.typeBadge(issue.getType()), IssueLabels.stateIcon(status), IssueLabels.stateClass(status),
+                    IssueLabels.statusLabel(status), IssueLabels.statusBadge(status),
+                    issue.getResolvedVersion() == null ? null : issue.getResolvedVersion().getVersion(), issue.isPrivateIssue(),
+                    commentCounts.getOrDefault(issue.getId(), 0L), issue.getCreatedAt().format(DATE));
+        }).toList();
     }
 
     private IssueListPage.Row row(Issue issue, IssueQuery query, Long viewerId, boolean admin, Long selectedIssueId, Set<Long> buyers,

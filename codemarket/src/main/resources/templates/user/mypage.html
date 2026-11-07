@@ -18,6 +18,7 @@
       <nav class="side-nav" aria-label="내 정보 메뉴">
         <div class="side-title">내 활동</div>
         <a href="#purchases">구매 내역 · 라이선스 <span class="badge badge-gray" th:text="${#lists.size(purchases)}">3</span></a>
+        <a href="#issues">내 이슈 <span class="badge badge-gray" th:text="${#lists.size(myIssues)}">3</span></a>
         <div class="side-title">계정</div>
         <a href="#settings">설정</a>
         <a th:if="${me.sellerForm != null}" th:href="@{/seller/products}">내 상품 관리 →</a>
@@ -26,11 +27,12 @@
 
     <section>
       <h1 class="page-title">내 정보</h1>
-      <p class="page-desc">구매한 소프트웨어와 라이선스, 계정 설정을 한곳에서 관리하세요.</p>
+      <p class="page-desc">구매한 소프트웨어와 라이선스, 내가 남긴 이슈, 계정 설정을 한곳에서 관리하세요.</p>
       <div th:if="${param.paid != null}" class="alert alert-success mb-16" role="status">✓ <div>결제를 마쳤습니다. 아래에서 내려받거나 라이선스 키를 확인할 수 있어요.</div></div>
 
       <div class="tabs" role="tablist">
         <button class="tab active" data-tab="purchases">구매 내역<span class="count" th:text="${#lists.size(purchases)}">3</span></button>
+        <button class="tab" data-tab="issues">내 이슈<span class="count" th:text="${#lists.size(myIssues)}">3</span></button>
         <button class="tab" data-tab="settings">설정</button>
       </div>
 
@@ -73,6 +75,7 @@
                   </div>
                 </div>
                 <div class="row wrap" style="align-items:flex-end;justify-content:flex-end">
+                  <a th:href="@{/products/{id}/issues(id=${p.productId})} + '#new'" class="btn btn-ghost btn-sm">이슈 남기기</a>
                   <a th:if="${p.productVisible}" th:href="@{/products/{id}(id=${p.productId})} + '#reviews'" class="btn btn-ghost btn-sm">★ 리뷰 쓰기</a>
                 </div>
               </div>
@@ -88,6 +91,31 @@
         <div class="card card-pad" th:if="${#lists.isEmpty(purchases)}" style="text-align:center">
           <p class="bold mb-8">아직 구매한 상품이 없습니다.</p>
           <a th:href="@{/market}" class="btn btn-primary btn-sm mt-8">마켓 둘러보기</a>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="issues">
+        <div class="card" th:if="${!#lists.isEmpty(myIssues)}">
+          <a th:each="i : ${myIssues}" th:href="${i.canOpen} ? @{${i.url}} : null" class="list-item">
+            <span class="issue-state" th:classappend="${i.stateClass}" th:text="${i.stateIcon}" aria-hidden="true">✓</span>
+            <div style="flex:1;min-width:0">
+              <div class="bold" style="overflow-wrap:anywhere"><span th:text="${i.title}">시트 이름에 공백이 있으면 매크로가 멈춤</span>
+                <span class="subtle" th:text="'#' + ${i.id}">#42</span></div>
+              <div class="xs muted" style="overflow-wrap:anywhere">
+                <span th:text="${i.productTitle}">ExcelBot Pro</span> ·
+                <span class="badge" th:classappend="${i.typeBadge}" th:text="${i.typeLabel}">버그</span>
+                <th:block th:if="${i.resolvedVersion != null}"> · <span th:text="'v' + ${i.resolvedVersion} + '에서 해결됨'">v2.4.0에서 해결됨</span></th:block>
+                <th:block th:if="${i.privateIssue}"> · 🔒 비공개</th:block>
+                · <span th:text="'댓글 ' + ${i.commentCount}">댓글 4</span> · <span th:text="${i.date}">2026-11-01</span>
+                <th:block th:if="${!i.canOpen}"> · 상품이 내려가 더는 볼 수 없습니다</th:block>
+              </div>
+            </div>
+            <span class="badge" th:classappend="${i.statusBadge}" th:text="${i.statusLabel}">해결됨</span>
+          </a>
+        </div>
+        <div class="card card-pad" th:if="${#lists.isEmpty(myIssues)}" style="text-align:center">
+          <p class="bold mb-8">아직 남긴 이슈가 없습니다.</p>
+          <p class="small muted">구매한 상품에 문제가 있으면 구매 내역의 "이슈 남기기"로 판매자에게 알려 주세요.</p>
         </div>
       </div>
 
