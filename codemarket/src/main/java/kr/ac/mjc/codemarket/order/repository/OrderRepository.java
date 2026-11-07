@@ -14,6 +14,10 @@ import org.springframework.data.repository.query.Param;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
+    /**
+     * 같은 구매자가 같은 상품을 이미 샀는지 잠금 없이 확인한다. 결제(pay)는 READ COMMITTED로 실행하고 상품 행 UPDATE 뒤에 호출하므로
+     * 먼저 커밋된 다른 결제를 본다. 잠금 읽기로 바꾸지 않는다: 주문 행을 더 잠그면 환불(주문 행 -> 상품 행)과 잠금 순서가 뒤집혀 교착이 난다.
+     */
     boolean existsByBuyerIdAndProductIdAndStatusIn(Long buyerId, Long productId, Collection<OrderStatus> statuses);
 
     boolean existsByProduct_Seller_IdAndStatus(Long sellerId, OrderStatus status);
@@ -27,15 +31,6 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     /** 다운로드로 구매를 확정할 때 환불과 겹치지 않도록 잠근다. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<Order> findWithLockByBuyerIdAndProductIdAndStatusIn(Long buyerId, Long productId, Collection<OrderStatus> statuses);
-
-    /**
-     * 결제 직전에 같은 구매자가 같은 상품을 이미 샀는지 잠금 읽기로 확인한다. 상품 행의 X 잠금을 잡은 뒤 호출하면
-     * 먼저 커밋된 다른 결제를 반드시 본다(REPEATABLE READ의 스냅샷 읽기로는 놓칠 수 있다).
-     */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select o.id from Order o where o.buyer.id = :buyerId and o.product.id = :productId and o.status in :statuses")
-    List<Long> lockIdsByBuyerAndProductAndStatusIn(@Param("buyerId") Long buyerId, @Param("productId") Long productId,
-            @Param("statuses") Collection<OrderStatus> statuses);
 
     @Query("select o.id from Order o where o.status = :status and o.paidAt <= :cutoff order by o.id")
     List<Long> findIdsByStatusPaidBefore(@Param("status") OrderStatus status, @Param("cutoff") LocalDateTime cutoff);

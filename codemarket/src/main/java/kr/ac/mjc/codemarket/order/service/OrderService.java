@@ -27,6 +27,7 @@ import kr.ac.mjc.codemarket.user.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -91,8 +92,10 @@ public class OrderService {
     /**
      * 환불 제한 고지에 동의한 시각을 남기고 결제한다. 수수료율 저장, 라이선스 발급, 판매 수 증가를 한 트랜잭션에서 한다.
      * 주문 행을 잠가 같은 주문을 두 번 결제하지 않는다.
+     * READ COMMITTED로 실행한다. 아래 '이미 구매했는지' 확인이 잠금 없는 일반 조회인데도, 상품 행 UPDATE를 기다린 뒤에는
+     * 매번 새 스냅샷을 읽어 먼저 커밋된 다른 결제의 PAID 주문을 보기 때문이다(REPEATABLE READ는 첫 읽기 시점 스냅샷을 계속 쓴다).
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void pay(long orderId, long buyerId, boolean refundPolicyAgreed) {
         if (!refundPolicyAgreed) {
             throw BusinessException.badRequest("환불 안내에 동의해 주세요.");
@@ -118,9 +121,11 @@ public class OrderService {
         if (products.increaseSalesIfPublished(product.getId()) == 0) {
             throw BusinessException.conflict("지금은 판매하지 않는 상품입니다.");
         }
-        // 위 UPDATE가 상품 행의 X 잠금을 잡았으므로 같은 상품의 결제는 여기서 줄을 선다.
-        // 잠금 읽기라서 앞선 결제가 커밋한 PAID 주문을 놓치지 않는다. 지금 결제하는 주문은 아직 PENDING_PAYMENT라 걸리지 않는다.
-        if (!orders.lockIdsByBuyerAndProductAndStatusIn(buyerId, product.getId(), PURCHASED).isEmpty()) {
+        // 위 UPDATE가 상품 행의 X 잠금을 잡았으므로 같은 상품의 결제는 여기서 줄을 선다. 반드시 UPDATE '뒤'에 확인해야 한다.
+        // 기다린 뒤 READ COMMITTED의 새 스냅샷으로 읽으므로 앞선 결제가 커밋한 PAID 주문을 놓치지 않는다.
+        // 일부러 잠금 읽기를 쓰지 않는다. 주문 행을 더 잠그면 환불(주문 행 -> 상품 행)과 순서가 뒤집혀 교착이 난다.
+        // 지금 결제하는 주문은 아직 PENDING_PAYMENT라 걸리지 않는다.
+        if (orders.existsByBuyerIdAndProductIdAndStatusIn(buyerId, product.getId(), PURCHASED)) {
             throw BusinessException.conflict("이미 구매한 상품입니다. 내 정보에서 내려받을 수 있습니다.");
         }
 

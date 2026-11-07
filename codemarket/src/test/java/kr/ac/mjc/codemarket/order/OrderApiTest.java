@@ -357,6 +357,80 @@ class OrderApiTest extends IntegrationTestBase {
         assertThat(salesCount()).isEqualTo(1);
     }
 
+    private ResultActions refund(User as, long orderId) throws Exception {
+        return mvc.perform(post("/api/orders/" + orderId + "/refund").with(user(testUsers.principal(as))).with(csrf()));
+    }
+
+    /** 두 요청을 같은 순간에 시작해 상태 코드를 돌려준다. */
+    private List<Integer> raceStatuses(List<Callable<Integer>> requests) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(requests.size());
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Integer>> futures = new ArrayList<>();
+        try {
+            for (Callable<Integer> request : requests) {
+                futures.add(pool.submit(() -> {
+                    start.await();
+                    return request.call();
+                }));
+            }
+            start.countDown();
+            List<Integer> statuses = new ArrayList<>();
+            for (Future<Integer> future : futures) {
+                statuses.add(future.get(30, TimeUnit.SECONDS));
+            }
+            return statuses;
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    /** 환불은 주문 행 -> 상품 행 순서로 잠근다. 같은 구매자의 다른 등급 결제가 이 순서를 거꾸로 잡으면 교착이 난다. */
+    @Test
+    void refundingOneTierWhilePayingAnotherOfTheSameProductDoesNotDeadlock() throws Exception {
+        product = testProducts.published(seller, ProductType.SOURCE, ProductCategory.AUTOMATION, "소스 상품", 29_990, p -> {
+        });
+        tier = testProducts.firstTier(product);
+        LicenseTier other = testProducts.tier(product, LicenseTierType.COMMERCIAL, 59_990, null);
+        long a = orderService.create(buyer.getId(), tier.getId());
+        long b = orderService.create(buyer.getId(), other.getId());
+        orderService.pay(a, buyer.getId(), true);
+
+        List<Integer> statuses = raceStatuses(List.of(
+                () -> refund(buyer, a).andReturn().getResponse().getStatus(),
+                () -> pay(buyer, b, true).andReturn().getResponse().getStatus()));
+
+        assertThat(statuses).doesNotContain(500);
+        assertThat(statuses.get(0)).isEqualTo(200);
+        assertThat(order(a).getStatus()).isEqualTo(OrderStatus.REFUNDED);
+        long purchased = orders.findAll().stream()
+                .filter(o -> o.getStatus() == OrderStatus.PAID || o.getStatus() == OrderStatus.CONFIRMED).count();
+        assertThat(purchased).isLessThanOrEqualTo(1);
+        assertThat(salesCount()).isEqualTo((int) purchased);
+        if (statuses.get(1) == 200) {
+            assertThat(order(b).getStatus()).isEqualTo(OrderStatus.PAID);
+        } else {
+            assertThat(statuses.get(1)).isEqualTo(409);
+            assertThat(order(b).getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
+        }
+    }
+
+    @Test
+    void refundByOneBuyerAndPaymentByAnotherOfTheSameProductBothSucceed() throws Exception {
+        User other = testUsers.create("other@example.com", "이서연");
+        long a = orderService.create(buyer.getId(), tier.getId());
+        orderService.pay(a, buyer.getId(), true);
+        long b = orderService.create(other.getId(), tier.getId());
+
+        List<Integer> statuses = raceStatuses(List.of(
+                () -> refund(buyer, a).andReturn().getResponse().getStatus(),
+                () -> pay(other, b, true).andReturn().getResponse().getStatus()));
+
+        assertThat(statuses).containsExactly(200, 200);
+        assertThat(order(a).getStatus()).isEqualTo(OrderStatus.REFUNDED);
+        assertThat(order(b).getStatus()).isEqualTo(OrderStatus.PAID);
+        assertThat(salesCount()).isEqualTo(1);
+    }
+
     @Test
     void deactivatedTierRefusesBothNewAndPendingOrders() throws Exception {
         long pending = orderId(buyer, tier.getId());
