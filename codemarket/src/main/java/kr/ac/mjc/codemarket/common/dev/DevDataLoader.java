@@ -252,7 +252,7 @@ public class DevDataLoader implements ApplicationRunner {
     }
 
     private void purchase(User buyer, Product product, LicenseTier tier, LocalDateTime now, boolean confirmed) {
-        Order order = orders.save(new Order(buyer, product, tier));
+        Order order = orders.save(new Order(buyer, tier));
         order.pay(properties.fee().market(), now);
         if (confirmed) {
             order.confirm(now);

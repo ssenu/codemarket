@@ -18,6 +18,7 @@ import kr.ac.mjc.codemarket.common.model.BaseEntity;
 import kr.ac.mjc.codemarket.common.money.Money;
 import kr.ac.mjc.codemarket.market.model.LicenseTier;
 import kr.ac.mjc.codemarket.market.model.Product;
+import kr.ac.mjc.codemarket.market.model.ProductStatus;
 import kr.ac.mjc.codemarket.user.model.User;
 
 @Entity
@@ -65,9 +66,16 @@ public class Order extends BaseEntity {
     protected Order() {
     }
 
-    public Order(User buyer, Product product, LicenseTier licenseTier) {
+    public Order(User buyer, LicenseTier licenseTier) {
+        Product product = licenseTier.getProduct();
         if (Objects.equals(buyer.getId(), product.getSeller().getId())) {
             throw BusinessException.forbidden("본인 상품은 구매할 수 없습니다.");
+        }
+        if (!licenseTier.isActive()) {
+            throw BusinessException.conflict("판매하지 않는 라이선스입니다.");
+        }
+        if (product.getStatus() != ProductStatus.PUBLISHED) {
+            throw BusinessException.conflict("판매 중인 상품이 아닙니다.");
         }
         this.buyer = buyer;
         this.product = product;

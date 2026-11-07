@@ -143,7 +143,7 @@ class WithdrawalTest extends IntegrationTestBase {
     void unconfirmedSaleBlocksWithdrawal() throws Exception {
         Product product = publishedProduct();
         LicenseTier tier = tiers.save(new LicenseTier(product, LicenseTierType.KEY, 29_000, 1));
-        Order order = new Order(buyer, product, tier);
+        Order order = new Order(buyer, tier);
         order.pay(new BigDecimal("0.15"), now());
         orders.save(order);
 

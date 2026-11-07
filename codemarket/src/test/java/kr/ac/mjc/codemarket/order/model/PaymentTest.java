@@ -17,7 +17,8 @@ class PaymentTest {
     @Test
     void paymentForOrderCopiesAmountAndCanBeRefunded() {
         Product product = new Product(user(1), ProductType.EXECUTABLE, ProductCategory.AUTOMATION, "t", "s", "d");
-        Order order = new Order(user(2), product, new LicenseTier(product, LicenseTierType.KEY, 29_000, 1));
+        product.submit(true, NOW);
+        Order order = new Order(user(2), new LicenseTier(product, LicenseTierType.KEY, 29_000, 1));
         order.pay(new BigDecimal("0.15"), NOW);
 
         Payment payment = Payment.forOrder(order, "MOCK", "mock", "mock-1", NOW);

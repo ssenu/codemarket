@@ -92,7 +92,10 @@ class ProvidedMethodsTest extends IntegrationTestBase {
         LocalDateTime now = LocalDateTime.now(clock);
         assertThat(orderQueries.hasPurchased(buyer.getId(), product.getId())).isFalse();
 
-        Order order = orders.save(new Order(buyer, product, tier));
+        product.approve(now);
+        products.save(product);
+
+        Order order = orders.save(new Order(buyer, tier));
         assertThat(orderQueries.hasPurchased(buyer.getId(), product.getId())).isFalse();
 
         order.pay(new BigDecimal("0.15"), now);

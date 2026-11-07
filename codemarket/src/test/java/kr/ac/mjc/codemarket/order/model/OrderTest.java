@@ -18,11 +18,17 @@ class OrderTest {
 
     private static final BigDecimal FEE = new BigDecimal("0.15");
 
-    private final Product product = new Product(user(1), ProductType.EXECUTABLE, ProductCategory.AUTOMATION, "t", "s", "d");
+    private final Product product = publishedProduct();
     private final LicenseTier tier = new LicenseTier(product, LicenseTierType.KEY, 29_000, 1);
 
+    private static Product publishedProduct() {
+        Product product = new Product(user(1), ProductType.EXECUTABLE, ProductCategory.AUTOMATION, "t", "s", "d");
+        product.submit(true, NOW);
+        return product;
+    }
+
     private Order order() {
-        return new Order(user(2), product, tier);
+        return new Order(user(2), tier);
     }
 
     private Order paid() {
@@ -39,8 +45,31 @@ class OrderTest {
     }
 
     @Test
+    void orderTakesProductAndAmountFromTier() {
+        Product cheap = publishedProduct();
+        LicenseTier cheapTier = new LicenseTier(cheap, LicenseTierType.KEY, 5_000, 1);
+        Order order = new Order(user(2), cheapTier);
+        assertThat(order.getProduct()).isSameAs(cheap);
+        assertThat(order.getAmount()).isEqualTo(5_000);
+    }
+
+    @Test
+    void inactiveTierIsRejected() {
+        tier.deactivate();
+        assertThatThrownBy(() -> order()).isInstanceOf(BusinessException.class).hasMessage("판매하지 않는 라이선스입니다.");
+    }
+
+    @Test
+    void unpublishedProductIsRejected() {
+        Product draft = new Product(user(1), ProductType.EXECUTABLE, ProductCategory.AUTOMATION, "t", "s", "d");
+        LicenseTier draftTier = new LicenseTier(draft, LicenseTierType.KEY, 29_000, 1);
+        assertThatThrownBy(() -> new Order(user(2), draftTier)).isInstanceOf(BusinessException.class)
+                .hasMessage("판매 중인 상품이 아닙니다.");
+    }
+
+    @Test
     void sellerCannotBuyOwnProduct() {
-        assertThatThrownBy(() -> new Order(user(1), product, tier)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> new Order(user(1), tier)).isInstanceOf(BusinessException.class);
     }
 
     @Test
