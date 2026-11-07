@@ -19,6 +19,7 @@ import kr.ac.mjc.codemarket.issue.service.IssueService;
 import kr.ac.mjc.codemarket.issue.service.IssueStatsService;
 import kr.ac.mjc.codemarket.market.model.Product;
 import kr.ac.mjc.codemarket.market.model.ProductVersion;
+import kr.ac.mjc.codemarket.market.repository.ProductRepository;
 import kr.ac.mjc.codemarket.market.repository.ProductVersionRepository;
 import kr.ac.mjc.codemarket.support.IntegrationTestBase;
 import kr.ac.mjc.codemarket.support.TestUsers;
@@ -39,6 +40,8 @@ class IssueStatsTest extends IntegrationTestBase {
     private ProductVersionRepository versions;
     @Autowired
     private WithdrawalService withdrawals;
+    @Autowired
+    private ProductRepository products;
 
     private User seller;
     private User buyer;
@@ -113,9 +116,19 @@ class IssueStatsTest extends IntegrationTestBase {
 
         long hidden = open("보안 문제");
         issueService.changePrivacy(hidden, seller.getId(), false, true);
+        sellerReplies(hidden);
         IssueStats withPrivate = stats.forSeller(seller.getId());
         assertThat(withPrivate.openCount()).as("O01은 공개 화면이라 비공개 이슈는 열린 이슈 수에 넣지 않는다").isEqualTo(8);
-        assertThat(withPrivate.eligible()).as("응답률은 비공개 이슈도 포함한다").isEqualTo(7);
+        assertThat(withPrivate.eligible()).as("응답률은 판매자가 답한 비공개 이슈도 포함한다").isEqualTo(8);
+        assertThat(withPrivate.answered()).as("판매자가 답한 비공개 이슈도 답한 이슈에 든다").isEqualTo(4);
+
+        Product hiddenProduct = testProducts.published(seller, "숨긴 상품", 10_000);
+        testIssues.open(hiddenProduct, testIssues.buyer(hiddenProduct, "b3@example.com", "구매자3"), IssueType.BUG, "숨긴 상품의 이슈");
+        assertThat(stats.forSeller(seller.getId()).openCount()).as("공개된 상품의 이슈만 센다").isEqualTo(9);
+        Product reloaded = products.findById(hiddenProduct.getId()).orElseThrow();
+        reloaded.hide();
+        products.save(reloaded);
+        assertThat(stats.forSeller(seller.getId()).openCount()).as("숨긴 상품의 이슈는 O01에서 빠진다").isEqualTo(8);
     }
 
     @Test

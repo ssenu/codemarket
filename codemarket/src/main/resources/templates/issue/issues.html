@@ -49,7 +49,7 @@
         <span th:if="${page.writeState == 'BUYERS_ONLY'}" class="xs subtle">이 상품을 구매한 회원만 이슈를 남길 수 있어요</span>
       </div>
       <div class="row wrap mb-16">
-        <a th:each="f : ${page.types}" th:href="@{${f.url}}" class="chip issue-chip" th:classappend="${f.active} ? 'active'" th:attr="aria-pressed=${f.active}" th:text="${f.label}">🐞 버그</a>
+        <a th:each="f : ${page.types}" th:href="@{${f.url}}" class="chip issue-chip" th:classappend="${f.active} ? 'active'" th:attr="aria-current=${f.active} ? 'true' : null" th:text="${f.label}">🐞 버그</a>
       </div>
 
       <div class="card">
@@ -110,9 +110,9 @@
         </div>
 
         <div class="divider"></div>
-        <div class="row-between wrap mb-16">
+        <div th:if="${issue.closed}" class="row-between wrap mb-16">
           <button th:if="${issue.canReopen}" type="button" class="btn btn-outline btn-sm" data-reopen>다시 열기</button>
-          <span th:if="${issue.closed}" class="xs subtle">해결되거나 반려된 이슈는 작성자가 한 번 다시 열 수 있어요</span>
+          <span class="xs subtle">해결되거나 반려된 이슈는 작성자가 한 번 다시 열 수 있어요</span>
         </div>
 
         <div th:if="${issue.canComment}" class="comment">

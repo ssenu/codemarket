@@ -73,13 +73,14 @@ public interface IssueRepository extends JpaRepository<Issue, Long> {
     /**
      * 이슈 응답률(스펙 7.3)과 평균 해결 시간의 재료를 판매자의 모든 상품에서 한 번에 센다.
      * answered: 등록 후 windowSeconds 안에 판매자가 첫 댓글을 단 이슈. eligible: 판매자가 답했거나 answerableBefore 전에 등록된 이슈.
-     * avgResolveSeconds: resolvedSince 뒤에 해결된 이슈의 등록부터 해결까지 평균 초. 비공개 이슈도 센다(openCount만 공개 이슈로 센다: O01이 공개 화면이라서).
+     * avgResolveSeconds: resolvedSince 뒤에 해결된 이슈의 등록부터 해결까지 평균 초. 비공개 이슈도 센다(openCount만 공개된 상품의 공개 이슈로 센다: O01이 공개 화면이라서).
      */
     @Query("""
             select sum(case when i.firstSellerReplyAt is not null and (i.firstSellerReplyAt - i.createdAt) by second <= :windowSeconds
                             then 1 else 0 end) as answered,
                    sum(case when i.firstSellerReplyAt is not null or i.createdAt <= :answerableBefore then 1 else 0 end) as eligible,
-                   sum(case when i.status in :openStatuses and i.privateIssue = false then 1 else 0 end) as openCount,
+                   sum(case when i.status in :openStatuses and i.privateIssue = false
+                                 and i.product.status = kr.ac.mjc.codemarket.market.model.ProductStatus.PUBLISHED then 1 else 0 end) as openCount,
                    avg(case when i.status = kr.ac.mjc.codemarket.issue.model.IssueStatus.RESOLVED and i.resolvedAt >= :resolvedSince
                             then (i.resolvedAt - i.createdAt) by second end) as avgResolveSeconds
             from Issue i where i.product.seller.id = :sellerId
