@@ -31,7 +31,7 @@
           <dt>예산</dt><dd th:text="${r.budget}">₩800,000 ~ ₩1,500,000</dd>
           <dt>희망 마감일</dt><dd th:text="${r.dueDate} ?: '협의'">2026.11.20</dd>
           <dt th:if="${r.aiRange != null}">AI 예상 견적</dt><dd th:if="${r.aiRange != null}"><span class="badge badge-ai" th:text="'✦ ' + ${r.aiRange}">✦ ₩5,700,000 ~ ₩10,100,000</span>
-            <a th:href="@{${r.aiUrl}}" class="underline xs">견적 다시 보기</a> <span class="xs subtle">나에게만 보입니다</span></dd>
+            <a th:if="${r.aiUrl != null}" th:href="@{${r.aiUrl}}" class="underline xs">견적 다시 보기</a> <span class="xs subtle">나에게만 보입니다</span></dd>
         </dl>
       </section>
 

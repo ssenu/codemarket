@@ -112,7 +112,8 @@ public class BoardQueryService {
         AiEstimate estimate = client ? request.getAiEstimate() : null;
         String aiRange = estimate == null ? null
                 : OutsourcingLabels.won(estimate.getMinPrice()) + " ~ " + OutsourcingLabels.won(estimate.getMaxPrice());
-        String aiUrl = estimate == null ? null : "/ai/estimate?result=" + estimate.getId();
+        // 손님(비회원)으로 만든 견적은 그 세션에서만 열려, 세션이 끝나면 링크가 404가 된다: 회원 소유 견적에만 링크를 건다.
+        String aiUrl = estimate == null || estimate.getUser() == null ? null : "/ai/estimate?result=" + estimate.getId();
         return new RequestDetail(request.getId(), request.getTitle(), request.getBody(), request.getPlatform().getLabel(),
                 OutsourcingLabels.budget(request.getBudgetMin(), request.getBudgetMax()),
                 request.getDueDate() == null ? null : request.getDueDate().format(DATE),

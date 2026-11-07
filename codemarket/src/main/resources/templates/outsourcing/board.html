@@ -54,7 +54,7 @@
             <div class="row wrap mb-8">
               <span class="badge" th:classappend="${r.statusBadge}" th:text="${r.statusLabel}">모집 중</span>
               <span class="badge badge-gray" th:text="${r.platform}">모바일 앱</span>
-              <span th:if="${r.ai}" class="badge badge-ai">✦ AI 견적 첨부</span>
+              <span th:if="${r.ai}" class="badge badge-ai">✦ 의뢰인이 AI 견적을 썼어요</span>
             </div>
             <div class="bold board-title" th:classappend="${!r.open} ? 'muted'" th:text="${r.title}">동네 헬스장 회원 출석·PT 예약 앱</div>
             <p class="small muted mt-8 board-excerpt" th:text="${r.excerpt}">요구사항</p>

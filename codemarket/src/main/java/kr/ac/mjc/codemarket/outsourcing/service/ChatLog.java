@@ -19,10 +19,13 @@ import org.springframework.stereotype.Component;
  *   <li>결제: 계약 → 요청(markMatched) → 방(post의 touch)</li>
  *   <li>계약 동의·취소, 마일스톤, 자동 승인: 계약 → 방(post의 touch)</li>
  *   <li>제안 고르기: 요청 → 새 방(이미 고른 제안이면 방을 건드리지 않고 돌아간다)</li>
+ *   <li>공개 요청 제안(propose): 요청 → 회원 행(제안·알림 INSERT의 외래 키)</li>
  *   <li>메시지, 견적 보내기·거절: 방(ChatAccess.lockedRoom)만</li>
  *   <li>견적 수락: 방 → 새 계약(요청 행에는 외래 키 공유 잠금)</li>
  *   <li>문의: 두 회원 행을 id가 작은 쪽부터(ChatRoomService)</li>
  * </ul>
+ * 예외는 탈퇴(WithdrawalService)로, 자기 회원 행 → 상품 → 계약 → 요청 순으로 잠가 이 순서와 반대다.
+ * 의뢰인의 탈퇴가 그 요청에 대한 제안(propose)과 겹치면 교착할 수 있고, 결과는 안전하다(InnoDB가 한쪽만 409로 돌려보낸다).
  * 방을 잠근 뒤에는 계약이나 요청을 잠그지 않는다. 계약을 잠근 쪽은 방을 따로 잠그지 않고 post의 touch로만 방을 잡는다.
  * 방을 먼저 잠그고 계약을 잠그는 코드를 더하면 마일스톤 처리(계약 → 방)와 교착한다. 계약 없이 방에 쓰는 쪽(채팅, 견적)은
  * 같은 방의 요청이 줄을 서도록 방 행을 먼저 잠그고(ChatAccess.lockedRoom) 부른다.

@@ -208,6 +208,8 @@ document.addEventListener("DOMContentLoaded", () => {
   function lockSend() {
     if (sendButton) sendButton.disabled = true;
     if (fileInput) fileInput.disabled = true;
+    // 견적 보내기 창의 버튼과 견적 카드의 수락·거절도 같다.
+    document.querySelectorAll("#quote-form [type=submit], [data-quote-action]").forEach((b) => { b.disabled = true; });
   }
 
   async function load(full) {

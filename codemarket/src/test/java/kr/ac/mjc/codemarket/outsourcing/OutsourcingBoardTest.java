@@ -186,6 +186,17 @@ class OutsourcingBoardTest extends IntegrationTestBase {
     }
 
     @Test
+    void aGuestMadeEstimateShowsItsRangeButNoLinkBack() throws Exception {
+        long estimateId = estimates.save(new AiEstimate(null, "hash2", "손님 견적", "MOBILE", "{}", 5_700_000, 10_100_000, 6, 10)).getId();
+        long id = requestService.create(client.getId(), new CreateRequest("손님 견적 요청", "회원 출석을 앱으로 체크합니다.", Platform.MOBILE,
+                4_000_000L, 6_000_000L, null, null, estimateId), List.of(estimateId)).id();
+
+        assertThat(page(get("/outsourcing/" + id).with(user(testUsers.principal(client)))))
+                .contains("AI 예상 견적", "₩5,700,000 ~ ₩10,100,000")
+                .doesNotContain("/ai/estimate?result=", "견적 다시 보기");
+    }
+
+    @Test
     void nobodyButTheClientSeesTheAttachedAiEstimate() throws Exception {
         long[] ids = requestsWithAiEstimate();
         List<MockHttpServletRequestBuilder> others = List.of(get("/outsourcing/" + ids[1]),
