@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>상품 등록 — 판매자 센터 — Codemarket</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
+  <style>
+    .shot { aspect-ratio: 16/10; border-radius: var(--radius-sm); border: 1px solid var(--border); position: relative; display: grid; place-items: center; color: var(--text-3); }
+    .shot .x { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); font-size: 11px; display: grid; place-items: center; cursor: pointer; }
+    .tier { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .form-section { margin-bottom: 24px; }
+  </style>
+</head>
+<body>
+<header id="gnb" data-active=""></header>
+
+<main class="container page">
+  <div class="layout-sidebar">
+    <aside class="sticky">
+      <nav class="side-nav" aria-label="판매자 메뉴">
+        <div class="side-title">판매자 센터</div>
+        <a href="seller-dashboard.html">대시보드</a>
+        <a href="seller-product-edit.html" class="active">상품 관리</a>
+        <a href="seller-dashboard.html#requests">외주 요청함 <span class="unread">2</span></a>
+        <a href="seller-dashboard.html#issues">이슈함 <span class="badge badge-warning">3</span></a>
+        <a href="seller-settlement.html">정산</a>
+        <a href="creator.html">프로필 관리</a>
+      </nav>
+    </aside>
+
+    <section>
+      <div class="row small muted mb-8"><a href="seller-dashboard.html">상품 관리</a> › 상품 수정</div>
+      <h1 class="page-title">Flask 관리자 대시보드 템플릿</h1>
+      <p class="page-desc">수정 내용은 운영자 심사 후 반영됩니다. 심사 중에도 기존 버전은 계속 판매돼요.</p>
+
+      <div class="layout-aside">
+        <form onsubmit="return false;">
+          <div class="alert alert-info mb-24">ℹ <div><b>심사 절차</b> — 업로드한 파일은 악성코드 자동 검사 후 운영자가 확인합니다. 보통 1~2영업일이 걸리며, 반려되면 사유를 알려 드려요.</div></div>
+
+          <!-- 기본 정보 -->
+          <div class="card form-section">
+            <div class="card-head"><h3>1. 기본 정보</h3></div>
+            <div class="card-body">
+              <div class="field">
+                <span class="label">상품 유형<span class="req">*</span></span>
+                <div class="radio-cards grid-2" style="display:grid">
+                  <label class="radio-card"><input type="radio" name="type"><div><div class="bold"><span class="badge badge-exe">실행파일</span> 설치형 프로그램</div><div class="xs muted mt-8">exe·dmg·apk 등. 구매자에게 라이선스 키가 발급됩니다.</div></div></label>
+                  <label class="radio-card"><input type="radio" name="type" checked><div><div class="bold"><span class="badge badge-src">소스코드</span> 코드 · 템플릿</div><div class="xs muted mt-8">소스 전체를 제공. 라이선스 등급별 가격을 설정합니다.</div></div></label>
+                </div>
+              </div>
+              <div class="field">
+                <label class="label" for="cat">카테고리<span class="req">*</span></label>
+                <select id="cat" class="select"><option>업무 자동화</option><option selected>웹 템플릿</option><option>게임</option><option>유틸리티</option><option>플러그인</option><option>모바일</option><option>AI · 데이터</option><option>기타</option></select>
+              </div>
+              <div class="field">
+                <div class="row-between"><label class="label" for="title">제목<span class="req">*</span></label><span class="hint">32 / 60</span></div>
+                <input id="title" class="input" value="Flask 관리자 대시보드 템플릿">
+              </div>
+              <div class="field">
+                <div class="row-between"><label class="label" for="summary">요약<span class="req">*</span></label><span class="hint">54 / 120</span></div>
+                <input id="summary" class="input" value="로그인·권한·차트·CRUD가 갖춰진 Flask + Bootstrap 관리자 템플릿">
+              </div>
+              <div class="field">
+                <div class="row-between"><label class="label" for="desc">상세 설명<span class="req">*</span></label><span class="hint">마크다운 지원</span></div>
+                <textarea id="desc" class="textarea mono" style="min-height:200px">## 주요 기능
+- 이메일 로그인 + 역할 기반 권한(관리자/매니저/뷰어)
+- Chart.js 대시보드 위젯 8종
+- SQLAlchemy 기반 CRUD 생성기
+
+## 포함 내용
+- 전체 소스코드, Docker Compose, 배포 가이드</textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- 미디어 -->
+          <div class="card form-section">
+            <div class="card-head"><h3>2. 스크린샷 · 데모</h3><span class="hint">1~10장</span></div>
+            <div class="card-body">
+              <div class="grid grid-4 mb-16">
+                <div class="shot th-1">🖥<span class="x">✕</span></div>
+                <div class="shot th-5">📈<span class="x">✕</span></div>
+                <div class="shot th-2">👥<span class="x">✕</span></div>
+                <div class="dropzone" style="padding:12px;display:grid;place-items:center">+ 추가</div>
+              </div>
+              <div class="field"><label class="label" for="demo">데모 영상 / 라이브 데모 URL</label><input id="demo" class="input" placeholder="https://" value="https://youtu.be/xxxxxxxx"></div>
+            </div>
+          </div>
+
+          <!-- 라이선스 -->
+          <div class="card form-section">
+            <div class="card-head"><h3>3. 라이선스 · 가격</h3><span class="badge badge-src">소스코드</span></div>
+            <div class="card-body stack">
+              <div class="tier">
+                <div class="row-between wrap mb-8"><label class="checkbox bold"><input type="checkbox" checked> 개인용 (Personal)</label><div class="input-group" style="width:200px"><input class="input" value="39,000"><span class="row small">원</span></div></div>
+                <div class="xs muted">개인·비상업 목적 사용. 재배포 불가.</div>
+              </div>
+              <div class="tier">
+                <div class="row-between wrap mb-8"><label class="checkbox bold"><input type="checkbox" checked> 상업용 (Commercial)</label><div class="input-group" style="width:200px"><input class="input" value="99,000"><span class="row small">원</span></div></div>
+                <div class="xs muted">1개 상업 프로젝트에 사용 가능. 최종 결과물 판매 가능, 소스 재배포 불가.</div>
+              </div>
+              <div class="tier">
+                <div class="row-between wrap mb-8"><label class="checkbox bold"><input type="checkbox" checked> 확장 (Extended)</label><div class="input-group" style="width:200px"><input class="input" value="249,000"><span class="row small">원</span></div></div>
+                <div class="xs muted">다수 프로젝트, SaaS 운영, 재배포 허용(원본 단독 판매 제외).</div>
+              </div>
+              <div class="alert alert-ai small">✦ 실행파일 상품은 등급 대신 <b>라이선스 키</b>가 발급되며, 기기 수 제한(1대 / 3대 / 무제한)을 선택할 수 있어요.</div>
+              <div class="xs muted">판매 수수료 15%가 정산 시 공제됩니다. 표시 가격은 부가세 포함입니다. 라이선스 조항은 플랫폼 표준 템플릿이 적용됩니다.</div>
+            </div>
+          </div>
+
+          <!-- 환경 -->
+          <div class="card form-section">
+            <div class="card-head"><h3>4. 지원 환경</h3></div>
+            <div class="card-body">
+              <div class="field">
+                <span class="label">OS / 실행 환경<span class="req">*</span></span>
+                <div class="row wrap"><span class="chip" data-toggle>Windows</span><span class="chip" data-toggle>macOS</span><span class="chip active" data-toggle>Linux</span><span class="chip active" data-toggle>Web</span></div>
+              </div>
+              <div class="field">
+                <label class="label" for="stack">기술 스택</label>
+                <div class="row wrap mb-8"><span class="tag">Python 3.11 ✕</span><span class="tag">Flask ✕</span><span class="tag">SQLAlchemy ✕</span><span class="tag">Bootstrap 5 ✕</span><span class="tag">Docker ✕</span></div>
+                <input id="stack" class="input" placeholder="입력 후 Enter로 추가">
+              </div>
+            </div>
+          </div>
+
+          <!-- 파일 -->
+          <div class="card form-section">
+            <div class="card-head"><h3>5. 파일 · 버전</h3></div>
+            <div class="card-body">
+              <div class="dropzone mb-16">
+                <div style="font-size:28px">⬆</div>
+                <div class="bold">파일을 끌어다 놓거나 클릭해서 업로드</div>
+                <div class="xs mt-8">zip · exe · dmg · apk 등 · 최대 2GB · 업로드 즉시 악성코드 자동 검사</div>
+              </div>
+              <div class="key-box mb-16"><span>flask-admin-template-v2.2.0.zip · 18.4MB</span><span class="badge badge-warning">검사 중…</span></div>
+              <div class="grid grid-2">
+                <div class="field"><label class="label" for="ver">버전<span class="req">*</span></label><input id="ver" class="input mono" value="2.2.0"><span class="hint">현재 판매 버전: 2.1.0</span></div>
+                <div class="field"><span class="label">이 버전에서 해결된 이슈</span><div class="row wrap"><span class="tag">#11 ✕</span><span class="tag">#13 ✕</span><span class="tag">+ 연결</span></div></div>
+              </div>
+              <div class="field"><label class="label" for="log">변경 내용<span class="req">*</span></label><textarea id="log" class="textarea">- 다크 테마 토글 추가 (#11)
+- CSV 내보내기 한글 깨짐 수정 (#13)
+- Flask 3.1 호환</textarea></div>
+            </div>
+          </div>
+
+          <div class="row-between wrap">
+            <a href="seller-dashboard.html" class="btn btn-ghost">취소</a>
+            <div class="row"><button class="btn btn-outline">임시 저장</button><button class="btn btn-primary">심사 요청</button></div>
+          </div>
+        </form>
+
+        <!-- Preview -->
+        <aside class="sticky">
+          <div class="label mb-8">미리보기</div>
+          <div class="card product-card">
+            <div class="product-thumb th-1"><span class="badge badge-src">소스코드</span>🖥</div>
+            <div class="product-info">
+              <div class="product-title">Flask 관리자 대시보드 템플릿</div>
+              <div class="product-meta"><span class="avatar avatar-sm" style="width:20px;height:20px;font-size:10px">김</span>김민준 <span class="verified">✔</span></div>
+              <div class="product-foot"><span class="rating">★ 4.7 <span>(23)</span></span><span class="price">₩39,000~</span></div>
+            </div>
+          </div>
+          <div class="card card-pad mt-16 small">
+            <div class="bold mb-8">등록 체크리스트</div>
+            <ul class="stack" style="gap:6px">
+              <li class="up">✓ 기본 정보</li>
+              <li class="up">✓ 스크린샷 3장</li>
+              <li class="up">✓ 라이선스 3등급</li>
+              <li style="color:var(--warning)">⏳ 파일 악성코드 검사</li>
+              <li class="up">✓ 변경 내용</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer id="footer"></footer>
+</body>
+</html>

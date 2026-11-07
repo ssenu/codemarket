@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>관리자 — Codemarket</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
+</head>
+<body>
+<header id="gnb" data-active=""></header>
+
+<main class="container page">
+  <div class="layout-sidebar" data-tabs>
+    <aside class="sticky">
+      <div class="card card-pad mb-16"><div class="xs subtle">운영자 콘솔</div><div class="bold">관리자 · ops_kim</div></div>
+      <nav class="side-nav" aria-label="관리자 메뉴">
+        <a href="#" class="active">대시보드</a>
+        <a href="#">회원</a>
+        <a href="#review">상품 심사 <span class="badge badge-warning">12</span></a>
+        <a href="#disputes">분쟁 <span class="badge badge-danger">3</span></a>
+        <a href="#reports">신고 <span class="badge badge-gray">7</span></a>
+        <a href="seller-settlement.html">정산</a>
+        <a href="#settings">설정</a>
+      </nav>
+    </aside>
+
+    <section>
+      <h1 class="page-title">운영 대시보드</h1>
+      <p class="page-desc">2026-11-05 09:30 기준</p>
+
+      <div class="alert alert-warning mb-24 small">🔒 관리자 화면의 모든 조회·처리 내역(개인정보 열람 포함)은 <b>접근 로그</b>로 기록됩니다.</div>
+
+      <div class="grid grid-4 mb-24">
+        <div class="card stat"><div class="stat-label">오늘 거래액</div><div class="stat-value">₩18,420,000</div><div class="stat-delta up">▲ 12% 전일 대비</div></div>
+        <div class="card stat"><div class="stat-label">신규 가입 / 판매자 등록</div><div class="stat-value">214 / 9</div><div class="stat-delta muted">이번 주 누적 1,032 / 41</div></div>
+        <div class="card stat"><div class="stat-label">심사 대기</div><div class="stat-value" style="color:var(--warning)">12건</div><div class="stat-delta down">평균 대기 26시간</div></div>
+        <div class="card stat"><div class="stat-label">에스크로 예치 잔액</div><div class="stat-value">₩214,700,000</div><div class="stat-delta muted">분쟁 보류 ₩6,100,000</div></div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="review">상품 심사<span class="count">12</span></button>
+        <button class="tab" data-tab="disputes">분쟁<span class="count">3</span></button>
+        <button class="tab" data-tab="reports">신고<span class="count">7</span></button>
+        <button class="tab" data-tab="settings">설정</button>
+      </div>
+
+      <!-- Review queue -->
+      <div class="tab-panel active" data-panel="review">
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>상품</th><th>판매자</th><th>요청</th><th>파일 검사</th><th>대기</th><th></th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><div class="row"><span class="badge badge-src">소스코드</span><b class="small">Flask 관리자 대시보드 템플릿 v2.2.0</b></div></td>
+                  <td class="small">김민준</td><td><span class="badge badge-gray">버전 업데이트</span></td>
+                  <td><span class="badge badge-warning">검사 중</span></td><td class="small">3시간</td>
+                  <td><div class="row"><button class="btn btn-outline btn-sm" disabled>검사 대기</button></div></td>
+                </tr>
+                <tr>
+                  <td><div class="row"><span class="badge badge-exe">실행파일</span><b class="small">인스타 예약 포스팅 툴</b></div></td>
+                  <td class="small">한도현</td><td><span class="badge badge-primary">신규 등록</span></td>
+                  <td><span class="badge badge-success">안전</span></td><td class="small">26시간</td>
+                  <td><div class="row"><a href="product.html" class="btn btn-ghost btn-sm">보기</a><button class="btn btn-success btn-sm">승인</button><button class="btn btn-danger btn-sm" data-modal-open="reject-modal">반려</button></div></td>
+                </tr>
+                <tr>
+                  <td><div class="row"><span class="badge badge-exe">실행파일</span><b class="small">게임 매크로 자동 사냥 v1.0</b></div></td>
+                  <td class="small">익명판매자77</td><td><span class="badge badge-primary">신규 등록</span></td>
+                  <td><span class="badge badge-danger">위험 · Trojan 의심</span></td><td class="small">1시간</td>
+                  <td><div class="row"><span class="badge badge-danger">자동 반려됨</span><button class="btn btn-ghost btn-sm">판매자 제재</button></div></td>
+                </tr>
+                <tr>
+                  <td><div class="row"><span class="badge badge-src">소스코드</span><b class="small">React Native 배달앱 UI 키트</b></div></td>
+                  <td class="small">이서연</td><td><span class="badge badge-primary">신규 등록</span></td>
+                  <td><span class="badge badge-success">안전</span></td><td class="small">31시간</td>
+                  <td><div class="row"><a href="product.html" class="btn btn-ghost btn-sm">보기</a><button class="btn btn-success btn-sm">승인</button><button class="btn btn-danger btn-sm" data-modal-open="reject-modal">반려</button></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Disputes -->
+      <div class="tab-panel" data-panel="disputes">
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>대상</th><th>당사자</th><th class="num">보류 금액</th><th>단계</th><th>기한</th><th></th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><b class="small">쇼핑몰 리뉴얼 · 마일스톤 3</b><div class="xs muted">사유: 납품물이 견적 범위와 다름 (결제 모듈 누락)</div></td>
+                  <td class="small">의뢰인 최도윤 ↔ 제작자 김민준</td><td class="num">₩300,000</td>
+                  <td><span class="badge badge-danger">중재 필요</span></td><td class="small">협의 기간 종료</td>
+                  <td><button class="btn btn-primary btn-sm" data-modal-open="dispute-modal">중재 시작</button></td>
+                </tr>
+                <tr>
+                  <td><b class="small">사내 ERP 연동 · 마일스톤 1</b><div class="xs muted">사유: 기한 3주 초과, 연락 두절</div></td>
+                  <td class="small">의뢰인 정하은 ↔ 제작자 dev_lee</td><td class="num">₩2,800,000</td>
+                  <td><span class="badge badge-warning">당사자 협의 중</span></td><td class="small"><span class="badge badge-warning">D-1</span></td>
+                  <td><button class="btn btn-outline btn-sm">기록 보기</button></td>
+                </tr>
+                <tr>
+                  <td><b class="small">마켓 · 소상공인 POS 환불 요청</b><div class="xs muted">사유: 설명과 달리 macOS 미지원</div></td>
+                  <td class="small">구매자 park*** ↔ 판매자 최도윤</td><td class="num">₩49,000</td>
+                  <td><span class="badge badge-danger">중재 필요</span></td><td class="small">간소 절차</td>
+                  <td><button class="btn btn-primary btn-sm" data-modal-open="dispute-modal">중재 시작</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reports -->
+      <div class="tab-panel" data-panel="reports">
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>대상</th><th>사유</th><th>신고 수</th><th>제재</th><th></th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><span class="badge badge-gray">채팅</span> <span class="small">quick_dev ↔ 의뢰인</span></td>
+                  <td class="small">직거래 유도 (계좌번호 반복 전송, 마스킹 3회)</td><td>4</td>
+                  <td><select class="select" style="height:32px;width:140px"><option>경고</option><option selected>기능 제한 / 판매 정지</option><option>영구 정지</option></select></td>
+                  <td><button class="btn btn-primary btn-sm">처리</button></td>
+                </tr>
+                <tr>
+                  <td><span class="badge badge-gray">상품</span> <span class="small">"유료 폰트 모음 팩"</span></td>
+                  <td class="small">저작권 침해 의심</td><td>2</td>
+                  <td><select class="select" style="height:32px;width:140px"><option>경고</option><option>기능 제한 / 판매 정지</option><option>영구 정지</option></select></td>
+                  <td><button class="btn btn-primary btn-sm">처리</button></td>
+                </tr>
+                <tr>
+                  <td><span class="badge badge-gray">리뷰</span> <span class="small">ExcelBot Pro 리뷰</span></td>
+                  <td class="small">욕설 · 비방</td><td>1</td>
+                  <td><select class="select" style="height:32px;width:140px"><option>경고</option><option>기능 제한 / 판매 정지</option><option>영구 정지</option></select></td>
+                  <td><button class="btn btn-primary btn-sm">처리</button></td>
+                </tr>
+                <tr>
+                  <td><span class="badge badge-gray">이슈</span> <span class="small">#88 광고성 댓글</span></td>
+                  <td class="small">스팸</td><td>3</td>
+                  <td><select class="select" style="height:32px;width:140px"><option>경고</option><option>기능 제한 / 판매 정지</option><option>영구 정지</option></select></td>
+                  <td><button class="btn btn-primary btn-sm">처리</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div class="tab-panel" data-panel="settings">
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head"><h3>수수료율</h3></div>
+            <div class="card-body">
+              <div class="field"><label class="label">마켓 판매 수수료 (판매자 부담)</label><div class="input-group"><input class="input" value="15"><span class="row">%</span></div></div>
+              <div class="field"><label class="label">외주 중개 수수료 (제작자 부담)</label><div class="input-group"><input class="input" value="10"><span class="row">%</span></div></div>
+              <div class="field"><label class="label">안전결제 수수료 (의뢰인 부담)</label><div class="input-group"><input class="input" value="0"><span class="row">%</span></div><span class="hint">최대 3%</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>운영 정책</h3></div>
+            <div class="card-body">
+              <div class="grid grid-2">
+                <div class="field"><label class="label">AI 견적 일일 한도 · 비회원</label><div class="input-group"><input class="input" value="3"><span class="row">회</span></div></div>
+                <div class="field"><label class="label">AI 견적 일일 한도 · 회원</label><div class="input-group"><input class="input" value="20"><span class="row">회</span></div></div>
+              </div>
+              <div class="field"><label class="label">마일스톤 자동 승인</label><div class="input-group"><input class="input" value="7"><span class="row">일</span></div><span class="hint">납품 후 의뢰인 무응답 시</span></div>
+              <div class="field"><label class="label">분쟁 당사자 협의 기간</label><div class="input-group"><input class="input" value="3"><span class="row">일</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="row mt-16" style="justify-content:flex-end"><span class="small muted">변경 시 변경 이력이 기록됩니다.</span><button class="btn btn-primary">설정 저장</button></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- Reject modal -->
+<div class="modal-backdrop" id="reject-modal">
+  <div class="modal" role="dialog" aria-labelledby="rj-title">
+    <div class="modal-head"><h3 id="rj-title">상품 반려</h3><button class="icon-btn" data-modal-close aria-label="닫기">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label class="label">반려 사유 유형</label>
+        <select class="select"><option>설명과 실제 기능 불일치</option><option>미고지 데이터 수집/외부 전송</option><option>저작권 침해 의심</option><option>스크린샷·설명 부족</option><option>기타</option></select></div>
+      <div class="field"><label class="label">판매자에게 전달할 내용</label><textarea class="textarea" placeholder="수정이 필요한 부분을 구체적으로 적어 주세요."></textarea></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-modal-close>취소</button><button class="btn btn-danger" data-modal-close>반려하기</button></div>
+  </div>
+</div>
+
+<!-- Dispute modal -->
+<div class="modal-backdrop" id="dispute-modal">
+  <div class="modal" role="dialog" aria-labelledby="dp-title" style="max-width:600px">
+    <div class="modal-head"><h3 id="dp-title">분쟁 중재 — 쇼핑몰 리뉴얼 · 마일스톤 3</h3><button class="icon-btn" data-modal-close aria-label="닫기">✕</button></div>
+    <div class="modal-body">
+      <dl class="kv mb-16">
+        <dt>보류 금액</dt><dd class="price">₩300,000</dd>
+        <dt>근거 자료</dt><dd class="row wrap"><a href="contract.html" class="tag">계약서</a><a href="chat.html" class="tag">견적 카드</a><a href="chat.html" class="tag">채팅 기록 (142)</a><a href="contract.html" class="tag">납품물 2건</a></dd>
+      </dl>
+      <div class="field"><span class="label">결정</span>
+        <div class="radio-cards">
+          <label class="radio-card"><input type="radio" name="decision"><div><b>전액 지급</b><div class="xs muted">제작자에게 ₩300,000 지급</div></div></label>
+          <label class="radio-card"><input type="radio" name="decision" checked><div style="flex:1"><b>부분 환불</b><div class="row mt-8 small">의뢰인 환불 <input class="input" style="width:80px;height:32px" value="40"> % → 의뢰인 ₩120,000 / 제작자 ₩180,000</div></div></label>
+          <label class="radio-card"><input type="radio" name="decision"><div><b>전액 환불</b><div class="xs muted">의뢰인에게 ₩300,000 환불</div></div></label>
+        </div>
+      </div>
+      <div class="field"><label class="label">결정 사유 (양측에 통보)</label><textarea class="textarea">견적 카드 3단계 범위에 "토스페이먼츠 결제 연동"이 명시되어 있으나 납품물에 포함되지 않음. 나머지 화면 개발은 완료된 점을 고려해 40% 환불로 결정.</textarea></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-modal-close>취소</button><button class="btn btn-primary" data-modal-close>결정 확정</button></div>
+  </div>
+</div>
+
+<footer id="footer"></footer>
+<script>
+  window.addEventListener("hashchange", () => {
+    document.querySelector(`.tab[data-tab="${location.hash.slice(1)}"]`)?.click();
+  });
+</script>
+</body>
+</html>

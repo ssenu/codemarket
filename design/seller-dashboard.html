@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>판매자 센터 — Codemarket</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
+</head>
+<body>
+<header id="gnb" data-active=""></header>
+
+<main class="container page">
+  <div class="layout-sidebar">
+    <aside class="sticky">
+      <div class="card card-pad mb-16">
+        <div class="xs subtle mb-8">판매자 센터</div>
+        <div class="row"><span class="avatar">김</span><div><div class="bold">김민준</div><div class="xs muted">개인 판매자 · <span class="verified">✔ 본인인증</span></div></div></div>
+        <a href="creator.html" class="btn btn-outline btn-sm btn-block mt-16">내 공개 프로필 보기</a>
+      </div>
+      <nav class="side-nav" aria-label="판매자 메뉴">
+        <a href="seller-dashboard.html" class="active">대시보드</a>
+        <a href="seller-product-edit.html">상품 관리</a>
+        <a href="#requests">외주 요청함 <span class="unread">2</span></a>
+        <a href="#issues">이슈함 <span class="badge badge-warning">3</span></a>
+        <a href="seller-settlement.html">정산</a>
+        <a href="creator.html">프로필 관리</a>
+      </nav>
+    </aside>
+
+    <section>
+      <div class="row-between wrap mb-24">
+        <div><h1 class="page-title">대시보드</h1><p class="muted">2026년 11월 5일 기준</p></div>
+        <a href="seller-product-edit.html" class="btn btn-primary">+ 새 상품 등록</a>
+      </div>
+
+      <div class="grid grid-4 mb-24">
+        <div class="card stat"><div class="stat-label">이번 달 매출</div><div class="stat-value">₩1,284,000</div><div class="stat-delta up">▲ 18% 지난달 같은 기간 대비</div></div>
+        <div class="card stat"><div class="stat-label">정산 예정 (11/11 수)</div><div class="stat-value">₩773,697</div><div class="stat-delta muted">수수료·원천징수 공제 후</div></div>
+        <div class="card stat"><div class="stat-label">진행 중 외주</div><div class="stat-value">2건</div><div class="stat-delta muted">납품 대기 1 · 승인 대기 1</div></div>
+        <div class="card stat"><div class="stat-label">미응답 이슈</div><div class="stat-value" style="color:var(--warning)">3건</div><div class="stat-delta down">1건 72시간 초과 임박</div></div>
+      </div>
+
+      <div class="grid grid-2 mb-24" style="grid-template-columns:2fr 1fr">
+        <div class="card">
+          <div class="card-head"><h3>월별 매출</h3><div class="seg"><button class="active">6개월</button><button>12개월</button></div></div>
+          <div class="card-body">
+            <div class="bar-chart" aria-label="월별 매출 막대 그래프">
+              <div class="bar" style="height:38%" title="6월 ₩620,000"></div>
+              <div class="bar" style="height:52%" title="7월 ₩850,000"></div>
+              <div class="bar" style="height:45%" title="8월 ₩730,000"></div>
+              <div class="bar" style="height:70%" title="9월 ₩1,140,000"></div>
+              <div class="bar" style="height:66%" title="10월 ₩1,080,000"></div>
+              <div class="bar hl" style="height:80%" title="11월 ₩1,284,000"></div>
+            </div>
+            <div class="bar-labels"><span>6월</span><span>7월</span><span>8월</span><span>9월</span><span>10월</span><span>11월</span></div>
+            <div class="row small muted mt-16"><span>마켓 ₩534,000</span><span>·</span><span>외주 ₩750,000</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>신뢰 지표</h3></div>
+          <div class="card-body stack">
+            <div><div class="row-between small mb-8"><span>이슈 응답률 (72시간)</span><b>92%</b></div><div class="progress"><span style="width:92%"></span></div></div>
+            <div><div class="row-between small mb-8"><span>평균 이슈 해결 시간</span><b>2.4일</b></div><div class="progress"><span style="width:70%"></span></div></div>
+            <div><div class="row-between small mb-8"><span>외주 채팅 응답률</span><b>98%</b></div><div class="progress"><span style="width:98%"></span></div></div>
+            <div class="xs muted">지표는 공개 프로필에 표시됩니다.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mb-24" id="requests">
+        <div class="card-head"><h3>외주 요청함</h3><a href="outsourcing.html" class="small muted">공개 요청 둘러보기 →</a></div>
+        <div class="list-item">
+          <span class="avatar avatar-sm">이</span>
+          <div style="flex:1">
+            <div class="row wrap"><span class="badge badge-primary">지정 요청</span><span class="badge badge-ai">✦ AI 견적 연동</span><b>쇼핑몰 재고 자동 동기화 스크립트</b></div>
+            <div class="xs muted mt-8">이서연 · 예산 ₩800,000 ~ ₩1,200,000 · 희망 마감 2026-12-05 · 2시간 전</div>
+          </div>
+          <a href="chat.html" class="btn btn-primary btn-sm">견적 보내기</a>
+        </div>
+        <div class="list-item">
+          <span class="avatar avatar-sm">최</span>
+          <div style="flex:1">
+            <div class="row wrap"><span class="badge badge-primary">지정 요청</span><b>매장 키오스크 주문 연동 (POS 플러그인)</b></div>
+            <div class="xs muted mt-8">최도윤 · 예산 협의 · 희망 마감 2027-01-15 · 어제</div>
+          </div>
+          <a href="chat.html" class="btn btn-outline btn-sm">채팅 이어가기</a>
+        </div>
+        <div class="list-item">
+          <span class="avatar avatar-sm">박</span>
+          <div style="flex:1">
+            <div class="row wrap"><span class="badge badge-success">진행 중</span><b>미용실 예약 관리 앱 (내가 의뢰인)</b></div>
+            <div class="xs muted mt-8">마일스톤 2/4 · 승인 대기</div>
+          </div>
+          <a href="contract.html" class="btn btn-ghost btn-sm">계약 보기</a>
+        </div>
+      </div>
+
+      <div class="card mb-24" id="issues">
+        <div class="card-head"><h3>이슈함 · 응답 필요</h3><span class="small muted">72시간 내 첫 응답이 응답률에 반영됩니다</span></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>이슈</th><th>상품</th><th>유형</th><th>경과</th><th></th></tr></thead>
+            <tbody>
+              <tr><td><b>대용량 PDF(500p+) 변환 시 메모리 오류</b> <span class="subtle">#28</span><div class="xs"><span class="badge badge-success">구매 인증</span> 👍 9</div></td><td class="small">PDF 일괄 변환기</td><td><span class="badge badge-danger">버그</span></td><td><span class="badge badge-danger">68시간</span></td><td><a href="product-issues.html" class="btn btn-primary btn-sm">응답</a></td></tr>
+              <tr><td><b>다크 테마 지원 요청</b> <span class="subtle">#14</span><div class="xs"><span class="badge badge-success">구매 인증</span> 👍 21</div></td><td class="small">Flask 관리자 템플릿</td><td><span class="badge badge-primary">개선 제안</span></td><td><span class="badge badge-warning">30시간</span></td><td><a href="product-issues.html" class="btn btn-outline btn-sm">응답</a></td></tr>
+              <tr><td><b>Docker 배포 가이드 문의</b> <span class="subtle">#15</span><div class="xs"><span class="badge badge-success">구매 인증</span></div></td><td class="small">Flask 관리자 템플릿</td><td><span class="badge badge-gray">질문</span></td><td><span class="badge badge-gray">4시간</span></td><td><a href="product-issues.html" class="btn btn-outline btn-sm">응답</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-head"><h3>최근 주문</h3><a href="seller-settlement.html" class="small muted">정산 내역 →</a></div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>상품</th><th>구매자</th><th class="num">금액</th><th>상태</th></tr></thead>
+              <tbody>
+                <tr><td class="small">Flask 템플릿 · 상업용</td><td class="small">정하은</td><td class="num">₩99,000</td><td><span class="badge badge-success">구매 확정</span></td></tr>
+                <tr><td class="small">PDF 일괄 변환기</td><td class="small">lee***</td><td class="num">₩15,000</td><td><span class="badge badge-warning">확정 대기</span></td></tr>
+                <tr><td class="small">PDF 일괄 변환기</td><td class="small">han***</td><td class="num">₩15,000</td><td><span class="badge badge-success">구매 확정</span></td></tr>
+                <tr><td class="small">Flask 템플릿 · 개인</td><td class="small">cho***</td><td class="num">₩39,000</td><td><span class="badge badge-gray">환불</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>상품 상태</h3><a href="seller-product-edit.html" class="small muted">상품 관리 →</a></div>
+          <div class="list-item">
+            <div style="flex:1"><div class="row"><span class="badge badge-exe">실행파일</span><b class="small">PDF 일괄 변환기</b></div><div class="xs muted mt-8">v1.6.2 · ₩15,000 · 판매 214</div></div>
+            <span class="badge badge-success">게시 중</span>
+          </div>
+          <div class="list-item">
+            <div style="flex:1"><div class="row"><span class="badge badge-src">소스코드</span><b class="small">Flask 관리자 대시보드 템플릿</b></div><div class="xs muted mt-8">v2.1.0 · ₩39,000~ · 판매 57</div></div>
+            <span class="badge badge-warning">심사 중 (v2.2.0)</span>
+          </div>
+          <div class="list-item">
+            <div style="flex:1"><div class="row"><span class="badge badge-exe">실행파일</span><b class="small">화면 녹화 자동 업로더</b></div><div class="xs mt-8" style="color:var(--danger)">반려 사유: 설명과 다른 외부 서버 전송 기능 미고지</div></div>
+            <a href="seller-product-edit.html" class="btn btn-outline btn-sm">수정 후 재심사</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer id="footer"></footer>
+</body>
+</html>

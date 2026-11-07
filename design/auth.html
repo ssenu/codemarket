@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인 · 회원가입 — Codemarket</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
+  <style>
+    .auth-wrap { min-height: 100vh; display: grid; place-items: center; padding: 40px 16px; background: linear-gradient(180deg, var(--primary-50), var(--bg)); }
+    .auth-card { width: 100%; max-width: 440px; }
+    .social { display: grid; gap: 8px; }
+    .btn-kakao { background: #fee500; color: #191919; }
+    .btn-github { background: #24292f; color: #fff; }
+    .or { display: flex; align-items: center; gap: 12px; color: var(--text-3); font-size: 13px; margin: 20px 0; }
+    .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .terms { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .terms .all { padding-bottom: 10px; border-bottom: 1px solid var(--border); font-weight: 700; }
+  </style>
+</head>
+<body>
+<main class="auth-wrap">
+  <div class="auth-card">
+    <div style="text-align:center" class="mb-24">
+      <a href="index.html" class="logo" style="justify-content:center"><span class="logo-mark">&lt;/&gt;</span>Codemarket</a>
+      <p class="muted small mt-8">소프트웨어를 사고, 팔고, 맡기는 가장 안전한 방법</p>
+    </div>
+
+    <div class="card card-pad" data-tabs>
+      <div class="tabs" role="tablist" style="margin-bottom:20px">
+        <button class="tab active" data-tab="login" style="flex:1">로그인</button>
+        <button class="tab" data-tab="signup" style="flex:1">회원가입</button>
+      </div>
+
+      <!-- Login -->
+      <div class="tab-panel active" data-panel="login">
+        <div class="social">
+          <button class="btn btn-kakao btn-lg btn-block">💬 카카오로 계속하기</button>
+          <button class="btn btn-outline btn-lg btn-block">G&nbsp; 구글로 계속하기</button>
+          <button class="btn btn-github btn-lg btn-block">⌥&nbsp; GitHub로 계속하기</button>
+        </div>
+        <div class="or">또는 이메일로 로그인</div>
+        <form onsubmit="location.href='index.html';return false;">
+          <div class="field">
+            <label class="label" for="l-email">이메일</label>
+            <input class="input" id="l-email" type="email" value="minjun@example.com">
+          </div>
+          <div class="field">
+            <label class="label" for="l-pw">비밀번호</label>
+            <input class="input" id="l-pw" type="password" value="password12">
+          </div>
+          <div class="row-between mb-16">
+            <label class="checkbox"><input type="checkbox" checked> 로그인 상태 유지</label>
+            <a href="#" class="small muted" data-modal-open="reset-modal">비밀번호 찾기</a>
+          </div>
+          <button class="btn btn-primary btn-lg btn-block">로그인</button>
+        </form>
+      </div>
+
+      <!-- Signup -->
+      <div class="tab-panel" data-panel="signup">
+        <div class="social">
+          <button class="btn btn-kakao btn-lg btn-block">💬 카카오로 3초 가입</button>
+          <button class="btn btn-outline btn-lg btn-block">G&nbsp; 구글로 가입</button>
+          <button class="btn btn-github btn-lg btn-block">⌥&nbsp; GitHub로 가입</button>
+        </div>
+        <div class="or">또는 이메일로 가입</div>
+        <form onsubmit="location.href='index.html';return false;">
+          <div class="field">
+            <label class="label" for="s-email">이메일<span class="req">*</span></label>
+            <div class="input-group">
+              <input class="input" id="s-email" type="email" placeholder="you@example.com">
+              <button type="button" class="btn btn-outline">인증 메일</button>
+            </div>
+            <span class="hint">가입 후 이메일 인증을 완료해야 거래할 수 있어요.</span>
+          </div>
+          <div class="field">
+            <label class="label" for="s-nick">닉네임<span class="req">*</span></label>
+            <input class="input" id="s-nick" placeholder="2~12자">
+          </div>
+          <div class="field">
+            <label class="label" for="s-pw">비밀번호<span class="req">*</span></label>
+            <input class="input" id="s-pw" type="password">
+            <span class="hint">영문과 숫자를 포함해 8자 이상</span>
+          </div>
+          <div class="field">
+            <label class="label" for="s-pw2">비밀번호 확인<span class="req">*</span></label>
+            <input class="input" id="s-pw2" type="password">
+          </div>
+
+          <div class="terms mb-16">
+            <label class="checkbox all"><input type="checkbox"> 전체 동의합니다</label>
+            <label class="checkbox"><input type="checkbox"> <span>[필수] 이용약관 동의 <a href="#" class="subtle small">보기</a></span></label>
+            <label class="checkbox"><input type="checkbox"> <span>[필수] 개인정보 수집·이용 동의 <a href="#" class="subtle small">보기</a></span></label>
+            <label class="checkbox"><input type="checkbox"> [필수] 만 14세 이상입니다</label>
+            <label class="checkbox"><input type="checkbox"> <span class="muted">[선택] 마케팅 정보 수신 동의</span></label>
+          </div>
+          <button class="btn btn-primary btn-lg btn-block">가입하기</button>
+          <p class="xs subtle mt-16" style="text-align:center">판매를 원하시면 가입 후 <b>판매자 센터</b>에서 본인인증과 정산 계좌를 등록하세요.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="modal-backdrop" id="reset-modal">
+  <div class="modal" role="dialog" aria-labelledby="reset-title">
+    <div class="modal-head"><h3 id="reset-title">비밀번호 재설정</h3><button class="icon-btn" data-modal-close aria-label="닫기">✕</button></div>
+    <div class="modal-body">
+      <p class="small muted mb-16">가입한 이메일로 재설정 링크를 보내드려요. 링크는 30분간 유효합니다.</p>
+      <div class="field"><label class="label" for="r-email">이메일</label><input class="input" id="r-email" type="email"></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-modal-close>취소</button><button class="btn btn-primary" data-modal-close>링크 보내기</button></div>
+  </div>
+</div>
+</body>
+</html>

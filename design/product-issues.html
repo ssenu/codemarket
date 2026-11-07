@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>이슈 · ExcelBot Pro — Codemarket</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
+  <style>
+    .issue-title { font-weight: 700; font-size: 15px; }
+    .issue-title:hover { color: var(--primary); }
+    .issue-meta { font-size: 12px; color: var(--text-3); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .likes { font-size: 13px; color: var(--text-2); white-space: nowrap; }
+    .list-item.selected { background: var(--primary-50); }
+  </style>
+</head>
+<body>
+<header id="gnb" data-active="market"></header>
+
+<main class="container page">
+  <!-- Product mini header -->
+  <div class="card card-pad mb-24 row-between wrap">
+    <a href="product.html" class="row">
+      <div class="th-1" style="width:56px;height:56px;border-radius:var(--radius-sm);display:grid;place-items:center;font-size:24px">📊</div>
+      <div>
+        <div class="row wrap"><span class="badge badge-exe">실행파일</span><span class="badge badge-outline mono">v2.3.1</span></div>
+        <div class="bold mt-8">ExcelBot Pro — 엑셀 반복작업 자동화</div>
+        <div class="xs muted">박지훈 <span class="verified">✔</span> · 이슈 응답률 98% · 평균 해결 2.1일</div>
+      </div>
+    </a>
+    <a href="product.html" class="btn btn-outline btn-sm">상품 페이지로</a>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <a class="tab" href="product.html">소개</a>
+    <a class="tab" href="product.html#versions">버전 <span class="count">14</span></a>
+    <a class="tab" href="product.html#reviews">리뷰 <span class="count">312</span></a>
+    <span class="tab active">이슈 <span class="count">3 열림</span></span>
+  </div>
+
+  <div class="layout-aside" style="grid-template-columns: 1fr 1.15fr">
+    <!-- Issue list -->
+    <section>
+      <div class="row-between wrap mb-16">
+        <div class="seg" role="group" aria-label="상태 필터">
+          <button class="active">열림 3</button><button>해결됨 27</button><button>전체 32</button>
+        </div>
+        <button class="btn btn-primary btn-sm" data-modal-open="new-issue">+ 새 이슈</button>
+      </div>
+      <div class="row wrap mb-16">
+        <button class="chip active" data-toggle style="height:30px">🐞 버그</button>
+        <button class="chip active" data-toggle style="height:30px">💡 개선 제안</button>
+        <button class="chip active" data-toggle style="height:30px">❓ 질문</button>
+        <select class="select" style="width:auto;height:30px;margin-left:auto;font-size:13px" aria-label="정렬"><option>최신순</option><option>공감순</option></select>
+      </div>
+
+      <div class="card">
+        <div class="list-item selected">
+          <span class="issue-state state-resolved">✓</span>
+          <div style="flex:1">
+            <a href="#issue-42" class="issue-title">병합 셀이 있는 시트에서 정렬 실행 시 프로그램이 멈춥니다</a>
+            <div class="issue-meta">#42 · <span class="badge badge-danger">버그</span><span class="badge badge-success">구매 인증</span> 윤** · 10월 15일 · <span class="badge badge-ai">v2.3.1에서 해결</span></div>
+          </div>
+          <span class="likes">👍 18 · 💬 6</span>
+        </div>
+        <div class="list-item">
+          <span class="issue-state state-progress">●</span>
+          <div style="flex:1">
+            <a href="#" class="issue-title">구글 시트 파일도 직접 불러올 수 있으면 좋겠어요</a>
+            <div class="issue-meta">#47 · <span class="badge badge-primary">개선 제안</span><span class="badge badge-success">구매 인증</span> 서** · 10월 28일 · <span class="badge badge-warning">진행 중</span><span class="tag" style="height:20px;font-size:11px">v2.4 예정</span></div>
+          </div>
+          <span class="likes">👍 34 · 💬 4</span>
+        </div>
+        <div class="list-item">
+          <span class="issue-state state-open">○</span>
+          <div style="flex:1">
+            <a href="#" class="issue-title">예약 실행이 절전 모드 후 동작하지 않아요</a>
+            <div class="issue-meta">#49 · <span class="badge badge-danger">버그</span><span class="badge badge-success">구매 인증</span> 김민준 · 11월 2일 · <span class="badge badge-gray">확인됨</span></div>
+          </div>
+          <span class="likes">👍 5 · 💬 2</span>
+        </div>
+        <div class="list-item">
+          <span class="issue-state state-open">○</span>
+          <div style="flex:1">
+            <a href="#" class="issue-title">라이선스를 다른 PC로 옮기는 방법이 궁금합니다</a>
+            <div class="issue-meta">#50 · <span class="badge badge-gray">질문</span><span class="badge badge-success">구매 인증</span> 장** · 11월 3일 · <span class="badge badge-success">열림</span></div>
+          </div>
+          <span class="likes">👍 2 · 💬 0</span>
+        </div>
+        <div class="list-item">
+          <span class="issue-state state-open">🔒</span>
+          <div style="flex:1">
+            <span class="issue-title muted">비공개 이슈 (보안 관련)</span>
+            <div class="issue-meta">#48 · 작성자·판매자·운영자만 볼 수 있어요</div>
+          </div>
+        </div>
+        <div class="list-item">
+          <span class="issue-state state-rejected">✕</span>
+          <div style="flex:1">
+            <a href="#" class="issue-title muted">macOS 버전도 만들어 주세요</a>
+            <div class="issue-meta">#44 · <span class="badge badge-primary">개선 제안</span> 문** · 10월 20일 · <span class="badge badge-gray">반려</span> Excel COM 의존으로 지원 불가</div>
+          </div>
+          <span class="likes">👍 21 · 💬 3</span>
+        </div>
+      </div>
+      <nav class="pagination" aria-label="페이지"><a href="#">‹</a><a href="#" class="active">1</a><a href="#">2</a><a href="#">3</a><a href="#">›</a></nav>
+    </section>
+
+    <!-- Issue detail -->
+    <section id="issue-42" class="card">
+      <div class="card-body">
+        <div class="row wrap mb-8">
+          <span class="badge badge-ai">✓ 해결됨 · v2.3.1</span>
+          <span class="badge badge-danger">🐞 버그</span>
+          <span class="tag" style="height:22px;font-size:12px">정렬</span>
+          <span class="tag" style="height:22px;font-size:12px">안정성</span>
+        </div>
+        <h2 style="font-size:20px;line-height:1.4">병합 셀이 있는 시트에서 정렬 실행 시 프로그램이 멈춥니다 <span class="subtle">#42</span></h2>
+        <dl class="kv small mt-16 mb-16">
+          <dt>발생 버전</dt><dd class="mono">v2.3.0</dd>
+          <dt>환경</dt><dd>Windows 11 23H2 · Excel 2021</dd>
+        </dl>
+        <div class="divider"></div>
+
+        <div class="stack" style="gap:16px">
+          <div class="comment">
+            <span class="avatar avatar-sm">윤</span>
+            <div class="comment-box">
+              <div class="comment-head"><b>윤**</b><span class="badge badge-success">구매 인증</span><span class="subtle">작성자 · 10월 15일</span></div>
+              <div class="comment-body prose">
+                <p>A1:C1이 병합된 시트에서 녹화된 "B열 오름차순 정렬"을 재생하면 응답 없음 상태가 됩니다.</p>
+                <p><b>재현 방법</b></p>
+                <ul><li>병합 셀이 포함된 시트 열기</li><li>정렬 작업 녹화 후 재생</li></ul>
+                <div class="th-6" style="height:110px;border-radius:var(--radius-sm);display:grid;place-items:center;color:var(--text-3)">🖼️ screenshot.png</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-event">🏷️ <b>박지훈</b>님이 상태를 <span class="badge badge-gray">확인됨</span>으로 변경 · 10월 15일</div>
+
+          <div class="comment">
+            <span class="avatar avatar-sm">박</span>
+            <div class="comment-box">
+              <div class="comment-head seller"><b>박지훈</b><span class="badge badge-primary">판매자</span><span class="subtle">10월 15일</span></div>
+              <div class="comment-body">제보 감사합니다! 재현됩니다. 병합 영역 감지 로직에서 무한 루프가 발생하네요. 이번 주 안에 수정 버전 올리겠습니다.</div>
+            </div>
+          </div>
+
+          <div class="timeline-event">🔧 <b>박지훈</b>님이 상태를 <span class="badge badge-warning">진행 중</span>으로 변경 · 10월 17일</div>
+
+          <div class="comment">
+            <span class="avatar avatar-sm">서</span>
+            <div class="comment-box">
+              <div class="comment-head"><b>서**</b><span class="badge badge-success">구매 인증</span><span class="subtle">10월 18일</span></div>
+              <div class="comment-body">저도 같은 문제 겪었어요. 임시로 병합 해제 후 쓰고 있습니다 👍</div>
+            </div>
+          </div>
+
+          <div class="timeline-event">✅ <b>박지훈</b>님이 <span class="badge badge-ai">v2.3.1</span>에서 이 이슈를 <b>해결됨</b>으로 표시 · 10월 21일</div>
+
+          <div class="comment">
+            <span class="avatar avatar-sm">박</span>
+            <div class="comment-box">
+              <div class="comment-head seller"><b>박지훈</b><span class="badge badge-primary">판매자</span><span class="subtle">10월 21일</span></div>
+              <div class="comment-body">v2.3.1에서 수정했습니다. 내 정보 › 구매 내역에서 새 버전을 받아주세요. 문제가 계속되면 재오픈해 주세요!</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="row-between wrap mb-16">
+          <button class="btn btn-outline btn-sm">👍 공감 18</button>
+          <span class="xs subtle">해결된 이슈는 작성자가 1회 재오픈할 수 있어요</span>
+        </div>
+        <div class="comment">
+          <span class="avatar avatar-sm">김</span>
+          <div style="flex:1">
+            <textarea class="textarea" style="min-height:80px" placeholder="댓글을 입력하세요 (마크다운 지원)"></textarea>
+            <div class="row-between mt-8"><button class="btn btn-ghost btn-sm">📎 이미지 첨부</button><button class="btn btn-primary btn-sm">댓글 작성</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- New issue modal -->
+<div class="modal-backdrop" id="new-issue">
+  <div class="modal" role="dialog" aria-labelledby="ni-title" style="max-width:600px">
+    <div class="modal-head"><h3 id="ni-title">새 이슈 작성</h3><button class="icon-btn" data-modal-close aria-label="닫기">✕</button></div>
+    <div class="modal-body">
+      <div class="alert alert-info small mb-16"><span>ℹ️</span><div>이슈는 <b>이 상품을 구매한 회원</b>만 작성할 수 있어요. 작성한 이슈에는 "구매 인증" 배지가 표시됩니다.</div></div>
+      <div class="field">
+        <span class="label">유형<span class="req">*</span></span>
+        <div class="seg"><button class="active">🐞 버그</button><button>💡 개선 제안</button><button>❓ 질문</button></div>
+      </div>
+      <div class="field"><label class="label" for="ni-t">제목<span class="req">*</span></label><input class="input" id="ni-t" placeholder="문제를 한 문장으로 요약해 주세요"></div>
+      <div class="grid grid-2" style="gap:12px">
+        <div class="field"><label class="label" for="ni-v">발생 버전</label><select class="select" id="ni-v"><option>v2.3.1 (최신)</option><option>v2.3.0</option></select></div>
+        <div class="field"><label class="label" for="ni-e">환경</label><input class="input" id="ni-e" placeholder="예: Windows 11, Excel 2021"></div>
+      </div>
+      <div class="field"><label class="label" for="ni-b">내용<span class="req">*</span></label><textarea class="textarea" id="ni-b" placeholder="재현 방법, 기대 동작, 실제 동작을 적어주세요 (마크다운 지원)"></textarea></div>
+      <div class="dropzone small">📎 이미지를 끌어다 놓거나 클릭해 첨부 (최대 5장)</div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-modal-close>취소</button><button class="btn btn-primary" data-modal-close>이슈 등록</button></div>
+  </div>
+</div>
+
+<footer id="footer"></footer>
+</body>
+</html>

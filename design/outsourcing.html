@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>외주 — 요청 게시판 | Codemarket</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
+</head>
+<body>
+<header id="gnb" data-active="outsourcing"></header>
+
+<main class="container page">
+  <div class="row-between wrap mb-16">
+    <div>
+      <h1 class="page-title">외주</h1>
+      <p class="page-desc" style="margin-bottom:0">공개 요청으로 여러 제작자의 제안을 받거나, 원하는 제작자에게 직접 맡기세요.</p>
+    </div>
+    <a href="ai-estimate.html" class="btn btn-outline"><span class="ai-mark">✦</span> 먼저 AI로 예상 견적 보기</a>
+  </div>
+
+  <div data-tabs>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="board">공개 요청 게시판 <span class="count">128</span></button>
+      <button class="tab" data-tab="write">요청 작성</button>
+    </div>
+
+    <!-- Board -->
+    <div class="tab-panel active" data-panel="board">
+      <div class="layout-sidebar">
+        <aside class="card card-pad">
+          <div class="label mb-8">플랫폼</div>
+          <div class="stack" style="gap:6px">
+            <label class="checkbox"><input type="checkbox" checked> 웹</label>
+            <label class="checkbox"><input type="checkbox" checked> 모바일 앱</label>
+            <label class="checkbox"><input type="checkbox" checked> PC 프로그램</label>
+            <label class="checkbox"><input type="checkbox"> 기타</label>
+          </div>
+          <div class="divider"></div>
+          <div class="label mb-8">예산</div>
+          <div class="stack" style="gap:6px">
+            <label class="checkbox"><input type="radio" name="b" checked> 전체</label>
+            <label class="checkbox"><input type="radio" name="b"> 100만원 미만</label>
+            <label class="checkbox"><input type="radio" name="b"> 100 ~ 500만원</label>
+            <label class="checkbox"><input type="radio" name="b"> 500만원 이상</label>
+          </div>
+          <div class="divider"></div>
+          <div class="label mb-8">상태</div>
+          <label class="checkbox"><input type="checkbox" checked> 모집 중만 보기</label>
+        </aside>
+
+        <div>
+          <div class="row-between mb-16">
+            <span class="small muted">모집 중 <b>86</b>건</span>
+            <select class="select" style="width:auto;height:36px"><option>최신순</option><option>예산 높은순</option><option>마감 임박순</option><option>제안 적은순</option></select>
+          </div>
+          <div class="card">
+            <a href="#" class="list-item">
+              <div style="flex:1">
+                <div class="row wrap mb-8"><span class="badge badge-success">모집 중</span><span class="badge badge-gray">모바일 앱</span><span class="badge badge-ai">✦ AI 견적 첨부</span></div>
+                <div class="bold">동네 헬스장 회원 출석·PT 예약 앱</div>
+                <p class="small muted mt-8">회원은 QR로 출석 체크하고 PT 예약, 트레이너는 일정 관리. 관리자 웹에서 회원권 만료 알림까지 필요합니다.</p>
+                <div class="row wrap small muted mt-8"><span>💰 400 ~ 600만원</span><span>· 📅 2027.01.31 마감</span><span>· 🙋 제안 7</span><span>· 2시간 전</span></div>
+              </div>
+            </a>
+            <a href="#" class="list-item">
+              <div style="flex:1">
+                <div class="row wrap mb-8"><span class="badge badge-success">모집 중</span><span class="badge badge-gray">PC 프로그램</span></div>
+                <div class="bold">스마트스토어 주문 → 택배 송장 자동 등록 프로그램</div>
+                <p class="small muted mt-8">하루 200건 정도 주문을 엑셀로 내려받아 송장 출력 후 다시 업로드하는 작업을 자동화하고 싶어요.</p>
+                <div class="row wrap small muted mt-8"><span>💰 150 ~ 250만원</span><span>· 📅 2026.12.15 마감</span><span>· 🙋 제안 12</span><span>· 5시간 전</span></div>
+              </div>
+            </a>
+            <a href="#" class="list-item">
+              <div style="flex:1">
+                <div class="row wrap mb-8"><span class="badge badge-success">모집 중</span><span class="badge badge-gray">웹</span></div>
+                <div class="bold">학원 수강생 성적 관리 & 학부모 리포트 웹</div>
+                <p class="small muted mt-8">강사가 시험 점수 입력하면 학부모에게 월간 리포트(그래프)를 카카오톡으로 보내는 기능이 핵심입니다.</p>
+                <div class="row wrap small muted mt-8"><span>💰 300 ~ 450만원</span><span>· 📅 2026.12.31 마감</span><span>· 🙋 제안 4</span><span>· 어제</span></div>
+              </div>
+            </a>
+            <a href="#" class="list-item">
+              <div style="flex:1">
+                <div class="row wrap mb-8"><span class="badge badge-warning">마감 임박</span><span class="badge badge-gray">웹</span></div>
+                <div class="bold">기존 워드프레스 쇼핑몰 → 반응형 리뉴얼</div>
+                <p class="small muted mt-8">상품 300개, 결제는 기존 PG 유지. 모바일 화면 개선과 속도 최적화가 목적입니다.</p>
+                <div class="row wrap small muted mt-8"><span>💰 200 ~ 350만원</span><span>· 📅 D-2</span><span>· 🙋 제안 19</span><span>· 3일 전</span></div>
+              </div>
+            </a>
+            <a href="#" class="list-item">
+              <div style="flex:1">
+                <div class="row wrap mb-8"><span class="badge badge-gray">모집 완료</span><span class="badge badge-gray">기타</span></div>
+                <div class="bold muted">사내 문서 검색용 AI 챗봇 (사내 서버 설치형)</div>
+                <div class="row wrap small subtle mt-8"><span>💰 800 ~ 1,200만원</span><span>· 제작자 선정 완료</span></div>
+              </div>
+            </a>
+          </div>
+          <nav class="pagination" aria-label="페이지">
+            <a href="#">‹</a><a href="#" class="active">1</a><a href="#">2</a><a href="#">3</a><a href="#">4</a><a href="#">›</a>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <!-- Write -->
+    <div class="tab-panel" data-panel="write">
+      <div class="layout-aside">
+        <form class="card card-pad" onsubmit="return false;">
+          <div class="alert alert-ai mb-24">
+            <span>✦</span>
+            <div><b>AI 견적에서 가져온 내용</b>이 미리 채워졌어요. 예상 견적 <b>320만 ~ 560만원 · 6~9주</b> 결과가 요청서에 함께 첨부됩니다. <a href="ai-estimate.html" style="text-decoration:underline">견적 다시 보기</a></div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="title">요청 제목<span class="req">*</span></label>
+            <input id="title" class="input" value="미용실 예약 관리 앱 제작">
+          </div>
+
+          <div class="field">
+            <label class="label" for="body">요구사항<span class="req">*</span></label>
+            <textarea id="body" class="textarea" style="min-height:200px">미용실 예약 앱이 필요합니다.
+- 손님: 모바일 앱에서 디자이너·시술·시간을 골라 예약, 예약 하루 전 알림
+- 사장님: 웹에서 예약 현황(캘린더), 디자이너별 스케줄, 매출 통계 확인
+- 카카오 로그인, 노쇼 방지용 예약금 결제(선택)
+현재 매장은 1곳이지만 2호점 오픈 예정이라 지점 추가가 가능하면 좋겠습니다.</textarea>
+            <span class="hint">마크다운을 지원합니다. 참고 앱이나 화면 캡처가 있으면 아래에 첨부해 주세요.</span>
+          </div>
+
+          <div class="field">
+            <span class="label">플랫폼<span class="req">*</span></span>
+            <div class="row wrap">
+              <button type="button" class="chip active" data-toggle>웹</button>
+              <button type="button" class="chip active" data-toggle>모바일 앱</button>
+              <button type="button" class="chip" data-toggle>PC 프로그램</button>
+              <button type="button" class="chip" data-toggle>잘 모르겠어요</button>
+            </div>
+          </div>
+
+          <div class="grid grid-2">
+            <div class="field">
+              <label class="label">예산 범위<span class="req">*</span></label>
+              <div class="input-group"><input class="input" value="3,500,000"><span class="muted" style="align-self:center">~</span><input class="input" value="5,000,000"></div>
+              <span class="hint">원 단위 · AI 예상 견적: 320만 ~ 560만원</span>
+            </div>
+            <div class="field">
+              <label class="label" for="due">희망 마감일</label>
+              <input id="due" type="date" class="input" value="2027-02-28">
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label">요청 방식<span class="req">*</span></span>
+            <div class="radio-cards grid-2" style="display:grid">
+              <label class="radio-card"><input type="radio" name="mode" checked><div><b>공개 요청</b><div class="small muted">게시판에 올려 여러 제작자의 제안을 받아요.</div></div></label>
+              <label class="radio-card"><input type="radio" name="mode"><div><b>제작자 지정</b><div class="small muted">특정 제작자에게만 보내고 바로 채팅을 시작해요.</div></div></label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label">첨부 파일</span>
+            <div class="dropzone">📎 파일을 끌어다 놓거나 <b style="color:var(--primary)">클릭해서 선택</b><div class="xs subtle mt-8">최대 100MB · 이미지, PDF, 문서</div></div>
+          </div>
+
+          <label class="checkbox mb-24"><input type="checkbox" checked> 계약 전 연락처·계좌 등 직거래 정보를 공유하지 않으며, 위반 시 이용이 제한될 수 있음에 동의합니다.</label>
+
+          <div class="row" style="justify-content:flex-end">
+            <button class="btn btn-ghost">임시 저장</button>
+            <button class="btn btn-primary btn-lg">요청 등록하기</button>
+          </div>
+        </form>
+
+        <aside class="stack sticky">
+          <div class="card card-pad">
+            <h3 class="bold mb-16" style="font-size:16px">진행 순서</h3>
+            <div class="steps">
+              <div class="step current"><div class="step-dot">1</div><div><b class="small">요청 등록</b><div class="xs muted">공개 또는 지정</div></div></div>
+              <div class="step"><div class="step-dot">2</div><div><b class="small">제안 · 채팅</b><div class="xs muted">제작자와 요구사항 조율</div></div></div>
+              <div class="step"><div class="step-dot">3</div><div><b class="small">견적 카드 수락</b><div class="xs muted">계약서 자동 생성</div></div></div>
+              <div class="step"><div class="step-dot">4</div><div><b class="small">에스크로 결제</b><div class="xs muted">단계별 승인 후 지급</div></div></div>
+            </div>
+          </div>
+          <div class="alert alert-info small"><span>🔒</span><div>대금은 플랫폼이 보관하고, 승인한 단계만큼만 제작자에게 지급됩니다. 승인 전 단계는 해지 시 환불돼요.</div></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer id="footer"></footer>
+</body>
+</html>

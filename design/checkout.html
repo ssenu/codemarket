@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>결제 — Codemarket</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
+  <style>
+    .pay-methods { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .pay-methods .radio-card { flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 14px 8px; font-size: 13px; font-weight: 600; }
+    .pay-methods .radio-card input { position: absolute; opacity: 0; }
+    .pay-methods .radio-card { position: relative; }
+    .pay-ico { font-size: 22px; }
+    .sum-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; }
+    .sum-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 700; }
+    .sum-total .price { font-size: 24px; color: var(--primary); }
+    @media (max-width: 720px) { .pay-methods { grid-template-columns: repeat(3, 1fr); } }
+  </style>
+</head>
+<body>
+<header id="gnb" data-active="market"></header>
+
+<main class="container page">
+  <nav class="small muted mb-16"><a href="product.html">← 상품으로 돌아가기</a></nav>
+  <h1 class="page-title">주문 / 결제</h1>
+  <p class="page-desc">결제 정보를 확인하고 결제를 진행해 주세요.</p>
+
+  <div class="layout-aside">
+    <div class="stack" style="gap:20px">
+      <!-- Order item -->
+      <section class="card">
+        <div class="card-head"><h3>주문 상품</h3></div>
+        <div class="card-body row" style="align-items:flex-start;gap:16px">
+          <div class="th-1" style="width:88px;height:64px;border-radius:var(--radius-sm);display:grid;place-items:center;font-size:28px;flex-shrink:0">📊</div>
+          <div style="flex:1">
+            <div class="row wrap mb-8"><span class="badge badge-exe">실행파일</span><span class="badge badge-outline mono">v2.3.1</span></div>
+            <div class="bold">ExcelBot Pro — 엑셀 반복작업 자동화</div>
+            <div class="small muted">판매자 박지훈 <span class="verified">✔</span></div>
+          </div>
+          <div class="price">₩29,000</div>
+        </div>
+      </section>
+
+      <!-- License -->
+      <section class="card">
+        <div class="card-head"><h3>라이선스</h3><a href="#" class="small muted" data-modal-open="license-modal">라이선스 조항 보기</a></div>
+        <div class="card-body">
+          <div class="radio-cards">
+            <label class="radio-card"><input type="radio" name="lic" checked>
+              <div style="flex:1"><div class="row-between"><b>라이선스 키 · 1대</b><span class="price">₩29,000</span></div><div class="xs muted">PC 1대 활성화 · 2.x 업데이트 무료</div></div>
+            </label>
+            <label class="radio-card"><input type="radio" name="lic">
+              <div style="flex:1"><div class="row-between"><b>라이선스 키 · 3대</b><span class="price">₩59,000</span></div><div class="xs muted">PC 3대 활성화 · 팀 사용 추천</div></div>
+            </label>
+          </div>
+          <p class="xs subtle mt-8">결제 완료 후 <b>내 정보 › 구매 내역</b>에서 라이선스 키와 다운로드 링크를 확인할 수 있어요.</p>
+        </div>
+      </section>
+
+      <!-- Payment method -->
+      <section class="card">
+        <div class="card-head"><h3>결제 수단</h3></div>
+        <div class="card-body">
+          <div class="pay-methods mb-16">
+            <label class="radio-card"><input type="radio" name="pay" checked><span class="pay-ico">💳</span>신용·체크카드</label>
+            <label class="radio-card"><input type="radio" name="pay"><span class="pay-ico">🏦</span>계좌이체</label>
+            <label class="radio-card"><input type="radio" name="pay"><span class="pay-ico" style="color:#191919;background:#fee500;border-radius:6px;padding:0 6px">K</span>카카오페이</label>
+            <label class="radio-card"><input type="radio" name="pay"><span class="pay-ico" style="color:#fff;background:#03c75a;border-radius:6px;padding:0 6px">N</span>네이버페이</label>
+            <label class="radio-card"><input type="radio" name="pay"><span class="pay-ico" style="color:#fff;background:#0064ff;border-radius:6px;padding:0 6px">T</span>토스페이</label>
+          </div>
+          <div class="grid grid-2" style="gap:12px">
+            <div class="field"><label class="label" for="card">카드사</label><select class="select" id="card"><option>카드사 선택</option><option>신한카드</option><option>KB국민카드</option><option>현대카드</option><option>삼성카드</option></select></div>
+            <div class="field"><label class="label" for="inst">할부</label><select class="select" id="inst"><option>일시불</option><option>2개월</option><option>3개월</option></select></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Refund notice -->
+      <section class="alert alert-warning" style="flex-direction:column;gap:10px">
+        <div class="row"><span>⚠️</span><b>디지털 콘텐츠 청약철회 제한 안내</b></div>
+        <ul class="small" style="list-style:disc;padding-left:20px;color:var(--text)">
+          <li><b>다운로드 또는 라이선스 키 확인 전</b>에는 언제든 전액 환불됩니다.</li>
+          <li>다운로드 또는 키 확인 이후에는 디지털 콘텐츠 특성상 <b>청약철회가 제한</b>됩니다 (전자상거래법 제17조 제2항).</li>
+          <li>단, 상품 설명과 실제 내용이 다르거나 정상 동작하지 않는 경우 운영자 확인 후 환불받을 수 있습니다.</li>
+          <li>환불 시 라이선스 키는 무효화되고 다운로드 권한이 회수됩니다.</li>
+        </ul>
+      </section>
+
+      <section class="card card-pad stack" style="gap:10px">
+        <label class="checkbox"><input type="checkbox"> <span><b>[필수]</b> 위 청약철회 제한 내용을 확인했으며 이에 동의합니다.</span></label>
+        <label class="checkbox"><input type="checkbox"> <span><b>[필수]</b> 라이선스 조항 및 구매 조건에 동의합니다.</span></label>
+        <label class="checkbox"><input type="checkbox"> <span><b>[필수]</b> 개인정보 제3자(판매자) 제공에 동의합니다.</span></label>
+      </section>
+    </div>
+
+    <!-- Summary -->
+    <aside class="sticky stack" style="gap:16px">
+      <div class="card card-pad">
+        <h3 class="mb-16" style="font-size:16px">결제 금액</h3>
+        <div class="sum-row"><span class="muted">상품 금액</span><span>₩29,000</span></div>
+        <div class="sum-row"><span class="muted">안전결제 수수료</span><span><s class="subtle">₩870</s> <b class="up">₩0</b></span></div>
+        <div class="sum-row"><span class="muted">쿠폰 할인</span><span class="subtle">사용 가능한 쿠폰 없음</span></div>
+        <div class="divider"></div>
+        <div class="sum-total"><span>총 결제 금액</span><span class="price">₩29,000</span></div>
+        <p class="xs subtle mt-8" style="text-align:right">부가세(VAT) ₩2,636 포함</p>
+        <a href="mypage.html" class="btn btn-primary btn-lg btn-block mt-16">₩29,000 결제하기</a>
+      </div>
+
+      <div class="card card-pad">
+        <div class="row mb-8"><span style="font-size:20px">🔒</span><b>에스크로 안전결제</b></div>
+        <p class="small muted">결제 대금은 PG사 에스크로에 보관되며, <b>구매 확정</b>(첫 다운로드 또는 결제 후 7일) 이후에 판매자에게 정산됩니다.</p>
+      </div>
+
+      <p class="xs subtle">Codemarket은 통신판매중개자로서 거래 당사자가 아니며, 상품 정보와 거래에 대한 책임은 판매자에게 있습니다. 결제는 토스페이먼츠를 통해 처리되며 카드 정보는 저장되지 않습니다.</p>
+    </aside>
+  </div>
+</main>
+
+<!-- License modal -->
+<div class="modal-backdrop" id="license-modal">
+  <div class="modal" role="dialog" aria-labelledby="lic-title">
+    <div class="modal-head"><h3 id="lic-title">라이선스 조항 (실행파일 · 라이선스 키)</h3><button class="icon-btn" data-modal-close aria-label="닫기">✕</button></div>
+    <div class="modal-body prose small">
+      <p><b>1. 사용 범위</b> — 구매자는 선택한 기기 수 범위에서 본 소프트웨어를 설치·사용할 수 있습니다.</p>
+      <p><b>2. 금지 사항</b> — 라이선스 키 공유·재판매, 역설계, 무단 재배포를 금지합니다.</p>
+      <p><b>3. 업데이트</b> — 동일 메이저 버전(2.x) 내 업데이트는 무료로 제공됩니다.</p>
+      <p><b>4. 책임 제한</b> — 판매자는 소프트웨어 사용으로 인한 간접 손해에 대해 책임지지 않습니다.</p>
+      <div class="alert alert-info xs"><span>ℹ️</span><div>소스코드 상품은 <b>개인용 / 상업용 / 확장(재배포)</b> 등급별로 별도 조항이 적용됩니다.</div></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-primary" data-modal-close>확인</button></div>
+  </div>
+</div>
+
+<footer id="footer"></footer>
+</body>
+</html>

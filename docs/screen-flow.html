@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codemarket 화면 설계 초안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: 청사진(blueprint) 같은 검토 문서. 왼쪽 화면 색인 + 본문(연결도 → 핵심 흐름 → 화면별 명세+와이어프레임).
+   영역 색은 화면 그룹을 구분하는 데만 쓰고, 나머지는 잉크·선으로 조용하게. */
+:root {
+  --ground: #f4f5f8;
+  --surface: #ffffff;
+  --ink: #18203a;
+  --ink-2: #4b5571;
+  --ink-3: #6b7490;
+  --line: #dce0e9;
+  --navy: #1e3a8a;
+  /* 영역 색 (명도도 서로 다르게) */
+  --a-entry: #18203a;
+  --a-market: #1e3a8a;
+  --a-ai: #5b45d6;
+  --a-out: #0f6f66;
+  --a-acct: #56627a;
+  --a-admin: #a14d06;
+  /* 와이어프레임 */
+  --wf-bg: #ffffff;
+  --wf-fill: #eceff5;
+  --wf-fill-2: #e1e6ef;
+  --wf-acc: #dfe7fb;
+  --wf-ai: #e8e4fd;
+  --wf-ok: #dcf1ec;
+  --wf-warn: #fcefd9;
+  --wf-text: #5d6782;
+  --font: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0e1322; --surface: #151b2e; --ink: #e6e9f3; --ink-2: #a3abc2; --ink-3: #8790aa; --line: #283152;
+    --navy: #8fb0ff; --a-entry: #e6e9f3; --a-market: #8fb0ff; --a-ai: #b1a6ff; --a-out: #4fd0bd; --a-acct: #aab6cb; --a-admin: #f2a552;
+    --wf-bg: #11172a; --wf-fill: #1f2741; --wf-fill-2: #29324f; --wf-acc: #1d2c5c; --wf-ai: #2a2458; --wf-ok: #12352f; --wf-warn: #3a2a12; --wf-text: #9aa3bd;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0e1322; --surface: #151b2e; --ink: #e6e9f3; --ink-2: #a3abc2; --ink-3: #8790aa; --line: #283152;
+  --navy: #8fb0ff; --a-entry: #e6e9f3; --a-market: #8fb0ff; --a-ai: #b1a6ff; --a-out: #4fd0bd; --a-acct: #aab6cb; --a-admin: #f2a552;
+  --wf-bg: #11172a; --wf-fill: #1f2741; --wf-fill-2: #29324f; --wf-acc: #1d2c5c; --wf-ai: #2a2458; --wf-ok: #12352f; --wf-warn: #3a2a12; --wf-text: #9aa3bd;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.65; }
+a { color: var(--navy); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.3; }
+code, .mono { font-family: var(--mono); font-size: 13px; }
+
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); max-width: 1440px; margin: 0 auto; }
+
+/* ---------- Index ---------- */
+.index { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 28px 20px 40px 28px; border-right: 1px solid var(--line); }
+.index .brand { font-weight: 700; font-size: 17px; letter-spacing: -0.02em; margin-bottom: 2px; }
+.index .brand-sub { color: var(--ink-3); font-size: 13px; margin-bottom: 24px; }
+.index nav { display: flex; flex-direction: column; gap: 18px; }
+.index .grp-name { font-size: 12px; font-weight: 600; color: var(--ink-3); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+.index .grp-name i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); display: inline-block; }
+.index ul { list-style: none; margin: 0; padding: 0; }
+.index li a { display: flex; gap: 10px; padding: 4px 8px; margin-left: -8px; border-radius: 6px; color: var(--ink-2); text-decoration: none; font-size: 14px; }
+.index li a:hover { background: var(--surface); color: var(--ink); }
+.index li a .mono { color: var(--ink-3); font-size: 12px; min-width: 28px; padding-top: 2px; }
+.index .top-links a { display: block; font-size: 14px; color: var(--ink-2); text-decoration: none; padding: 4px 0; }
+.index .top-links a:hover { color: var(--ink); }
+
+main { padding: 40px 48px 96px; min-width: 0; display: flex; flex-direction: column; gap: 72px; }
+
+/* ---------- Header ---------- */
+.doc-head { display: flex; flex-direction: column; gap: 16px; max-width: 880px; }
+.doc-head h1 { font-size: 38px; letter-spacing: -0.03em; font-weight: 700; }
+.doc-head p { margin: 0; color: var(--ink-2); max-width: 64ch; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 14px; color: var(--ink-2); }
+.meta b { color: var(--ink); font-weight: 600; margin-right: 6px; }
+
+section > h2 { font-size: 24px; letter-spacing: -0.02em; margin-bottom: 8px; }
+section > .lede { color: var(--ink-2); margin: 0 0 24px; max-width: 70ch; }
+
+/* ---------- Flow map ---------- */
+.map { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; overflow-x: auto; }
+.map svg { display: block; width: 100%; min-width: 960px; height: auto; color: var(--ink); font-family: var(--font); }
+.map .band { fill: var(--ground); }
+.map .band-label { font-size: 12px; font-weight: 600; fill: var(--ink-3); }
+.map .node rect.box { fill: var(--surface); stroke: var(--c); stroke-width: 1.5; }
+.map .node rect.bar { fill: var(--c); }
+.map .node .id { font-family: var(--mono); font-size: 11px; fill: var(--ink-3); }
+.map .node .nm { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.map .node:hover rect.box { stroke-width: 2.5; }
+.map .edge { fill: none; stroke: var(--ink-3); stroke-width: 1.3; }
+.map .elabel { font-size: 11px; fill: var(--ink-2); }
+.map .elabel-bg { fill: var(--surface); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 14px; font-size: 13px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 14px; height: 10px; border-radius: 2px; border: 1.5px solid var(--c); border-top-width: 4px; }
+
+/* ---------- Journeys ---------- */
+.journeys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.journey { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+.journey h3 { font-size: 16px; margin-bottom: 4px; }
+.journey p { margin: 0 0 14px; font-size: 14px; color: var(--ink-2); }
+.journey ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; counter-reset: s; }
+.journey li { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.journey li + li::before { content: ""; width: 14px; height: 1.5px; background: var(--ink-3); display: inline-block; margin-right: 2px; }
+.journey li a { text-decoration: none; color: var(--ink); border: 1px solid var(--line); border-left: 3px solid var(--c); border-radius: 6px; padding: 3px 9px; background: var(--ground); }
+.journey li a:hover { border-color: var(--c); }
+.journey li small { color: var(--ink-3); }
+
+/* ---------- Screen spec ---------- */
+.area-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid var(--c); }
+.area-head h2 { font-size: 22px; letter-spacing: -0.02em; }
+.area-head span { color: var(--ink-3); font-size: 14px; }
+.screens { display: flex; flex-direction: column; gap: 28px; }
+.screen { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); overflow: hidden; }
+.spec { padding: 24px 24px 26px; display: flex; flex-direction: column; gap: 16px; border-right: 1px solid var(--line); }
+.spec-top { display: flex; flex-direction: column; gap: 4px; }
+.spec-id { display: flex; gap: 10px; align-items: center; font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+.spec-id b { color: var(--c); font-weight: 500; }
+.spec h3 { font-size: 20px; letter-spacing: -0.02em; }
+.spec .purpose { margin: 0; font-size: 14px; color: var(--ink-2); }
+.spec h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.spec ul { margin: 0; padding-left: 18px; font-size: 14px; color: var(--ink-2); }
+.spec ul li { margin-bottom: 2px; }
+.goes { list-style: none; padding: 0 !important; display: flex; flex-direction: column; gap: 4px; }
+.goes li { display: flex; gap: 8px; align-items: baseline; }
+.goes a { font-family: var(--mono); font-size: 12px; text-decoration: none; border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; color: var(--ink); white-space: nowrap; }
+.goes a:hover { border-color: var(--navy); }
+.note { font-size: 13px; color: var(--ink-2); background: var(--ground); border-radius: 8px; padding: 10px 12px; }
+.note b { color: var(--ink); }
+
+.canvas { padding: 24px; background: var(--ground); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.canvas-cap { font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; gap: 8px; }
+
+/* ---------- Wireframe primitives ---------- */
+.wf { background: var(--wf-bg); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 11px; color: var(--wf-text); line-height: 1.4; }
+.wf-gnb { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+.wf-logo { width: 62px; height: 12px; border-radius: 3px; background: var(--navy); opacity: .85; }
+.wf-menu { display: flex; gap: 10px; font-size: 10.5px; }
+.wf-menu .on { color: var(--ink); font-weight: 600; }
+.wf-gsearch { margin-left: auto; width: 140px; height: 18px; border-radius: 9px; background: var(--wf-fill); }
+.wf-icons { display: flex; gap: 6px; }
+.wf-icons i { width: 14px; height: 14px; border-radius: 50%; background: var(--wf-fill-2); display: block; }
+.wf-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.wf-foot { height: 26px; background: var(--wf-fill); border-top: 1px solid var(--line); display: flex; align-items: center; padding: 0 14px; font-size: 10px; }
+.r { display: flex; gap: 8px; align-items: center; }
+.r.top { align-items: flex-start; }
+.c { display: flex; flex-direction: column; gap: 6px; }
+.g { display: grid; gap: 8px; }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.g8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.f1 { flex: 1; min-width: 0; }
+.b { background: var(--wf-fill); border-radius: 5px; padding: 7px 8px; min-width: 0; }
+.b.acc { background: var(--wf-acc); }
+.b.ai { background: var(--wf-ai); }
+.b.ok { background: var(--wf-ok); }
+.b.warn { background: var(--wf-warn); }
+.b.out { background: transparent; border: 1px dashed var(--wf-fill-2); }
+.b.line { background: transparent; border: 1px solid var(--line); }
+.b .t { color: var(--ink); font-weight: 600; font-size: 11px; }
+.b .s { font-size: 10px; }
+.ln { height: 6px; border-radius: 3px; background: var(--wf-fill-2); }
+.ln.w30 { width: 30%; } .ln.w50 { width: 50%; } .ln.w70 { width: 70%; } .ln.w90 { width: 90%; }
+.ttl { color: var(--ink); font-weight: 700; font-size: 14px; }
+.ttl.lg { font-size: 17px; letter-spacing: -0.02em; }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 22px; padding: 0 10px; border-radius: 5px; background: var(--navy); color: var(--surface); font-size: 10px; font-weight: 600; white-space: nowrap; }
+.btn.ai { background: var(--a-ai); }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--wf-fill-2); }
+.btn.danger { background: transparent; color: var(--a-admin); border: 1px solid var(--a-admin); }
+.inp { height: 22px; border-radius: 5px; border: 1px solid var(--wf-fill-2); background: var(--wf-bg); display: flex; align-items: center; padding: 0 8px; font-size: 10px; }
+.chip { display: inline-flex; height: 18px; align-items: center; padding: 0 8px; border-radius: 9px; border: 1px solid var(--wf-fill-2); font-size: 10px; }
+.chip.on { border-color: var(--navy); color: var(--navy); }
+.pill { display: inline-flex; height: 16px; align-items: center; padding: 0 6px; border-radius: 8px; font-size: 9.5px; font-weight: 600; background: var(--wf-fill-2); color: var(--ink); }
+.pill.mk { background: var(--wf-acc); color: var(--a-market); }
+.pill.ok { background: var(--wf-ok); color: var(--a-out); }
+.pill.warn { background: var(--wf-warn); color: var(--a-admin); }
+.pill.ai { background: var(--wf-ai); color: var(--a-ai); }
+.tabs { display: flex; gap: 14px; border-bottom: 1px solid var(--line); font-size: 10.5px; padding-bottom: 5px; }
+.tabs .on { color: var(--navy); font-weight: 700; box-shadow: 0 7px 0 -5px var(--navy); }
+.thumb { aspect-ratio: 16 / 10; border-radius: 4px; background: var(--wf-fill-2); }
+.av { width: 18px; height: 18px; border-radius: 50%; background: var(--wf-acc); flex-shrink: 0; }
+.av.lg { width: 40px; height: 40px; }
+.side { width: 92px; flex-shrink: 0; display: flex; flex-direction: column; gap: 5px; }
+.side .it { height: 18px; border-radius: 4px; background: var(--wf-fill); font-size: 10px; display: flex; align-items: center; padding: 0 7px; }
+.side .it.on { background: var(--wf-acc); color: var(--navy); font-weight: 600; }
+.bar-track { height: 6px; border-radius: 3px; background: var(--wf-fill-2); overflow: hidden; }
+.bar-track span { display: block; height: 100%; background: var(--navy); }
+.bar-track.ai span { background: var(--a-ai); }
+.bars { display: flex; align-items: flex-end; gap: 5px; height: 56px; }
+.bars span { flex: 1; background: var(--wf-acc); border-radius: 2px 2px 0 0; }
+.bars span.hl { background: var(--navy); }
+.row-l { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.row-l:last-child { border-bottom: 0; }
+.dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--a-out); flex-shrink: 0; }
+.dot.p { border-color: var(--a-admin); } .dot.d { border-color: var(--a-ai); } .dot.x { border-color: var(--ink-3); }
+.bub { padding: 5px 8px; border-radius: 8px; background: var(--wf-bg); border: 1px solid var(--line); max-width: 70%; font-size: 10px; }
+.bub.me { align-self: flex-end; background: var(--navy); color: var(--surface); border-color: var(--navy); }
+.sys { align-self: center; font-size: 9.5px; padding: 2px 8px; border-radius: 8px; background: var(--wf-warn); color: var(--a-admin); }
+.step { display: flex; gap: 8px; align-items: flex-start; }
+.step .n { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-size: 9.5px; font-weight: 700; background: var(--wf-fill-2); color: var(--ink); }
+.step.done .n { background: var(--a-out); color: var(--surface); }
+.step.cur .n { background: var(--navy); color: var(--surface); }
+.num { color: var(--ink); font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 10px; }
+.tbl th { text-align: left; font-weight: 600; color: var(--ink-2); background: var(--wf-fill); padding: 4px 6px; }
+.tbl td { padding: 5px 6px; border-bottom: 1px solid var(--line); }
+.tbl .n { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* mobile thumbnail */
+.phone { width: 128px; flex-shrink: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--wf-bg); padding: 8px 7px; display: flex; flex-direction: column; gap: 5px; font-size: 9px; }
+.canvas-row { display: flex; gap: 14px; align-items: flex-start; }
+.canvas-row > .wf { flex: 1; min-width: 0; }
+
+@media (max-width: 1100px) {
+  .screen { grid-template-columns: minmax(0, 1fr); }
+  .spec { border-right: 0; border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .index { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 20px 16px; }
+  .index nav { flex-direction: row; flex-wrap: wrap; gap: 14px 24px; }
+  main { padding: 28px 16px 64px; gap: 56px; }
+  .journeys { grid-template-columns: minmax(0, 1fr); }
+  .phone { display: none; }
+  .doc-head h1 { font-size: 28px; }
+}
+@media (max-width: 560px) {
+  .canvas { padding: 12px; overflow-x: auto; }
+  .canvas .wf { min-width: 520px; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<aside class="index" aria-label="화면 색인">
+  <div class="brand">Codemarket</div>
+  <div class="brand-sub">화면 설계 초안 v0.2</div>
+  <nav>
+    <div class="top-links">
+      <a href="#flow">화면 연결도</a>
+      <a href="#journeys">핵심 사용 흐름</a>
+    </div>
+    <div style="--c: var(--a-entry)">
+      <div class="grp-name"><i></i>진입</div>
+      <ul><li><a href="#s01"><span class="mono">S01</span>홈</a></li><li><a href="#s02"><span class="mono">S02</span>로그인 · 회원가입</a></li><li><a href="#s03"><span class="mono">S03</span>비밀번호 찾기 · 재설정</a></li></ul>
+    </div>
+    <div style="--c: var(--a-market)">
+      <div class="grp-name"><i></i>마켓</div>
+      <ul>
+        <li><a href="#m01"><span class="mono">M01</span>마켓 목록</a></li>
+        <li><a href="#m02"><span class="mono">M02</span>상품 상세</a></li>
+        <li><a href="#m03"><span class="mono">M03</span>상품 이슈</a></li>
+        <li><a href="#m04"><span class="mono">M04</span>결제</a></li>
+      </ul>
+    </div>
+    <div style="--c: var(--a-ai)">
+      <div class="grp-name"><i></i>AI 견적</div>
+      <ul><li><a href="#a01"><span class="mono">A01</span>AI 견적</a></li></ul>
+    </div>
+    <div style="--c: var(--a-out)">
+      <div class="grp-name"><i></i>외주</div>
+      <ul>
+        <li><a href="#o05"><span class="mono">O05</span>제작자 목록</a></li>
+        <li><a href="#o01"><span class="mono">O01</span>제작자 프로필</a></li>
+        <li><a href="#o02"><span class="mono">O02</span>외주 게시판</a></li>
+        <li><a href="#o06"><span class="mono">O06</span>공개 요청 상세</a></li>
+        <li><a href="#o03"><span class="mono">O03</span>채팅</a></li>
+        <li><a href="#o04"><span class="mono">O04</span>계약 진행</a></li>
+      </ul>
+    </div>
+    <div style="--c: var(--a-acct)">
+      <div class="grp-name"><i></i>내 정보 · 판매자 센터</div>
+      <ul>
+        <li><a href="#u01"><span class="mono">U01</span>내 정보</a></li>
+        <li><a href="#p01"><span class="mono">P01</span>판매자 대시보드</a></li>
+        <li><a href="#p04"><span class="mono">P04</span>내 상품 목록</a></li>
+        <li><a href="#p02"><span class="mono">P02</span>상품 등록 · 수정</a></li>
+        <li><a href="#p03"><span class="mono">P03</span>정산</a></li>
+      </ul>
+    </div>
+    <div style="--c: var(--a-admin)">
+      <div class="grp-name"><i></i>운영</div>
+      <ul><li><a href="#x01"><span class="mono">X01</span>관리자</a></li></ul>
+    </div>
+  </nav>
+</aside>
+
+<main>
+
+<header class="doc-head">
+  <h1>Codemarket 화면 설계 초안</h1>
+  <p>소프트웨어 마켓과 외주 플랫폼의 화면 20개를 한곳에 모았습니다. 2026-11-07 구현 스펙을 따르며, 위에서 화면이 어떻게 이어지는지 보고, 아래에서 화면별 목적, 구성, 이동 경로와 레이아웃을 확인할 수 있습니다. 화면 ID(S01, M02…)로 의견을 남겨 주세요.</p>
+  <div class="meta">
+    <span><b>버전</b>v0.2 초안</span>
+    <span><b>작성일</b>2026-11-05</span>
+    <span><b>수정일</b>2026-11-07</span>
+    <span><b>화면 수</b>20</span>
+    <span><b>기준 문서</b>2026-11-07 구현 스펙 <code>docs/superpowers/specs/2026-11-07-codemarket-class-build-design.md</code></span>
+    <span><b>HTML 시안</b><code>design/*.html</code> (S03, O05, O06, P04는 시안 없음)</span>
+  </div>
+</header>
+
+<!-- ================= FLOW MAP ================= -->
+<section id="flow">
+  <h2>화면 연결도</h2>
+  <p class="lede">가로 띠는 기능 영역이고, 화살표는 사용자가 실제로 누르는 버튼이나 링크입니다. 상단 메뉴(마켓, 외주, 제작자, AI 견적)와 내 정보 메뉴는 모든 화면에서 열 수 있어서 화살표에서는 뺐습니다. 상단 제작자 메뉴는 O05 제작자 목록을 엽니다. 화면 상자를 누르면 해당 명세로 이동합니다.</p>
+  <div class="map">
+    <svg viewBox="0 0 1200 796" role="img" aria-label="Codemarket 화면 20개의 이동 관계. 홈에서 마켓, AI 견적, 제작자 목록으로 진입하고, 로그인에서 비밀번호 찾기로 이어진다. 상품 상세에서 결제와 이슈로, AI 견적에서 외주 요청서로, 게시판에서 공개 요청 상세로, 제안 선택과 지정 요청에서 채팅으로, 채팅에서 계약으로, 판매자 대시보드에서 내 상품 목록과 상품 등록을 거쳐 심사로, 그리고 정산과 내 정보 설정으로 이어진다.">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="currentColor" opacity=".6"/>
+        </marker>
+      </defs>
+
+      <!-- bands -->
+      <rect class="band" x="20" y="40" width="190" height="736" rx="10"/>
+      <text class="band-label" x="36" y="62">진입</text>
+      <rect class="band" x="230" y="40" width="950" height="130" rx="10"/>
+      <text class="band-label" x="246" y="62">마켓</text>
+      <rect class="band" x="230" y="182" width="950" height="118" rx="10"/>
+      <text class="band-label" x="246" y="204">AI 견적</text>
+      <rect class="band" x="230" y="312" width="950" height="188" rx="10"/>
+      <text class="band-label" x="246" y="334">외주</text>
+      <rect class="band" x="230" y="512" width="950" height="164" rx="10"/>
+      <text class="band-label" x="246" y="534">내 정보 · 판매자 센터</text>
+      <rect class="band" x="230" y="688" width="950" height="88" rx="10"/>
+      <text class="band-label" x="246" y="710">운영</text>
+
+      <!-- edges -->
+      <g class="edges" color="currentColor">
+        <polyline class="edge" points="110,206 110,243" marker-end="url(#ah)"/>
+        <polyline class="edge" points="110,157 110,121" marker-start="url(#ah)" marker-end="url(#ah)"/>
+        <polyline class="edge" points="180,256 236,256 236,110 290,110" marker-end="url(#ah)"/>
+        <polyline class="edge" points="180,270 290,270" marker-end="url(#ah)"/>
+        <polyline class="edge" points="110,292 110,374 290,374" marker-end="url(#ah)"/>
+        <polyline class="edge" points="70,292 70,420 540,420 540,399" marker-end="url(#ah)"/>
+        <polyline class="edge" points="430,110 520,110" marker-end="url(#ah)"/>
+        <polyline class="edge" points="660,110 750,110" marker-end="url(#ah)"/>
+        <polyline class="edge" points="590,86 590,70 1060,70 1060,86" marker-end="url(#ah)"/>
+        <polyline class="edge" points="890,122 960,122 960,600 990,600" marker-end="url(#ah)"/>
+        <polyline class="edge" points="600,134 600,350" marker-end="url(#ah)"/>
+        <polyline class="edge" points="400,232 400,184 560,184 560,134" marker-end="url(#ah)"/>
+        <polyline class="edge" points="430,262 500,262 500,462 520,462" marker-end="url(#ah)"/>
+        <polyline class="edge" points="430,374 520,374" marker-end="url(#ah)"/>
+        <polyline class="edge" points="660,364 750,364" marker-end="url(#ah)"/>
+        <polyline class="edge" points="590,398 590,438" marker-end="url(#ah)"/>
+        <polyline class="edge" points="660,450 705,450 705,384 750,384" marker-end="url(#ah)"/>
+        <polyline class="edge" points="660,476 750,476" marker-end="url(#ah)"/>
+        <polyline class="edge" points="820,438 820,398" marker-end="url(#ah)"/>
+        <polyline class="edge" points="890,364 990,364" marker-end="url(#ah)"/>
+        <polyline class="edge" points="1060,580 1060,398" marker-end="url(#ah)"/>
+        <polyline class="edge" points="1130,604 1165,604 1165,110 1130,110" marker-end="url(#ah)"/>
+        <polyline class="edge" points="430,596 475,596 475,570 520,570" marker-end="url(#ah)"/>
+        <polyline class="edge" points="430,612 475,612 475,638 520,638" marker-end="url(#ah)"/>
+        <polyline class="edge" points="660,570 750,570" marker-end="url(#ah)"/>
+        <polyline class="edge" points="400,580 400,506 912,506 912,384 890,384" marker-end="url(#ah)"/>
+        <polyline class="edge" points="360,628 360,668 945,668 945,616 990,616" marker-end="url(#ah)"/>
+        <polyline class="edge" points="820,594 820,703" marker-end="url(#ah)"/>
+      </g>
+
+      <!-- edge labels -->
+      <g>
+        <text class="elabel" x="118" y="229">로그인</text>
+        <text class="elabel" x="118" y="143">비밀번호 찾기</text>
+        <text class="elabel" x="244" y="152">검색·카테고리</text>
+        <text class="elabel" x="194" y="286">AI 배너</text>
+        <text class="elabel" x="118" y="368">제작자 찾기</text>
+        <text class="elabel" x="296" y="414">인기 제작자</text>
+        <text class="elabel" x="446" y="102">상품 선택</text>
+        <text class="elabel" x="676" y="102">구매하기</text>
+        <text class="elabel" x="800" y="64">이슈 탭</text>
+        <text class="elabel" x="968" y="266">결제 완료</text>
+        <text class="elabel" x="968" y="284">구매 내역</text>
+        <text class="elabel" x="608" y="290">판매자 프로필</text>
+        <text class="elabel" x="436" y="178">비슷한 상품</text>
+        <text class="elabel" x="508" y="290">외주 요청서</text>
+        <text class="elabel" x="436" y="366">제작자 선택</text>
+        <text class="elabel" x="674" y="356">문의하기</text>
+        <text class="elabel" x="598" y="424">외주 요청</text>
+        <text class="elabel" x="712" y="414">지정 요청</text>
+        <text class="elabel" x="672" y="470">게시판 행</text>
+        <text class="elabel" x="828" y="424">제안 선택</text>
+        <text class="elabel" x="896" y="356">견적 수락</text>
+        <text class="elabel" x="1068" y="490">내 외주</text>
+        <text class="elabel" x="1112" y="290">이슈 작성</text>
+        <text class="elabel" x="436" y="562">상품 관리</text>
+        <text class="elabel" x="440" y="650">정산</text>
+        <text class="elabel" x="676" y="562">등록·수정</text>
+        <text class="elabel" x="640" y="526">견적 보내기</text>
+        <text class="elabel" x="690" y="662">프로필 관리</text>
+        <text class="elabel" x="828" y="648">심사 요청</text>
+      </g>
+
+      <!-- nodes -->
+      <a href="#s03"><g class="node" style="--c: var(--a-entry)"><rect class="box" x="40" y="72" width="140" height="48" rx="8"/><rect class="bar" x="40" y="72" width="4" height="48" rx="2"/><text class="id" x="54" y="90">S03</text><text class="nm" x="54" y="108">비밀번호 찾기·재설정</text></g></a>
+      <a href="#s02"><g class="node" style="--c: var(--a-entry)"><rect class="box" x="40" y="158" width="140" height="48" rx="8"/><rect class="bar" x="40" y="158" width="4" height="48" rx="2"/><text class="id" x="54" y="176">S02</text><text class="nm" x="54" y="194">로그인·회원가입</text></g></a>
+      <a href="#s01"><g class="node" style="--c: var(--a-entry)"><rect class="box" x="40" y="244" width="140" height="48" rx="8"/><rect class="bar" x="40" y="244" width="4" height="48" rx="2"/><text class="id" x="54" y="262">S01</text><text class="nm" x="54" y="280">홈</text></g></a>
+
+      <a href="#m01"><g class="node" style="--c: var(--a-market)"><rect class="box" x="290" y="86" width="140" height="48" rx="8"/><rect class="bar" x="290" y="86" width="4" height="48" rx="2"/><text class="id" x="304" y="104">M01</text><text class="nm" x="304" y="122">마켓 목록</text></g></a>
+      <a href="#m02"><g class="node" style="--c: var(--a-market)"><rect class="box" x="520" y="86" width="140" height="48" rx="8"/><rect class="bar" x="520" y="86" width="4" height="48" rx="2"/><text class="id" x="534" y="104">M02</text><text class="nm" x="534" y="122">상품 상세</text></g></a>
+      <a href="#m04"><g class="node" style="--c: var(--a-market)"><rect class="box" x="750" y="86" width="140" height="48" rx="8"/><rect class="bar" x="750" y="86" width="4" height="48" rx="2"/><text class="id" x="764" y="104">M04</text><text class="nm" x="764" y="122">결제</text></g></a>
+      <a href="#m03"><g class="node" style="--c: var(--a-market)"><rect class="box" x="990" y="86" width="140" height="48" rx="8"/><rect class="bar" x="990" y="86" width="4" height="48" rx="2"/><text class="id" x="1004" y="104">M03</text><text class="nm" x="1004" y="122">상품 이슈</text></g></a>
+
+      <a href="#a01"><g class="node" style="--c: var(--a-ai)"><rect class="box" x="290" y="232" width="140" height="48" rx="8"/><rect class="bar" x="290" y="232" width="4" height="48" rx="2"/><text class="id" x="304" y="250">A01</text><text class="nm" x="304" y="268">AI 견적</text></g></a>
+
+      <a href="#o05"><g class="node" style="--c: var(--a-out)"><rect class="box" x="290" y="350" width="140" height="48" rx="8"/><rect class="bar" x="290" y="350" width="4" height="48" rx="2"/><text class="id" x="304" y="368">O05</text><text class="nm" x="304" y="386">제작자 목록</text></g></a>
+      <a href="#o01"><g class="node" style="--c: var(--a-out)"><rect class="box" x="520" y="350" width="140" height="48" rx="8"/><rect class="bar" x="520" y="350" width="4" height="48" rx="2"/><text class="id" x="534" y="368">O01</text><text class="nm" x="534" y="386">제작자 프로필</text></g></a>
+      <a href="#o03"><g class="node" style="--c: var(--a-out)"><rect class="box" x="750" y="350" width="140" height="48" rx="8"/><rect class="bar" x="750" y="350" width="4" height="48" rx="2"/><text class="id" x="764" y="368">O03</text><text class="nm" x="764" y="386">채팅</text></g></a>
+      <a href="#o04"><g class="node" style="--c: var(--a-out)"><rect class="box" x="990" y="350" width="140" height="48" rx="8"/><rect class="bar" x="990" y="350" width="4" height="48" rx="2"/><text class="id" x="1004" y="368">O04</text><text class="nm" x="1004" y="386">계약 진행</text></g></a>
+      <a href="#o02"><g class="node" style="--c: var(--a-out)"><rect class="box" x="520" y="438" width="140" height="48" rx="8"/><rect class="bar" x="520" y="438" width="4" height="48" rx="2"/><text class="id" x="534" y="456">O02</text><text class="nm" x="534" y="474">외주 게시판</text></g></a>
+      <a href="#o06"><g class="node" style="--c: var(--a-out)"><rect class="box" x="750" y="438" width="140" height="48" rx="8"/><rect class="bar" x="750" y="438" width="4" height="48" rx="2"/><text class="id" x="764" y="456">O06</text><text class="nm" x="764" y="474">공개 요청 상세</text></g></a>
+
+      <a href="#p01"><g class="node" style="--c: var(--a-acct)"><rect class="box" x="290" y="580" width="140" height="48" rx="8"/><rect class="bar" x="290" y="580" width="4" height="48" rx="2"/><text class="id" x="304" y="598">P01</text><text class="nm" x="304" y="616">판매자 대시보드</text></g></a>
+      <a href="#p04"><g class="node" style="--c: var(--a-acct)"><rect class="box" x="520" y="546" width="140" height="48" rx="8"/><rect class="bar" x="520" y="546" width="4" height="48" rx="2"/><text class="id" x="534" y="564">P04</text><text class="nm" x="534" y="582">내 상품 목록</text></g></a>
+      <a href="#p02"><g class="node" style="--c: var(--a-acct)"><rect class="box" x="750" y="546" width="140" height="48" rx="8"/><rect class="bar" x="750" y="546" width="4" height="48" rx="2"/><text class="id" x="764" y="564">P02</text><text class="nm" x="764" y="582">상품 등록·수정</text></g></a>
+      <a href="#p03"><g class="node" style="--c: var(--a-acct)"><rect class="box" x="520" y="614" width="140" height="48" rx="8"/><rect class="bar" x="520" y="614" width="4" height="48" rx="2"/><text class="id" x="534" y="632">P03</text><text class="nm" x="534" y="650">정산</text></g></a>
+      <a href="#u01"><g class="node" style="--c: var(--a-acct)"><rect class="box" x="990" y="580" width="140" height="48" rx="8"/><rect class="bar" x="990" y="580" width="4" height="48" rx="2"/><text class="id" x="1004" y="598">U01</text><text class="nm" x="1004" y="616">내 정보</text></g></a>
+
+      <a href="#x01"><g class="node" style="--c: var(--a-admin)"><rect class="box" x="750" y="703" width="140" height="48" rx="8"/><rect class="bar" x="750" y="703" width="4" height="48" rx="2"/><text class="id" x="764" y="721">X01</text><text class="nm" x="764" y="739">관리자</text></g></a>
+    </svg>
+  </div>
+  <div class="legend">
+    <span style="--c: var(--a-entry)"><i></i>진입</span>
+    <span style="--c: var(--a-market)"><i></i>마켓</span>
+    <span style="--c: var(--a-ai)"><i></i>AI 견적</span>
+    <span style="--c: var(--a-out)"><i></i>외주</span>
+    <span style="--c: var(--a-acct)"><i></i>내 정보 · 판매자 센터</span>
+    <span style="--c: var(--a-admin)"><i></i>운영</span>
+  </div>
+</section>
+
+<!-- ================= JOURNEYS ================= -->
+<section id="journeys">
+  <h2>핵심 사용 흐름</h2>
+  <p class="lede">제출 전에 실제 DB로 처음부터 끝까지 막힘없이 이어져야 하는 네 가지 흐름입니다. 화면을 검토할 때 이 순서대로 따라가 보면 빠진 버튼이나 끊긴 화면을 찾기 쉽습니다.</p>
+  <div class="journeys">
+    <article class="journey">
+      <h3>기성품 구매</h3>
+      <p>비개발자 구매자가 필요한 프로그램을 찾아 사고, 문제가 있으면 이슈를 남깁니다.</p>
+      <ol>
+        <li><a href="#s01" style="--c: var(--a-entry)">S01 홈</a></li>
+        <li><a href="#m01" style="--c: var(--a-market)">M01 목록</a></li>
+        <li><a href="#m02" style="--c: var(--a-market)">M02 상세</a></li>
+        <li><a href="#m04" style="--c: var(--a-market)">M04 모의 결제</a></li>
+        <li><a href="#u01" style="--c: var(--a-acct)">U01 다운로드·키</a></li>
+        <li><a href="#m03" style="--c: var(--a-market)">M03 이슈</a></li>
+      </ol>
+    </article>
+    <article class="journey">
+      <h3>제작자 지정 외주</h3>
+      <p>마음에 드는 제작자에게 직접 맡기고, 단계별로 승인하며 대금을 지급합니다.</p>
+      <ol>
+        <li><a href="#o05" style="--c: var(--a-out)">O05 제작자 목록</a></li>
+        <li><a href="#o01" style="--c: var(--a-out)">O01 프로필</a></li>
+        <li><a href="#o02" style="--c: var(--a-out)">O02 요청서</a></li>
+        <li><a href="#o03" style="--c: var(--a-out)">O03 채팅·견적 카드</a></li>
+        <li><a href="#o04" style="--c: var(--a-out)">O04 예치·단계 승인</a></li>
+        <li><a href="#p03" style="--c: var(--a-acct)">P03 제작자 정산</a></li>
+      </ol>
+    </article>
+    <article class="journey">
+      <h3>AI 견적에서 외주까지</h3>
+      <p>개발을 모르는 사용자가 예상 금액을 확인한 뒤 요청서를 써서 추천 제작자에게 보내거나 공개로 올립니다.</p>
+      <ol>
+        <li><a href="#a01" style="--c: var(--a-ai)">A01 AI 견적</a></li>
+        <li><a href="#o02" style="--c: var(--a-out)">O02 요청서</a> <small>공개 또는 추천 제작자 지정</small></li>
+        <li><a href="#o06" style="--c: var(--a-out)">O06 제안 선택</a> <small>공개 요청일 때</small></li>
+        <li><a href="#o03" style="--c: var(--a-out)">O03 채팅</a></li>
+        <li><a href="#o04" style="--c: var(--a-out)">O04 계약</a></li>
+      </ol>
+    </article>
+    <article class="journey">
+      <h3>판매자 상품 등록과 정산</h3>
+      <p>판매자로 등록해 상품을 올리고 심사를 통과하면 판매가 시작되고, 매주 정산액을 확인합니다. 지급은 모의 처리입니다.</p>
+      <ol>
+        <li><a href="#u01" style="--c: var(--a-acct)">U01 판매자 등록</a></li>
+        <li><a href="#p04" style="--c: var(--a-acct)">P04 내 상품</a></li>
+        <li><a href="#p02" style="--c: var(--a-acct)">P02 등록</a></li>
+        <li><a href="#x01" style="--c: var(--a-admin)">X01 심사</a></li>
+        <li><a href="#m02" style="--c: var(--a-market)">M02 게시</a></li>
+        <li><a href="#p01" style="--c: var(--a-acct)">P01 주문·이슈 응답</a></li>
+        <li><a href="#p03" style="--c: var(--a-acct)">P03 정산</a></li>
+      </ol>
+    </article>
+  </div>
+</section>
+
+<!-- ================= ENTRY ================= -->
+<section style="--c: var(--a-entry)">
+  <div class="area-head"><h2>진입</h2><span>처음 방문하고 계정을 만드는 화면</span></div>
+  <div class="screens">
+
+    <article class="screen" id="s01">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>S01</b><span>index.html</span></div>
+          <h3>홈</h3>
+          <p class="purpose">처음 온 사람이 검색, 카테고리, 인기 상품, AI 견적 중 하나로 바로 들어가게 합니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>검색이 중심인 첫 화면과 인기 검색어</li><li>카테고리 8개</li><li>이번 주 인기 소프트웨어 4개</li><li>AI 견적 배너</li><li>외주 가능한 인기 제작자 3명과 제작자 찾기 버튼</li><li>안전한 외주 진행 4단계 안내</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#m01">M01</a>검색, 카테고리</li><li><a href="#m02">M02</a>상품 카드</li><li><a href="#a01">A01</a>AI 견적 배너</li><li><a href="#o05">O05</a>제작자 찾기, 상단 제작자 메뉴</li><li><a href="#o01">O01</a>제작자 카드</li><li><a href="#o02">O02</a>외주 요청하기</li></ul></div>
+        <div class="note"><b>정책</b> 비회원도 모든 목록과 상세를 볼 수 있습니다. 구매, 채팅, 이슈 작성을 누를 때 로그인을 요청합니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>데스크톱 1440 · 모바일 390</span><span>design/index.html</span></div>
+        <div class="canvas-row">
+          <div class="wf">
+            <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span>마켓</span><span>외주</span><span>제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+            <div class="wf-body">
+              <div class="b acc c" style="padding:16px 14px">
+                <span class="pill mk">모든 거래 에스크로 보호</span>
+                <span class="ttl lg">필요한 소프트웨어, 사거나 맡기거나.</span>
+                <div class="r"><div class="inp f1">예: 엑셀 자동화, 쇼핑몰 템플릿</div><span class="btn">검색</span></div>
+                <div class="r"><span class="chip">엑셀 매크로</span><span class="chip">크롤러</span><span class="chip">디스코드 봇</span></div>
+              </div>
+              <div class="g g8"><div class="b s">자동화</div><div class="b s">웹</div><div class="b s">게임</div><div class="b s">유틸</div><div class="b s">플러그인</div><div class="b s">모바일</div><div class="b s">AI</div><div class="b s">기타</div></div>
+              <div class="t" style="color:var(--ink);font-weight:600">이번 주 인기 소프트웨어</div>
+              <div class="g g4">
+                <div class="b line c"><div class="thumb"></div><span class="pill ai">실행파일</span><div class="ln w90"></div><div class="r"><span>★4.8</span><span class="f1"></span><b style="color:var(--ink)">₩29,000</b></div></div>
+                <div class="b line c"><div class="thumb"></div><span class="pill ok">소스코드</span><div class="ln w70"></div><div class="r"><span>★4.6</span><span class="f1"></span><b style="color:var(--ink)">₩89,000~</b></div></div>
+                <div class="b line c"><div class="thumb"></div><span class="pill ai">실행파일</span><div class="ln w90"></div><div class="r"><span>★4.7</span><span class="f1"></span><b style="color:var(--ink)">₩49,000</b></div></div>
+                <div class="b line c"><div class="thumb"></div><span class="pill ok">소스코드</span><div class="ln w70"></div><div class="r"><span>★4.9</span><span class="f1"></span><b style="color:var(--ink)">₩19,000~</b></div></div>
+              </div>
+              <div class="b ai r"><div class="c f1"><span class="t">개발을 몰라도, 얼마 드는지 바로 알 수 있어요</span><div class="ln w50"></div></div><span class="btn ai">무료로 견적 받기</span></div>
+              <div class="r"><span class="t f1" style="color:var(--ink);font-weight:600">외주 가능한 인기 제작자</span><span class="btn ghost">제작자 찾기</span></div>
+              <div class="g g3">
+                <div class="b line r"><span class="av"></span><div class="c f1"><span class="t">박지훈</span><span class="s">외주 48건 · 응답 98%</span></div></div>
+                <div class="b line r"><span class="av"></span><div class="c f1"><span class="t">이서연</span><span class="s">외주 31건 · 응답 95%</span></div></div>
+                <div class="b line r"><span class="av"></span><div class="c f1"><span class="t">정하은</span><span class="s">외주 22건 · 응답 100%</span></div></div>
+              </div>
+            </div>
+            <div class="wf-foot">푸터: 사업자 정보, 통신판매중개자 고지</div>
+          </div>
+          <div class="phone">
+            <div class="r"><span class="wf-logo" style="width:40px"></span><span class="f1"></span><span class="av" style="width:12px;height:12px"></span></div>
+            <div class="b acc c"><span class="t" style="font-size:10px">사거나 맡기거나.</span><div class="inp" style="height:16px"></div></div>
+            <div class="g g4" style="gap:3px"><div class="b" style="padding:5px"></div><div class="b" style="padding:5px"></div><div class="b" style="padding:5px"></div><div class="b" style="padding:5px"></div></div>
+            <div class="b line c"><div class="thumb"></div><div class="ln w70"></div></div>
+            <div class="b line c"><div class="thumb"></div><div class="ln w50"></div></div>
+            <div class="b ai" style="padding:6px">AI 견적</div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen" id="s02">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>S02</b><span>auth.html</span></div>
+          <h3>로그인 · 회원가입</h3>
+          <p class="purpose">이메일과 비밀번호로 가입하고 로그인합니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>로그인과 회원가입 탭</li><li>이메일과 비밀번호 입력(8자 이상 72바이트 이하, 영문과 숫자 포함)</li><li>가입 인증을 켰을 때만 나오는 6자리 코드 입력</li><li>약관 동의: 전체, 이용약관, 개인정보, 만 14세 이상, 마케팅(선택)</li><li>비밀번호 찾기 링크</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#s01">S01</a>로그인 완료, 또는 원래 보던 화면으로</li><li><a href="#s03">S03</a>비밀번호 찾기</li></ul></div>
+        <div class="note"><b>정책</b> 가입 인증은 메일로 받은 6자리 코드로 합니다. 코드는 10분 유효하고 5회 틀리면 폐기합니다. 인증은 설정으로 켜며, 기본값인 꺼짐 상태에서는 코드 단계 없이 바로 가입합니다. 비밀번호 찾기는 코드가 아니라 메일 링크로 진행합니다(S03). 로그인은 5회 연속 실패하면 10분 잠기고, 세션은 30분 유지됩니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>가운데 정렬 카드, 상단 메뉴 없음</span><span>design/auth.html</span></div>
+        <div class="wf" style="background:var(--wf-fill)">
+          <div class="wf-body" style="align-items:center;padding:28px 14px">
+            <span class="wf-logo"></span>
+            <div class="b line c" style="width:300px;background:var(--wf-bg);padding:16px;gap:8px">
+              <div class="tabs"><span class="on">로그인</span><span>회원가입</span></div>
+              <div class="inp">이메일</div>
+              <div class="inp">비밀번호</div>
+              <div class="r" style="font-size:9.5px"><span class="f1"></span><span>비밀번호 찾기</span></div>
+              <span class="btn">로그인</span>
+            </div>
+            <div class="b line c" style="width:300px;background:var(--wf-bg);padding:12px">
+              <span class="t">회원가입 탭: 이메일 인증 (설정으로 켰을 때)</span>
+              <div class="r"><div class="inp f1">이메일</div><span class="btn ghost">코드 받기</span></div>
+              <div class="r"><div class="inp f1">6자리 코드</div><span class="btn ghost">확인</span></div>
+              <div class="s">메일로 받은 6자리 코드를 10분 안에 입력해 주세요.</div>
+            </div>
+            <div class="b line c" style="width:300px;background:var(--wf-bg);padding:12px">
+              <span class="t">회원가입 탭: 약관 동의</span>
+              <div class="r"><span class="chip on">전체 동의</span></div>
+              <div class="s">이용약관(필수) · 개인정보 수집·이용(필수) · 만 14세 이상(필수) · 마케팅 수신(선택)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen" id="s03">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>S03</b><span>/password/forgot · /password/reset</span></div>
+          <h3>비밀번호 찾기 · 재설정</h3>
+          <p class="purpose">비밀번호를 잊은 사람이 메일 링크로 새 비밀번호를 정합니다. 해시로 저장하므로 기존 값은 보여 줄 수 없어서, 찾기가 곧 재설정입니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>찾기: 이메일 입력, 재설정 링크 보내기</li><li>보낸 뒤 안내: 가입 여부와 관계없이 같은 문구, 60초 뒤 다시 보내기</li><li>재설정: 새 비밀번호와 확인 입력(8자 이상 72바이트 이하, 영문과 숫자 포함)</li><li>링크가 만료되었거나 이미 쓰였을 때의 안내</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#s02">S02</a>로그인으로 돌아가기, 재설정 완료 후 로그인</li></ul></div>
+        <div class="note"><b>정책</b> 가입 여부와 관계없이 같은 응답을 줍니다. 가입된 이메일이면 링크 메일을 보내며, 링크는 30분 유효하고 한 번만 쓸 수 있습니다. 재설정에 성공하면 해당 회원의 모든 세션을 끊습니다. 실제 메일을 켜기 전에는 메일 내용을 콘솔에 출력합니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>가운데 정렬 카드 2장, 상단 메뉴 없음</span><span>시안 없음 (신규)</span></div>
+        <div class="wf" style="background:var(--wf-fill)">
+          <div class="wf-body" style="align-items:center;padding:28px 14px">
+            <span class="wf-logo"></span>
+            <div class="g g2" style="width:100%;align-items:start">
+              <div class="b line c" style="background:var(--wf-bg);padding:14px;gap:8px">
+                <span class="t">비밀번호 찾기</span>
+                <span class="s">가입한 이메일을 입력하면 재설정 링크를 보내 드립니다.</span>
+                <div class="inp">이메일</div>
+                <span class="btn">재설정 링크 보내기</span>
+                <div class="b acc s">입력한 이메일이 가입되어 있다면 링크를 보냈습니다. 30분 안에 메일을 확인해 주세요.</div>
+                <div class="r" style="font-size:9.5px"><span>60초 뒤 다시 보내기</span><span class="f1"></span><span>로그인으로</span></div>
+              </div>
+              <div class="b line c" style="background:var(--wf-bg);padding:14px;gap:8px">
+                <span class="t">새 비밀번호 설정</span>
+                <span class="s">메일 링크로 들어오는 화면입니다.</span>
+                <div class="inp">새 비밀번호</div>
+                <div class="inp">새 비밀번호 확인</div>
+                <span class="s">8자 이상, 영문과 숫자 포함</span>
+                <span class="btn">비밀번호 변경</span>
+                <div class="b warn s">링크가 만료되었거나 이미 사용되었습니다. 다시 요청해 주세요.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ================= MARKET ================= -->
+<section style="--c: var(--a-market)">
+  <div class="area-head"><h2>마켓</h2><span>실행파일과 소스코드를 찾고 사고 피드백하는 화면</span></div>
+  <div class="screens">
+
+    <article class="screen" id="m01">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>M01</b><span>market.html</span></div>
+          <h3>마켓 목록</h3>
+          <p class="purpose">조건을 좁혀 가며 원하는 소프트웨어를 찾습니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>왼쪽 필터: 카테고리, 유형(실행파일/소스코드), 가격, OS, 기술 스택</li><li>제목과 요약 검색, 결과 수와 정렬(인기, 최신, 평점, 가격)</li><li>상품 카드 그리드(페이지당 20개)와 페이지 이동</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#m02">M02</a>상품 카드</li></ul></div>
+        <div class="note"><b>모바일</b> 필터는 상단 버튼을 눌러 여는 시트로 바뀌고, 카드는 한 줄에 하나씩 쌓입니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>사이드바 240 + 3열 그리드</span><span>design/market.html</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span class="on">마켓</span><span>외주</span><span>제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="wf-body">
+            <div class="r top">
+              <div class="c" style="width:120px;flex-shrink:0">
+                <span class="t" style="color:var(--ink);font-weight:600">필터</span>
+                <div class="b c"><span class="t">카테고리</span><div class="ln w70"></div><div class="ln w50"></div><div class="ln w70"></div></div>
+                <div class="b c"><span class="t">유형</span><div class="r"><span class="chip on">실행파일</span></div><div class="r"><span class="chip">소스코드</span></div></div>
+                <div class="b c"><span class="t">가격</span><div class="bar-track"><span style="width:60%"></span></div></div>
+                <div class="b c"><span class="t">OS · 기술 스택</span><div class="ln w70"></div></div>
+              </div>
+              <div class="c f1">
+                <div class="r"><span class="ttl">업무 자동화 <span style="font-weight:400;color:var(--wf-text);font-size:11px">1,284개</span></span><span class="f1"></span><span class="chip on">인기순</span><span class="chip">최신</span><span class="chip">평점</span><span class="chip">가격</span></div>
+                <div class="g g3">
+                  <div class="b line c"><div class="thumb"></div><div class="ln w90"></div><div class="r"><span>★4.8</span><span class="f1"></span><b style="color:var(--ink)">₩29,000</b></div></div>
+                  <div class="b line c"><div class="thumb"></div><div class="ln w70"></div><div class="r"><span>★4.6</span><span class="f1"></span><b style="color:var(--ink)">₩89,000~</b></div></div>
+                  <div class="b line c"><div class="thumb"></div><div class="ln w90"></div><div class="r"><span>★4.7</span><span class="f1"></span><b style="color:var(--ink)">₩49,000</b></div></div>
+                  <div class="b line c"><div class="thumb"></div><div class="ln w70"></div><div class="r"><span>★4.9</span><span class="f1"></span><b style="color:var(--ink)">₩19,000~</b></div></div>
+                  <div class="b line c"><div class="thumb"></div><div class="ln w90"></div><div class="r"><span>★4.5</span><span class="f1"></span><b style="color:var(--ink)">₩15,000</b></div></div>
+                  <div class="b line c"><div class="thumb"></div><div class="ln w70"></div><div class="r"><span>★4.4</span><span class="f1"></span><b style="color:var(--ink)">₩39,000~</b></div></div>
+                </div>
+                <div class="r" style="justify-content:center"><span class="chip on">1</span><span class="chip">2</span><span class="chip">3</span><span class="chip">다음</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen" id="m02">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>M02</b><span>product.html</span></div>
+          <h3>상품 상세</h3>
+          <p class="purpose">이 소프트웨어가 내 문제를 해결하는지 판단하고, 라이선스를 골라 구매합니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>스크린샷 갤러리</li><li>탭: 소개, 버전(변경 이력), 리뷰, 이슈(개수 표시)</li><li>오른쪽 고정 구매 박스: 라이선스 선택, 가격, 구매하기, 문의하기</li><li>판매자 카드: 이슈 응답률</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#m04">M04</a>구매하기</li><li><a href="#m03">M03</a>이슈 탭</li><li><a href="#o01">O01</a>판매자 카드</li><li><a href="#o03">O03</a>문의하기(요청 없이 채팅방만 열림)</li></ul></div>
+        <div class="note"><b>정책</b> 실행파일은 라이선스 키(기기 1대, 3대), 소스코드는 개인용, 상업용, 확장 등급 중에서 고릅니다. 구매 확정 전에는 전액 환불할 수 있습니다. 미공개 상품은 판매자와 관리자만 볼 수 있습니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>본문 + 고정 구매 박스 340</span><span>design/product.html</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span class="on">마켓</span><span>외주</span><span>제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="wf-body">
+            <span class="s">마켓 › 업무 자동화</span>
+            <div class="r top">
+              <div class="c f1">
+                <div class="thumb" style="aspect-ratio:16/8"></div>
+                <div class="g g4" style="gap:4px"><div class="thumb"></div><div class="thumb"></div><div class="thumb"></div><div class="thumb"></div></div>
+                <div class="tabs"><span class="on">소개</span><span>버전 v2.3.1</span><span>리뷰 312</span><span>이슈 12</span></div>
+                <div class="ln w90"></div><div class="ln w70"></div><div class="ln w90"></div><div class="ln w50"></div>
+              </div>
+              <div class="c" style="width:180px;flex-shrink:0">
+                <div class="b line c" style="gap:7px">
+                  <span class="pill ai" style="align-self:flex-start">실행파일</span>
+                  <span class="ttl">ExcelBot Pro</span>
+                  <span class="s">★4.8 (312) · Windows</span>
+                  <div class="b acc r"><span class="chip on" style="background:var(--wf-bg)">●</span><span class="f1">기기 1대</span><b style="color:var(--ink)">₩29,000</b></div>
+                  <div class="b out r"><span class="chip">○</span><span class="f1">기기 3대</span><b style="color:var(--ink)">₩59,000</b></div>
+                  <span class="btn">구매하기</span>
+                  <span class="btn ghost">문의하기</span>
+                  <span class="s">구매 확정 전에는 전액 환불</span>
+                </div>
+                <div class="b line r"><span class="av"></span><div class="c f1"><span class="t">박지훈</span><span class="s">이슈 응답 98%</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen" id="m03">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>M03</b><span>product-issues.html</span></div>
+          <h3>상품 이슈</h3>
+          <p class="purpose">구매자가 버그와 개선 제안을 남기고, 판매자가 상태를 바꿔 가며 응답합니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>상품 요약 헤더와 이슈 탭</li><li>상태 필터(열림, 해결, 전체)와 유형 칩(버그, 개선 제안, 질문)</li><li>이슈 목록: 상태 표시, 구매 인증 배지, 비공개 자물쇠</li><li>이슈 상세: 상태 변경 기록, 댓글, 판매자 답변 강조, "v2.3.1에서 해결됨"</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#m02">M02</a>상품 탭으로 돌아가기</li></ul></div>
+        <div class="note"><b>정책</b> 작성은 결제를 마친 구매자만, 열람은 누구나 할 수 있습니다. 상태는 열림 → 확인됨 → 진행 중 → 해결됨 또는 반려 순서로 바뀝니다. 해결됨은 해결 버전, 반려는 사유가 필수이고, 작성자는 한 번 다시 열 수 있습니다. 비공개 이슈는 작성자, 판매자, 관리자만 보며 비공개 전환은 판매자가 합니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>목록 40% + 상세 60%</span><span>design/product-issues.html</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span class="on">마켓</span><span>외주</span><span>제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="wf-body">
+            <div class="r"><div class="thumb" style="width:40px;aspect-ratio:1"></div><span class="ttl">ExcelBot Pro</span><span class="f1"></span><span class="btn">새 이슈</span></div>
+            <div class="tabs"><span>소개</span><span>버전</span><span>리뷰</span><span class="on">이슈 12</span></div>
+            <div class="r top">
+              <div class="c" style="flex:0 0 40%">
+                <div class="r"><span class="chip on">열림 7</span><span class="chip">해결 5</span><span class="chip">버그</span><span class="chip">개선</span></div>
+                <div class="b line" style="padding:2px 8px">
+                  <div class="row-l"><span class="dot"></span><div class="c f1"><span class="t">#42 시트 30개 이상이면 멈춤</span><span class="s">버그 · 구매 인증</span></div></div>
+                  <div class="row-l"><span class="dot p"></span><div class="c f1"><span class="t">#40 macOS 지원 요청</span><span class="s">개선 제안 · 진행 중</span></div></div>
+                  <div class="row-l"><span class="dot d"></span><div class="c f1"><span class="t">#37 CSV 인코딩 깨짐</span><span class="s">버그 · v2.3.0 해결</span></div></div>
+                  <div class="row-l"><span class="dot x"></span><div class="c f1"><span class="t">#35 비공개 이슈</span><span class="s">작성자·판매자·관리자만 열람</span></div></div>
+                </div>
+              </div>
+              <div class="c f1">
+                <div class="r"><span class="pill ok">열림 → 해결됨</span><span class="ttl">#42 시트 30개 이상이면 멈춤</span></div>
+                <div class="b line c"><div class="r"><span class="av"></span><span class="t">김민준</span><span class="pill">구매 인증</span></div><div class="ln w90"></div><div class="ln w70"></div></div>
+                <div class="s" style="padding-left:10px;border-left:2px solid var(--line)">박지훈 님이 상태를 진행 중으로 변경 · 10.28</div>
+                <div class="b acc c"><div class="r"><span class="av"></span><span class="t">박지훈</span><span class="pill mk">판매자</span></div><div class="ln w90"></div><span class="s">v2.3.1에서 해결됨</span></div>
+                <div class="inp" style="height:34px;align-items:flex-start;padding-top:6px">댓글 남기기</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen" id="m04">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>M04</b><span>checkout.html</span></div>
+          <h3>결제</h3>
+          <p class="purpose">구매 조건과 환불 제한을 확인하고 모의 결제를 끝냅니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>주문 상품과 선택한 라이선스</li><li>결제 수단: 모의 결제</li><li>테스트 안내: "테스트 결제입니다. 실제로 결제되지 않습니다."</li><li>디지털 콘텐츠 청약철회 제한 고지와 필수 동의</li><li>결제 금액 요약(부가세 포함)과 대금 보관 안내</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#u01">U01</a>결제 완료 후 구매 내역</li><li><a href="#m02">M02</a>뒤로</li></ul></div>
+        <div class="note"><b>법적 요건</b> 구매 확정(첫 다운로드, 라이선스 키 보기, 결제 후 7일 중 가장 빠른 때) 뒤에는 환불이 안 된다는 사실을 결제 전에 알리고 동의를 받아야 합니다(전자상거래법 제17조). 동의 시각은 주문에 저장합니다.</div>
+        <div class="note"><b>모의 결제</b> 돈은 움직이지 않습니다. 대금 보관도 DB 상태로만 처리합니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>2단: 입력 + 결제 요약</span><span>design/checkout.html</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span class="on">마켓</span><span>외주</span><span>제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="wf-body">
+            <span class="ttl lg">결제하기</span>
+            <div class="b warn s"><b>테스트 결제입니다. 실제로 결제되지 않습니다.</b></div>
+            <div class="r top">
+              <div class="c f1">
+                <div class="b line r"><div class="thumb" style="width:52px"></div><div class="c f1"><span class="t">ExcelBot Pro</span><span class="s">라이선스 키 · 기기 1대</span></div><b style="color:var(--ink)">₩29,000</b></div>
+                <div class="b line c"><span class="t">결제 수단</span><div class="r"><span class="chip on">모의 결제</span></div></div>
+                <div class="b warn c"><span class="t">환불 안내</span><span class="s">구매 확정 전에는 전액 환불됩니다. 첫 다운로드, 키 보기, 결제 후 7일 중 가장 빠른 때 구매가 확정되며, 이후에는 디지털 콘텐츠 특성상 환불되지 않습니다.</span><span class="s" style="color:var(--ink)">☐ 위 내용을 확인했습니다 (필수)</span></div>
+              </div>
+              <div class="c" style="width:170px;flex-shrink:0">
+                <div class="b line c">
+                  <span class="t">결제 금액</span>
+                  <div class="r s"><span class="f1">상품 금액</span><span>₩26,364</span></div>
+                  <div class="r s"><span class="f1">부가세</span><span>₩2,636</span></div>
+                  <div class="r"><span class="f1 t">합계</span><span class="num">₩29,000</span></div>
+                  <span class="btn">₩29,000 모의 결제</span>
+                </div>
+                <div class="b acc s">구매 확정 전까지 대금을 보관 상태로 표시합니다.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ================= AI ================= -->
+<section style="--c: var(--a-ai)">
+  <div class="area-head"><h2>AI 견적</h2><span>개발을 모르는 사람의 첫 질문을 받는 화면</span></div>
+  <div class="screens">
+    <article class="screen" id="a01">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>A01</b><span>ai-estimate.html</span></div>
+          <h3>AI 견적</h3>
+          <p class="purpose">만들고 싶은 프로그램을 평소 말투로 설명하면, 예상 금액과 기간, 비슷한 기성품, 맞는 제작자를 한 번에 보여 줍니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>입력: 자유 서술(최대 2,000자), 플랫폼 칩</li><li>결과: 금액 범위(예: ₩3,300,000 ~ ₩5,900,000), 기간(3~4주)</li><li>AI가 이해한 기능 목록: 난이도, 비용 비중</li><li>견적이 달라질 수 있는 요인</li><li>추천 상품 3개, 추천 제작자 3명: 카테고리와 기술 태그 일치를 근거로 표시</li><li>참고용 예상치라는 안내 문구</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#o02">O02</a>추천 제작자에게 외주 요청, 공개 요청으로 올리기(입력 내용과 금액 범위 자동 입력)</li><li><a href="#m02">M02</a>추천 상품</li></ul></div>
+        <div class="note"><b>정책</b> 비회원은 하루 3회, 회원은 하루 20회까지 쓸 수 있습니다. AI는 기능을 나누고 난이도를 판단하며, 금액은 기준 단가표로 서버가 계산합니다. 추천은 카테고리와 기술 태그가 일치하는 항목을 평점순으로 고릅니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>입력 카드 → 결과가 아래로 이어짐</span><span>design/ai-estimate.html</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span>마켓</span><span>외주</span><span>제작자</span><span class="on" style="color:var(--a-ai)">AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="wf-body">
+            <div class="b ai c" style="padding:14px">
+              <span class="ttl lg">만들고 싶은 프로그램, 얼마나 들까요?</span>
+              <div class="inp" style="height:40px;align-items:flex-start;padding-top:6px">미용실 예약 앱이 필요해요. 손님은 앱으로 예약하고, 사장님은 웹에서 관리…</div>
+              <div class="r"><span class="chip on">웹</span><span class="chip on">모바일 앱</span><span class="chip">PC 프로그램</span><span class="chip">잘 모르겠어요</span><span class="f1"></span><span class="btn ai">예상 견적 받기</span></div>
+            </div>
+            <div class="g g2">
+              <div class="b line c"><span class="s">예상 금액</span><span class="num" style="color:var(--a-ai)">₩3,300,000 ~ ₩5,900,000</span></div>
+              <div class="b line c"><span class="s">예상 기간</span><span class="num">6 ~ 9주</span></div>
+            </div>
+            <div class="b line c">
+              <span class="t">AI가 이해한 기능 목록</span>
+              <div class="r s"><span style="width:80px">예약하기</span><span class="pill warn">상</span><div class="bar-track ai f1"><span style="width:25%"></span></div><span>25%</span></div>
+              <div class="r s"><span style="width:80px">관리자 예약 현황</span><span class="pill">중</span><div class="bar-track ai f1"><span style="width:17%"></span></div><span>17%</span></div>
+              <div class="r s"><span style="width:80px">예약금 결제</span><span class="pill">중</span><div class="bar-track ai f1"><span style="width:15%"></span></div><span>15%</span></div>
+              <div class="r s"><span style="width:80px">회원·로그인</span><span class="pill ok">하</span><div class="bar-track ai f1"><span style="width:10%"></span></div><span>10%</span></div>
+            </div>
+            <div class="g g2">
+              <div class="c"><span class="t" style="color:var(--ink);font-weight:600">이미 비슷한 상품이 있어요</span><div class="g g3"><div class="b line c"><div class="thumb"></div><div class="ln w70"></div><span class="s">카테고리 일치</span></div><div class="b line c"><div class="thumb"></div><div class="ln w70"></div><span class="s">태그 2개 일치</span></div><div class="b line c"><div class="thumb"></div><div class="ln w70"></div><span class="s">태그 1개 일치</span></div></div></div>
+              <div class="c"><span class="t" style="color:var(--ink);font-weight:600">이 프로젝트에 맞는 제작자</span>
+                <div class="b line r"><span class="av"></span><div class="c f1"><span class="t">이서연</span><span class="s">태그 일치: Flutter, MySQL</span></div><span class="btn">외주 요청</span></div>
+                <div class="b line r"><span class="av"></span><div class="c f1"><span class="t">한도윤</span><span class="s">카테고리 일치: 모바일</span></div><span class="btn">외주 요청</span></div>
+              </div>
+            </div>
+            <div class="b warn s">AI가 산출한 참고용 예상치이며, 실제 금액은 제작자와 협의해 정합니다.</div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ================= OUTSOURCING ================= -->
+<section style="--c: var(--a-out)">
+  <div class="area-head"><h2>외주</h2><span>제작자를 찾고, 견적을 맞추고, 단계별로 대금을 주고받는 화면</span></div>
+  <div class="screens">
+
+    <article class="screen" id="o05">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>O05</b><span>/creators</span></div>
+          <h3>제작자 목록</h3>
+          <p class="purpose">맡길 사람을 아직 정하지 못했을 때 제작자를 둘러보고 프로필로 들어갑니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>외주 가능 여부와 기술 스택으로 좁혀 보기</li><li>제작자 카드: 프로필 이미지, 닉네임, 한 줄 소개, 평점, 기술 스택, 외주 가능 표시, 희망 단가</li><li>빈 목록 안내와 페이지 이동</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#o01">O01</a>제작자 카드</li></ul></div>
+        <div class="note"><b>정책</b> 조회 전용 화면으로 비회원도 볼 수 있습니다. 상단 제작자 메뉴와 홈의 제작자 찾기에서 들어오며, 외주 요청과 문의는 O01 프로필에서 합니다. 탈퇴한 회원은 목록에서 제외합니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>필터 칩 + 3열 카드 그리드</span><span>시안 없음 (신규)</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span>마켓</span><span>외주</span><span class="on">제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="wf-body">
+            <div class="r"><span class="ttl lg">제작자</span><span class="f1"></span><span class="chip on">외주 가능만</span><span class="chip">Python</span><span class="chip">Flutter</span><span class="chip">기술 스택</span></div>
+            <div class="g g3">
+              <div class="b line c"><div class="r"><span class="av"></span><span class="t f1">박지훈</span><span class="pill ok">외주 가능</span></div><span class="s">업무 자동화 · 데스크톱 앱</span><span class="s">★4.9 · 이슈 응답 98%</span><div class="r" style="flex-wrap:wrap"><span class="chip">Python</span><span class="chip">C#</span></div><span class="s">₩500,000 ~ ₩5,000,000</span></div>
+              <div class="b line c"><div class="r"><span class="av"></span><span class="t f1">이서연</span><span class="pill ok">외주 가능</span></div><span class="s">모바일 앱 · 예약 서비스</span><span class="s">★4.8 · 이슈 응답 95%</span><div class="r" style="flex-wrap:wrap"><span class="chip">Flutter</span><span class="chip">MySQL</span></div><span class="s">₩1,000,000 ~ ₩8,000,000</span></div>
+              <div class="b line c"><div class="r"><span class="av"></span><span class="t f1">정하은</span><span class="pill ok">외주 가능</span></div><span class="s">웹 서비스 · 쇼핑몰</span><span class="s">★4.9 · 이슈 응답 100%</span><div class="r" style="flex-wrap:wrap"><span class="chip">Next.js</span><span class="chip">Python</span></div><span class="s">₩800,000 ~ ₩6,000,000</span></div>
+            </div>
+            <div class="r" style="justify-content:center"><span class="chip on">1</span><span class="chip">2</span><span class="chip">3</span><span class="chip">다음</span></div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen" id="o01">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>O01</b><span>creator.html</span></div>
+          <h3>제작자 프로필</h3>
+          <p class="purpose">이 사람에게 맡겨도 되는지 실적과 응답 지표로 판단합니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>프로필 헤더: 판매자 유형(개인, 사업자), 평점, 외주 건수, 이슈 응답률</li><li>외주 요청, 문의 버튼</li><li>탭: 판매 상품, 외주 이력, 리뷰, 소개</li><li>기술 스택, 외주 가능 여부, 희망 단가 범위</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#o02">O02</a>외주 요청(요청서 작성)</li><li><a href="#o03">O03</a>문의하기(요청 없이 채팅방만 열림)</li><li><a href="#m02">M02</a>판매 상품</li><li><a href="#o05">O05</a>제작자 목록으로</li></ul></div>
+        <div class="note"><b>지표 기준</b> 이슈 응답률은 등록 후 72시간 안에 판매자가 답한 이슈 수를, 판매자가 답했거나 등록 후 72시간이 지난 이슈 수로 나눈 값입니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>헤더 + 탭 본문 + 오른쪽 정보</span><span>design/creator.html</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span>마켓</span><span>외주</span><span class="on">제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="wf-body">
+            <div class="b line r" style="padding:12px">
+              <span class="av lg"></span>
+              <div class="c f1"><div class="r"><span class="ttl">박지훈</span><span class="pill">개인 판매자</span><span class="pill ok">외주 가능</span></div><span class="s">업무 자동화 · 데스크톱 앱 개발 8년</span>
+                <div class="r s"><span>★ <b style="color:var(--ink)">4.9</b></span><span>외주 <b style="color:var(--ink)">48건</b></span><span>이슈 응답 <b style="color:var(--ink)">98%</b></span></div></div>
+              <div class="c"><span class="btn">외주 요청</span><span class="btn ghost">문의하기</span></div>
+            </div>
+            <div class="r top">
+              <div class="c f1">
+                <div class="tabs"><span class="on">판매 상품 6</span><span>외주 이력 48</span><span>리뷰 132</span><span>소개</span></div>
+                <div class="g g3"><div class="b line c"><div class="thumb"></div><div class="ln w70"></div></div><div class="b line c"><div class="thumb"></div><div class="ln w70"></div></div><div class="b line c"><div class="thumb"></div><div class="ln w70"></div></div></div>
+              </div>
+              <div class="c" style="width:150px;flex-shrink:0">
+                <div class="b c"><span class="t">기술 스택</span><div class="r" style="flex-wrap:wrap"><span class="chip">Python</span><span class="chip">C#</span><span class="chip">Electron</span></div></div>
+                <div class="b c"><span class="t">희망 단가</span><span class="s">₩500,000 ~ ₩5,000,000</span></div>
+                <div class="b c"><span class="t">이슈 응답률</span><div class="bar-track"><span style="width:98%"></span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen" id="o02">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>O02</b><span>outsourcing.html</span></div>
+          <h3>외주 게시판 · 요청 작성</h3>
+          <p class="purpose">특정 제작자가 정해지지 않았을 때 요청을 공개로 올리고 여러 제안을 받습니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>탭: 공개 요청 게시판, 요청 작성</li><li>게시판 행: 제목, 플랫폼, 예산 범위, 마감일, 제안 수, 상태. 행을 누르면 공개 요청 상세로 이동</li><li>작성 폼: 제목, 요구사항, 플랫폼, 예산 최소~최대, 희망 마감일, 공개 또는 지정</li><li>AI 견적에서 넘어오면 설명과 예상 금액이 미리 채워짐</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#o06">O06</a>게시판 행, 공개 요청을 올린 뒤</li><li><a href="#o03">O03</a>제작자 지정 요청을 보낸 뒤 채팅</li><li><a href="#a01">A01</a>AI로 먼저 견적 보기</li></ul></div>
+        <div class="note"><b>정책</b> 게시판은 비회원도 볼 수 있고, 요청 작성은 회원만 할 수 있습니다. 공개 요청은 O06에서 제안을 받습니다. 지정 요청을 보내면 요청과 채팅방이 함께 만들어집니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>게시판 목록(행을 누르면 O06) + 작성 탭</span><span>design/outsourcing.html</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span>마켓</span><span class="on">외주</span><span>제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="wf-body">
+            <div class="r"><span class="ttl lg">외주</span><span class="f1"></span><span class="btn">요청 작성</span></div>
+            <div class="tabs"><span class="on">공개 요청 게시판</span><span>요청 작성</span></div>
+            <div class="r top">
+              <div class="b line f1" style="padding:2px 10px">
+                <div class="row-l"><div class="c f1"><span class="t">재고 관리 엑셀 자동화</span><span class="s">PC · ₩800,000 ~ ₩1,500,000 · 마감 11.20</span></div><span class="pill ok">제안 5</span></div>
+                <div class="row-l"><div class="c f1"><span class="t">학원 출결 알림 웹앱</span><span class="s">웹 · ₩2,000,000 ~ ₩3,500,000 · 마감 12.01</span></div><span class="pill ok">제안 3</span></div>
+                <div class="row-l"><div class="c f1"><span class="t">쇼핑몰 상품 크롤러</span><span class="s">PC · ₩300,000 ~ ₩600,000 · 마감 11.15</span></div><span class="pill">마감</span></div>
+              </div>
+              <div class="c" style="width:180px;flex-shrink:0">
+                <div class="b ai s">AI 견적에서 가져온 내용: 미용실 예약 앱, 예상 ₩3.2M ~ ₩5.6M</div>
+                <div class="inp">제목</div>
+                <div class="inp" style="height:36px">요구사항</div>
+                <div class="r"><div class="inp f1">최소 예산</div><div class="inp f1">최대</div></div>
+                <div class="r"><span class="chip on">공개 요청</span><span class="chip">제작자 지정</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen" id="o06">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>O06</b><span>/outsourcing/{id}</span></div>
+          <h3>공개 요청 상세</h3>
+          <p class="purpose">판매자는 요청을 읽고 금액과 메시지로 제안하고, 의뢰인은 받은 제안을 비교해 고릅니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>요청 내용: 제목, 요구사항, 플랫폼, 예산 범위, 희망 마감일, 상태, 제안 수</li><li>제안 작성(판매자): 금액, 메시지. 요청당 1개</li><li>제안 목록과 선택(의뢰인): 제작자, 금액, 메시지, 선택 버튼. 여러 제안을 고를 수 있음</li><li>요청 마감 버튼(의뢰인)</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#o03">O03</a>제안 선택 후 열리는 채팅방</li><li><a href="#o01">O01</a>제안한 제작자 프로필</li><li><a href="#o02">O02</a>게시판으로 돌아가기</li></ul></div>
+        <div class="note"><b>정책</b> 요청 내용은 누구나 볼 수 있지만, 제안 내용은 의뢰인과 해당 판매자만 보고 다른 사람에게는 개수만 보입니다. 의뢰인이 제안을 고르면 채팅방이 열립니다. 계약 결제가 끝나면 요청은 매칭 완료가 되고, 의뢰인은 언제든 요청을 마감할 수 있습니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>요청 내용 + 역할별 제안 영역</span><span>시안 없음 (신규)</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span>마켓</span><span class="on">외주</span><span>제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="wf-body">
+            <span class="s">외주 › 공개 요청</span>
+            <div class="r"><span class="ttl lg">재고 관리 엑셀 자동화</span><span class="pill ok">모집 중</span><span class="f1"></span><span class="btn ghost">요청 마감</span></div>
+            <div class="r top">
+              <div class="c f1">
+                <div class="b line c">
+                  <span class="t">요청 내용</span>
+                  <div class="ln w90"></div><div class="ln w70"></div><div class="ln w90"></div><div class="ln w50"></div>
+                  <span class="s">PC · ₩800,000 ~ ₩1,500,000 · 마감 11.20</span>
+                </div>
+                <div class="b line c">
+                  <div class="r"><span class="t f1">받은 제안 5</span><span class="pill mk">의뢰인에게 보이는 영역</span></div>
+                  <div class="row-l"><span class="av"></span><div class="c f1"><span class="t">박지훈</span><span class="s">₩1,200,000 · 비슷한 자동화 경험이 있습니다.</span></div><span class="pill ok">선택함</span><span class="btn ghost">채팅</span></div>
+                  <div class="row-l"><span class="av"></span><div class="c f1"><span class="t">정하은</span><span class="s">₩900,000 · 2주 안에 납품할 수 있습니다.</span></div><span class="btn">선택</span></div>
+                  <div class="row-l"><span class="av"></span><div class="c f1"><span class="t">한도윤</span><span class="s">₩1,400,000 · 사용 교육까지 포함합니다.</span></div><span class="btn">선택</span></div>
+                </div>
+              </div>
+              <div class="c" style="width:170px;flex-shrink:0">
+                <div class="b line c">
+                  <span class="t">제안 작성</span>
+                  <span class="s">판매자에게 보이는 영역</span>
+                  <div class="inp">제안 금액</div>
+                  <div class="inp" style="height:36px;align-items:flex-start;padding-top:6px">메시지</div>
+                  <span class="btn">제안 보내기</span>
+                </div>
+                <div class="b c"><span class="t">그 밖의 방문자</span><span class="s">제안 5 (개수만 표시)</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen" id="o03">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>O03</b><span>chat.html</span></div>
+          <h3>채팅</h3>
+          <p class="purpose">요구사항을 맞추고, 견적 카드를 주고받고, 납품을 확인하는 외주의 작업 공간입니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>3단 구성: 대화 목록, 대화, 진행 중인 계약 요약</li><li>시스템 카드: 견적, 계약 체결, 납품, 승인·수정 요청</li><li>파일 첨부(최대 100MB), 안 읽은 메시지 표시</li><li>결제 전 연락처와 계좌번호 자동 가림 및 경고</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#o04">O04</a>견적 수락, 계약 진행 페이지</li><li><a href="#o01">O01</a>상대 프로필</li></ul></div>
+        <div class="note"><b>정책</b> 메시지는 2,000자까지이고 수정과 삭제는 없습니다. 3초마다 새 메시지를 가져옵니다. 결제가 끝난 계약이 없는 방에서는 전화번호, 이메일, 계좌번호, 외부 메신저 ID를 ***로 바꿔 저장하고 원문은 남기지 않습니다. 대화 기록은 탈퇴 뒤에도 남습니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>320 · 가변 · 300 (화면 높이에 맞춤)</span><span>design/chat.html</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span>마켓</span><span class="on">외주</span><span>제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="r top" style="gap:0;min-height:300px">
+            <div class="c" style="width:120px;flex-shrink:0;border-right:1px solid var(--line);padding:8px;gap:4px">
+              <div class="b acc r"><span class="av"></span><div class="c f1"><span class="t">이서연</span><span class="s">마일스톤 2 납품</span></div></div>
+              <div class="b r" style="background:transparent"><span class="av"></span><div class="c f1"><span class="t">박지훈</span><span class="s">견적 카드</span></div></div>
+              <div class="b r" style="background:transparent"><span class="av"></span><div class="c f1"><span class="t">정하은</span><span class="s">상품 문의</span></div></div>
+            </div>
+            <div class="c f1" style="background:var(--wf-fill);padding:10px;gap:6px">
+              <div class="bub me">AI 견적 보고 연락드렸어요. 요구사항 첨부합니다.</div>
+              <div class="bub">꼼꼼히 정리해 주셨네요! 견적 드릴게요.</div>
+              <div class="bub me">전화번호는 <span style="background:var(--wf-warn);color:var(--a-admin);padding:0 3px;border-radius:3px">***</span> 입니다</div>
+              <div class="sys">결제 전에는 연락처가 가려집니다</div>
+              <div class="b line c" style="background:var(--wf-bg);width:70%">
+                <span class="pill mk" style="align-self:flex-start">견적 카드</span>
+                <div class="r s"><span class="f1">1. 기획·화면설계</span><span>₩600,000</span></div>
+                <div class="r s"><span class="f1">2. 예약 기능 개발</span><span>₩1,600,000</span></div>
+                <div class="r s"><span class="f1">3·4. 관리자 웹, 배포</span><span>₩1,600,000</span></div>
+                <div class="r"><span class="f1 t">총액</span><span class="num">₩3,800,000</span></div>
+                <div class="r"><span class="btn">수락</span><span class="btn ghost">거절</span></div>
+              </div>
+              <div class="b ok c" style="width:70%"><span class="t">납품 카드 · 마일스톤 2</span><div class="r"><span class="btn">승인</span><span class="btn ghost">수정 요청</span></div></div>
+              <div class="inp" style="margin-top:auto">메시지 입력 · 파일 첨부</div>
+            </div>
+            <div class="c" style="width:120px;flex-shrink:0;border-left:1px solid var(--line);padding:8px">
+              <span class="t" style="color:var(--ink);font-weight:600">진행 중인 계약</span>
+              <span class="s">미용실 예약 관리 앱</span>
+              <div class="bar-track"><span style="width:25%"></span></div>
+              <span class="s">보관 중 ₩3,200,000</span>
+              <span class="btn">계약 진행 페이지</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen" id="o04">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>O04</b><span>contract.html</span></div>
+          <h3>계약 진행</h3>
+          <p class="purpose">돈이 어디에 얼마 있는지, 지금 무엇을 승인해야 하는지 한눈에 봅니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>계약 헤더와 상태, 채팅 버튼</li><li>결제 전 단계: 양측 동의, 의뢰인 결제 확인 창, 취소</li><li>에스크로 요약(모의): 예치 총액, 지급 완료, 보관 중</li><li>자동 승인까지 남은 기간 경고</li><li>마일스톤 타임라인: 완료, 진행 중, 대기와 납품물. 납품, 승인, 수정 요청, 수정 시작</li><li>계약서 요약: 금액, 기간, 수정 횟수, 지식재산권, 하자 보수</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#o03">O03</a>채팅</li></ul></div>
+        <div class="note"><b>정책</b> 양측이 동의하면 결제 대기가 되고, 의뢰인이 확인 창에서 결제하면 진행 중이 됩니다. 결제 전에는 어느 쪽이든 취소할 수 있고, 결제가 끝난 계약은 취소할 수 없습니다. 납품 후 7일 안에 답이 없으면 자동 승인됩니다. 수정 횟수는 계약서에 표시만 하고 강제하지 않습니다. 에스크로는 DB 상태와 계산값으로만 처리하며 돈은 움직이지 않습니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>요약 타일 3 + 타임라인 + 계약서</span><span>design/contract.html</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span>마켓</span><span class="on">외주</span><span>제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="wf-body">
+            <div class="r"><span class="ttl lg">미용실 예약 관리 앱</span><span class="pill mk">진행 중</span><span class="f1"></span><span class="btn ghost">채팅</span></div>
+            <div class="g g3">
+              <div class="b line c"><span class="s">예치 총액</span><span class="num">₩3,800,000</span></div>
+              <div class="b line c"><span class="s">지급 완료</span><span class="num" style="color:var(--a-out)">₩600,000</span></div>
+              <div class="b line c"><span class="s">보관 중</span><span class="num">₩3,200,000</span></div>
+            </div>
+            <div class="b warn s"><b>마일스톤 2 승인 대기 · D-5</b> 11월 12일까지 응답이 없으면 자동 승인됩니다.</div>
+            <div class="b acc s"><b>결제 전 계약일 때</b> 이 자리에 양측 동의, 결제 확인 창, 취소 버튼을 보여 줍니다.</div>
+            <div class="r top">
+              <div class="b line c f1" style="gap:9px">
+                <div class="step done"><span class="n">✓</span><div class="c f1"><div class="r"><span class="t f1">1. 기획·화면설계</span><span class="pill ok">승인 완료</span></div></div></div>
+                <div class="step cur"><span class="n">2</span><div class="c f1"><div class="r"><span class="t f1">2. 예약 기능 개발</span><span class="pill warn">승인 대기</span></div><div class="b s">납품물: 예약 플로우, APK 테스트 빌드</div><div class="r"><span class="btn">승인하기</span><span class="btn ghost">수정 요청</span></div></div></div>
+                <div class="step"><span class="n">3</span><span class="t f1">3. 관리자 웹</span><span class="s">₩1,100,000</span></div>
+                <div class="step"><span class="n">4</span><span class="t f1">4. 배포·안정화</span><span class="s">₩500,000</span></div>
+              </div>
+              <div class="b line c" style="width:160px;flex-shrink:0">
+                <span class="t">계약서</span>
+                <div class="r s"><span class="f1">기간</span><span>10.03 ~ 12.11</span></div>
+                <div class="r s"><span class="f1">수정</span><span>단계별 2회</span></div>
+                <div class="r s"><span class="f1">지식재산권</span><span>완납 시 이전</span></div>
+                <div class="r s"><span class="f1">하자 보수</span><span>30일</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ================= ACCOUNT / SELLER ================= -->
+<section style="--c: var(--a-acct)">
+  <div class="area-head"><h2>내 정보 · 판매자 센터</h2><span>구매자와 판매자가 각자의 거래를 관리하는 화면</span></div>
+  <div class="screens">
+
+    <article class="screen" id="u01">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>U01</b><span>mypage.html</span></div>
+          <h3>내 정보</h3>
+          <p class="purpose">산 것과 맡긴 것을 한곳에서 관리합니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>탭: 구매 내역·라이선스, 내 외주, 내 이슈, 설정</li><li>구매 행: 가려진 라이선스 키와 키 보기, 다운로드, 새 버전 표시, 리뷰 쓰기, 환불(구매 확정 전)</li><li>내 외주: 진행률과 승인 대기 표시</li><li>설정: 프로필, 비밀번호 변경, 회원 탈퇴, 판매자 등록·프로필 수정</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#o04">O04</a>내 외주 카드</li><li><a href="#m03">M03</a>이슈 작성, 내 이슈</li><li><a href="#m02">M02</a>리뷰 쓰기</li><li><a href="#p01">P01</a>판매자 센터</li></ul></div>
+        <div class="note"><b>구매 확정</b> 키 보기, 첫 다운로드, 결제 후 7일 중 가장 빠른 때 확정되며, 그 전까지만 환불할 수 있습니다.</div>
+        <div class="note"><b>설정</b> 비밀번호를 바꾸면 현재 세션 외에는 로그아웃됩니다. 유형, 소개, 기술 스택을 입력하면 바로 판매자가 됩니다. 탈퇴는 비밀번호를 확인하며, 진행 중 계약이나 결제 완료 상태의 판매 주문이 있으면 이유를 알리고 거절합니다. 탈퇴 후에는 구매 내역에 접근할 수 없다고 확인 창에서 알립니다.</div>
+        <div class="note"><b>주소</b> <code>/me#outsourcing</code>처럼 탭마다 주소가 있어서 알림에서 바로 열 수 있습니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>왼쪽 메뉴 + 탭 본문</span><span>design/mypage.html</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span>마켓</span><span>외주</span><span>제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="wf-body">
+            <div class="r top">
+              <div class="side"><div class="it on">구매 내역</div><div class="it">내 외주</div><div class="it">내 이슈</div><div class="it">설정</div><div class="it">판매자 센터</div></div>
+              <div class="c f1">
+                <div class="tabs"><span class="on">구매 내역·라이선스</span><span>내 외주</span><span>내 이슈</span><span>설정</span></div>
+                <div class="b line c">
+                  <div class="r"><div class="thumb" style="width:44px"></div><div class="c f1"><div class="r"><span class="t">ExcelBot Pro</span><span class="pill mk">새 버전 v2.3.1</span></div><span class="s">기기 1대 · 10.12 구매</span></div><span class="btn">다운로드</span></div>
+                  <div class="r"><div class="inp f1" style="font-family:var(--mono)">****-****-****-41TC</div><span class="btn ghost">키 보기</span><span class="btn ghost">환불</span><span class="btn ghost">리뷰 쓰기</span></div>
+                </div>
+                <div class="b line r"><div class="thumb" style="width:44px"></div><div class="c f1"><span class="t">Next.js 쇼핑몰 스타터</span><span class="s">소스코드 · 상업용 라이선스 · 구매 확정</span></div><span class="btn ghost">다운로드</span></div>
+                <div class="b line r"><div class="c f1"><span class="t">미용실 예약 관리 앱</span><div class="bar-track"><span style="width:50%"></span></div></div><span class="pill warn">승인 대기</span></div>
+                <div class="b line c">
+                  <span class="t">설정 탭</span>
+                  <div class="g g2">
+                    <div class="b c"><span class="t">프로필</span><div class="inp">닉네임, 소개, 프로필 이미지</div><span class="btn ghost">저장</span></div>
+                    <div class="b c"><span class="t">비밀번호 변경</span><div class="inp">현재 비밀번호</div><div class="inp">새 비밀번호</div><span class="btn ghost">변경</span></div>
+                    <div class="b c"><span class="t">판매자 등록·프로필 수정</span><div class="r"><span class="chip on">개인</span><span class="chip">사업자</span></div><div class="inp">소개, 기술 스택</div><span class="btn">판매자 등록</span></div>
+                    <div class="b warn c"><span class="t">회원 탈퇴</span><span class="s">진행 중 계약이나 결제 완료 상태의 판매 주문이 있으면 탈퇴할 수 없습니다.</span><div class="inp">비밀번호 확인</div><span class="btn danger">탈퇴하기</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen" id="p01">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>P01</b><span>seller-dashboard.html</span></div>
+          <h3>판매자 대시보드</h3>
+          <p class="purpose">오늘 처리할 일(새 외주 요청, 답하지 않은 이슈)과 매출 흐름을 먼저 보여 줍니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>판매자 메뉴: 대시보드, 상품 관리, 외주 요청함, 이슈함, 정산, 프로필 관리</li><li>요약 타일: 이번 달 매출, 정산 예정, 진행 중 외주, 미응답 이슈</li><li>최근 6개월 매출 막대그래프</li><li>외주 요청함, 이슈함(72시간 응답 지표), 최근 주문, 상품 상태</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#p04">P04</a>상품 관리</li><li><a href="#p02">P02</a>새 상품 등록</li><li><a href="#p03">P03</a>정산</li><li><a href="#u01">U01</a>프로필 관리(설정 탭)</li><li><a href="#o03">O03</a>견적 보내기</li><li><a href="#m03">M03</a>이슈 응답</li></ul></div>
+        <div class="note"><b>판매자 등록 조건</b> U01 설정 탭에서 유형, 소개, 기술 스택을 입력하면 바로 판매자가 되고 판매자 센터가 열립니다. 대시보드는 조회 전용입니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>요약 → 그래프 → 처리 목록</span><span>design/seller-dashboard.html</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span>마켓</span><span>외주</span><span>제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="wf-body">
+            <div class="r top">
+              <div class="side"><div class="it on">대시보드</div><div class="it">상품 관리</div><div class="it">외주 요청함 2</div><div class="it">이슈함 3</div><div class="it">정산</div><div class="it">프로필 관리</div></div>
+              <div class="c f1">
+                <div class="r"><span class="ttl lg">대시보드</span><span class="f1"></span><span class="btn">새 상품 등록</span></div>
+                <div class="g g4">
+                  <div class="b line c"><span class="s">이번 달 매출</span><span class="num">₩1,284,000</span><span class="s" style="color:var(--a-out)">▲ 18%</span></div>
+                  <div class="b line c"><span class="s">정산 예정 (11.11)</span><span class="num">₩773,600</span></div>
+                  <div class="b line c"><span class="s">진행 중 외주</span><span class="num">2건</span></div>
+                  <div class="b line c"><span class="s">미응답 이슈</span><span class="num" style="color:var(--a-admin)">3건</span></div>
+                </div>
+                <div class="b line c"><span class="t">최근 6개월 매출</span><div class="bars"><span style="height:40%"></span><span style="height:55%"></span><span style="height:48%"></span><span style="height:70%"></span><span style="height:62%"></span><span class="hl" style="height:85%"></span></div></div>
+                <div class="g g2">
+                  <div class="b line c"><span class="t">외주 요청함</span><div class="row-l"><span class="f1 s">재고 엑셀 자동화 · ₩1.2M</span><span class="btn">견적 보내기</span></div><div class="row-l"><span class="f1 s">사내 메신저 봇</span><span class="btn">견적 보내기</span></div></div>
+                  <div class="b line c"><span class="t">이슈함</span><div class="row-l"><span class="dot"></span><span class="f1 s">#18 변환 후 글꼴 깨짐</span><span class="pill warn">52시간</span></div><div class="row-l"><span class="dot"></span><span class="f1 s">#17 다중 폴더 선택</span><span class="pill">12시간</span></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen" id="p04">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>P04</b><span>/seller/products</span></div>
+          <h3>내 상품 목록</h3>
+          <p class="purpose">내가 올린 상품의 상태를 한곳에서 보고, 수정, 심사 요청, 숨기기를 처리합니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>판매자 메뉴의 상품 관리, 새 상품 등록 버튼</li><li>상태 필터: 전체, 임시 저장, 심사 중, 공개, 숨김, 반려</li><li>상품 행: 제목, 유형, 최저가, 판매 수, 상태</li><li>상태별 동작: 수정, 심사 요청, 숨기기, 다시 공개, 새 버전</li><li>반려 사유 표시, 빈 목록 안내</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#p02">P02</a>새 상품 등록, 수정</li><li><a href="#m02">M02</a>상품 보기</li><li><a href="#p01">P01</a>대시보드</li></ul></div>
+        <div class="note"><b>정책</b> 판매자 본인 상품만 보입니다. 심사 중인 상품은 수정할 수 없고, 반려된 상품을 수정하면 임시 저장으로 돌아갑니다. 공개나 숨김 상품을 수정하거나 새 버전을 올리면 바로 심사 중이 되어 마켓 목록에서 빠지며, 기존 구매자의 다운로드는 유지됩니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>왼쪽 메뉴 + 상태 필터 + 상품 표</span><span>시안 없음 (신규)</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span>마켓</span><span>외주</span><span>제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="wf-body">
+            <div class="r top">
+              <div class="side"><div class="it">대시보드</div><div class="it on">상품 관리</div><div class="it">외주 요청함</div><div class="it">이슈함</div><div class="it">정산</div><div class="it">프로필 관리</div></div>
+              <div class="c f1">
+                <div class="r"><span class="ttl lg">내 상품</span><span class="f1"></span><span class="btn">새 상품 등록</span></div>
+                <div class="r" style="flex-wrap:wrap"><span class="chip on">전체 5</span><span class="chip">임시 저장</span><span class="chip">심사 중</span><span class="chip">공개</span><span class="chip">숨김</span><span class="chip">반려</span></div>
+                <div class="b line" style="padding:0;overflow:hidden">
+                  <table class="tbl"><thead><tr><th>상품</th><th>유형</th><th class="n">최저가</th><th class="n">판매</th><th>상태</th><th>처리</th></tr></thead>
+                  <tbody>
+                    <tr><td>ExcelBot Pro</td><td>실행파일</td><td class="n">₩29,000</td><td class="n">312</td><td><span class="pill ok">공개</span></td><td><span class="btn ghost">수정</span> <span class="btn ghost">숨기기</span></td></tr>
+                    <tr><td>시트 병합 도구</td><td>실행파일</td><td class="n">₩15,000</td><td class="n">0</td><td><span class="pill mk">심사 중</span></td><td><span class="s">수정 불가</span></td></tr>
+                    <tr><td>보고서 자동화 스크립트<br><span class="s">반려 사유: 설명 부족</span></td><td>소스코드</td><td class="n">₩39,000</td><td class="n">0</td><td><span class="pill warn">반려</span></td><td><span class="btn ghost">수정</span></td></tr>
+                    <tr><td>메일 발송 매크로</td><td>실행파일</td><td class="n">₩19,000</td><td class="n">0</td><td><span class="pill">임시 저장</span></td><td><span class="btn">심사 요청</span></td></tr>
+                    <tr><td>CSV 정리 도구</td><td>실행파일</td><td class="n">₩9,000</td><td class="n">41</td><td><span class="pill">숨김</span></td><td><span class="btn ghost">다시 공개</span></td></tr>
+                  </tbody></table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen" id="p02">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>P02</b><span>seller-product-edit.html</span></div>
+          <h3>상품 등록 · 수정</h3>
+          <p class="purpose">상품 유형에 맞는 라이선스와 파일을 올리고 심사를 요청합니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>상품 유형: 실행파일 또는 소스코드</li><li>기본 정보: 카테고리, 제목(60자), 요약(120자), 마크다운 설명</li><li>스크린샷 1~10장(장당 5MB 이하), 데모 영상 주소</li><li>라이선스: 소스코드는 개인용, 상업용, 확장 가격, 실행파일은 기기 수 옵션. 가격은 1,000원 이상</li><li>지원 환경, 기술 스택, 파일(최대 500MB), 버전과 변경 내용</li><li>오른쪽에 고정된 카드 미리보기</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#x01">X01</a>심사 요청</li><li><a href="#p04">P04</a>임시 저장 후 내 상품 목록</li></ul></div>
+        <div class="note"><b>심사</b> 임시 저장 후 심사를 요청하고, 운영자가 승인해야 공개됩니다. 반려되면 사유를 보고 고쳐서 다시 요청합니다. 심사 중에는 수정할 수 없고, 공개 상품을 수정하거나 새 버전을 올리면 다시 심사를 거칩니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>폼 + 고정 미리보기 340</span><span>design/seller-product-edit.html</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span>마켓</span><span>외주</span><span>제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="wf-body">
+            <div class="r top">
+              <div class="c f1">
+                <span class="ttl lg">상품 등록</span>
+                <div class="g g2"><div class="b acc c"><span class="t">● 실행파일</span><span class="s">라이선스 키 발급</span></div><div class="b out c"><span class="t">○ 소스코드</span><span class="s">등급별 사용권</span></div></div>
+                <div class="r"><div class="inp f1">카테고리</div><div class="inp f1" style="flex:2">제목 (0/60)</div></div>
+                <div class="inp" style="height:40px;align-items:flex-start;padding-top:6px">상세 설명 (마크다운)</div>
+                <div class="b out" style="text-align:center;padding:12px">스크린샷을 끌어다 놓기 (1~10장)</div>
+                <div class="b line c"><span class="t">라이선스 가격</span><div class="g g3"><div class="inp">개인용 ₩39,000</div><div class="inp">상업용 ₩99,000</div><div class="inp">확장 ₩249,000</div></div></div>
+                <div class="r"><span class="chip on">Windows</span><span class="chip">macOS</span><span class="chip">Linux</span><span class="chip">Web</span></div>
+                <div class="b out" style="text-align:center;padding:12px">파일 업로드 (최대 500MB)</div>
+              </div>
+              <div class="c" style="width:160px;flex-shrink:0">
+                <span class="s">미리보기</span>
+                <div class="b line c"><div class="thumb"></div><span class="pill ai" style="align-self:flex-start">실행파일</span><div class="ln w90"></div><b style="color:var(--ink)">₩15,000</b></div>
+                <span class="btn">심사 요청</span>
+                <span class="btn ghost">임시 저장</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen" id="p03">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>P03</b><span>seller-settlement.html</span></div>
+          <h3>정산</h3>
+          <p class="purpose">언제 얼마가 들어오는지, 수수료와 세금이 얼마나 빠졌는지 확인합니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>요약: 정산 예정액(다음 수요일), 이번 달 지급, 누적</li><li>정산 규칙 안내</li><li>정산 내역 표: 기간, 매출, 수수료, 원천징수, 지급액, 상태</li><li>기간별 상세: 마켓 15%, 외주 10%</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#p01">P01</a>대시보드</li></ul></div>
+        <div class="note"><b>규칙</b> 월요일부터 일요일까지를 한 주로 묶어, 그 주가 끝난 뒤 첫 수요일에 지급으로 표시합니다. 지급액이 1만원 미만이면 다음 주로 넘깁니다. 개인 판매자는 원천징수 3.3%를 뺍니다. 실제 지급은 없고 계산값만 보여 주는 모의 처리입니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>요약 타일 + 표 2개</span><span>design/seller-settlement.html</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span>마켓</span><span>외주</span><span>제작자</span><span>AI 견적</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i><i></i></span></div>
+          <div class="wf-body">
+            <div class="r top">
+              <div class="side"><div class="it">대시보드</div><div class="it">상품 관리</div><div class="it">외주 요청함</div><div class="it">이슈함</div><div class="it on">정산</div><div class="it">프로필 관리</div></div>
+              <div class="c f1">
+                <div class="g g3">
+                  <div class="b line c"><span class="s">정산 예정 (11.11)</span><span class="num">₩773,600</span></div>
+                  <div class="b line c"><span class="s">이번 달 지급</span><span class="num">₩1,102,400</span></div>
+                  <div class="b line c"><span class="s">누적 지급</span><span class="num">₩8,940,150</span></div>
+                </div>
+                <div class="b acc s">매주 수요일 지급(모의) · 1만원 미만 이월 · 개인 판매자 원천징수 3.3%</div>
+                <div class="b line" style="padding:0;overflow:hidden">
+                  <table class="tbl"><thead><tr><th>기간</th><th class="n">매출</th><th class="n">수수료</th><th class="n">원천징수</th><th class="n">지급액</th><th>상태</th></tr></thead>
+                  <tbody><tr><td>11.02~11.08</td><td class="n">₩900,000</td><td class="n">₩100,000</td><td class="n">₩26,400</td><td class="n">₩773,600</td><td><span class="pill">예정</span></td></tr>
+                  <tr><td>10.26~11.01</td><td class="n">₩420,000</td><td class="n">₩63,000</td><td class="n">₩11,781</td><td class="n">₩345,219</td><td><span class="pill ok">지급(모의)</span></td></tr></tbody></table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ================= ADMIN ================= -->
+<section style="--c: var(--a-admin)">
+  <div class="area-head"><h2>운영</h2><span>상품 심사와 회원 조회를 다루는 내부 화면</span></div>
+  <div class="screens">
+    <article class="screen" id="x01">
+      <div class="spec">
+        <div class="spec-top">
+          <div class="spec-id"><b>X01</b><span>admin.html</span></div>
+          <h3>관리자</h3>
+          <p class="purpose">심사 대기 상품을 승인하거나 반려하고, 회원과 주문 현황을 확인합니다.</p>
+        </div>
+        <div><h4>구성</h4><ul><li>관리자 메뉴: 요약, 상품 심사, 회원</li><li>요약 숫자: 심사 대기 상품, 전체 회원, 이번 주 주문</li><li>상품 심사 대기열: 상품 보기, 승인, 사유 입력 후 반려</li><li>회원 목록: 조회 전용, 이메일 일부 가림</li></ul></div>
+        <div><h4>이동</h4><ul class="goes"><li><a href="#m02">M02</a>심사 대상 상품 보기</li></ul></div>
+        <div class="note"><b>권한</b> 관리자만 들어올 수 있습니다. 승인하면 상품이 공개되고, 반려하면 판매자에게 사유를 알립니다. 회원 목록은 조회 전용이고 이메일 일부를 가려서 보여 줍니다.</div>
+      </div>
+      <div class="canvas">
+        <div class="canvas-cap"><span>요약 숫자 + 탭별 표</span><span>design/admin.html</span></div>
+        <div class="wf">
+          <div class="wf-gnb"><span class="wf-logo"></span><span class="wf-menu"><span>운영 콘솔</span></span><span class="wf-gsearch"></span><span class="wf-icons"><i></i><i></i></span></div>
+          <div class="wf-body">
+            <div class="r top">
+              <div class="side"><div class="it">요약</div><div class="it on">상품 심사 8</div><div class="it">회원</div></div>
+              <div class="c f1">
+                <div class="g g3">
+                  <div class="b line c"><span class="s">심사 대기 상품</span><span class="num">8</span></div>
+                  <div class="b line c"><span class="s">전체 회원</span><span class="num">3,420</span></div>
+                  <div class="b line c"><span class="s">이번 주 주문</span><span class="num">186</span></div>
+                </div>
+                <div class="tabs"><span>요약</span><span class="on">상품 심사</span><span>회원</span></div>
+                <div class="b line" style="padding:0;overflow:hidden">
+                  <table class="tbl"><thead><tr><th>상품</th><th>판매자</th><th>유형</th><th>처리</th></tr></thead>
+                  <tbody>
+                    <tr><td>PDF 일괄 변환기 v1.4</td><td>김민준</td><td>실행파일</td><td><span class="btn ghost">보기</span> <span class="btn">승인</span> <span class="btn ghost">반려</span></td></tr>
+                    <tr><td>Flask 관리자 템플릿</td><td>김민준</td><td>소스코드</td><td><span class="btn ghost">보기</span> <span class="btn">승인</span> <span class="btn ghost">반려</span></td></tr>
+                    <tr><td>시트 병합 도구</td><td>박지훈</td><td>실행파일</td><td><span class="btn ghost">보기</span> <span class="btn">승인</span> <span class="btn ghost">반려</span></td></tr>
+                  </tbody></table>
+                </div>
+                <span class="s">회원 탭: 조회 전용, 이메일 일부 가림</span>
+                <div class="b line" style="padding:0;overflow:hidden">
+                  <table class="tbl"><thead><tr><th>닉네임</th><th>이메일</th><th>구분</th></tr></thead>
+                  <tbody>
+                    <tr><td>김민준</td><td>min***@example.com</td><td>구매자</td></tr>
+                    <tr><td>박지훈</td><td>jih***@example.com</td><td>판매자</td></tr>
+                  </tbody></table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+</main>
+</div>
+</body>
+</html>
