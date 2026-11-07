@@ -140,7 +140,6 @@ public class SellerProductService {
     public void publish(long productId, long sellerId) {
         Product product = ownProduct(productId, sellerId);
         product.publish();
-        versionApprover.approvePendingIfPublished(product, LocalDateTime.now(clock));
     }
 
     private Product ownProduct(long productId, long sellerId) {

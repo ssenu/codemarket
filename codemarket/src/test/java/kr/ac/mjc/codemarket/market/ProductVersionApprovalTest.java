@@ -192,6 +192,36 @@ class ProductVersionApprovalTest extends IntegrationTestBase {
     }
 
     @Test
+    void crossSiteIsRefusedWithSiteMessageEvenForNonBuyerOrMissingVersion() throws Exception {
+        User stranger = testUsers.create("stranger@example.com", "낯선이");
+        mvc.perform(get("/api/products/" + product.getId() + "/versions/" + v1.getId() + "/download")
+                        .with(user(testUsers.principal(stranger))).header("Sec-Fetch-Site", "cross-site"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("이 사이트 안에서 내려받아 주세요."));
+        mvc.perform(get("/api/products/" + product.getId() + "/versions/999999999/download")
+                        .with(user(testUsers.principal(buyer))).header("Sec-Fetch-Site", "cross-site"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("이 사이트 안에서 내려받아 주세요."));
+    }
+
+    @Test
+    void sellerAndAdminGetDownloadLinkForPendingVersionButVisitorsDoNot() throws Exception {
+        ProductVersion v2 = uploadVersion("2.0.0");
+        String href = "/api/products/" + product.getId() + "/versions/" + v2.getId() + "/download";
+        String path = "/products/" + product.getId();
+
+        mvc.perform(get(path).with(user(testUsers.principal(admin))))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(href)));
+        mvc.perform(get(path).with(user(testUsers.principal(seller))))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(href)));
+
+        productService.approve(product.getId());
+        mvc.perform(get(path)).andExpect(status().isOk()).andExpect(content().string(not(containsString("/download"))));
+        mvc.perform(get(path).with(user(testUsers.principal(buyer))))
+                .andExpect(status().isOk()).andExpect(content().string(not(containsString("/download"))));
+    }
+
+    @Test
     void downloadWithNoneOrNoHeaderProceeds() throws Exception {
         downloadFrom("none", v1).andExpect(status().isOk());
         download(buyer, v1).andExpect(status().isOk());

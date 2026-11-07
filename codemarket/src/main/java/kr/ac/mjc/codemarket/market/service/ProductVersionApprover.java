@@ -7,7 +7,7 @@ import kr.ac.mjc.codemarket.market.repository.ProductVersionRepository;
 import org.springframework.stereotype.Component;
 
 /**
- * 버전 승인 규칙을 한곳에 둔다. 상품이 공개되는 순간(관리자 승인, 자동 승인, 숨김 해제) 심사를 기다리던 버전이
+ * 버전 승인 규칙을 한곳에 둔다. 상품이 공개되는 순간(관리자 승인, 자동 승인) 심사를 기다리던 버전이
  * 같은 시각으로 승인되어 기존 구매자에게 열린다. 호출하는 쪽의 트랜잭션 안에서 쓴다.
  */
 @Component

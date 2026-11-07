@@ -85,9 +85,9 @@ public class ProductDetailService {
                 updated, shots, ProductOptions.categoryIcon(product.getCategory()), "th-" + (product.getId() % 6 + 1),
                 markdown.render(product.getDescription()), List.copyOf(product.getOperatingSystems()), List.copyOf(product.getTechStack()),
                 product.getDemoUrl(), latest == null ? null : fileSize(latest.getFile().getSizeBytes()),
-                versionList.stream().map(v -> new ProductDetail.Version(v.getVersion(), v.getCreatedAt().format(DATE), v.getChangelog(), !v.isApproved())).toList(),
+                versionList.stream().map(v -> new ProductDetail.Version(v.getId(), v.getVersion(), v.getCreatedAt().format(DATE), v.getChangelog(), !v.isApproved())).toList(),
                 tierList, sellerCard, ProductDetail.buyState(owner, viewerId != null, purchased, published, !tierList.isEmpty()),
-                related(product));
+                owner || admin, related(product));
     }
 
     private List<ProductCard> related(Product product) {

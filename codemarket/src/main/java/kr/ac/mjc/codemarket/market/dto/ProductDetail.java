@@ -12,7 +12,8 @@ public record ProductDetail(long id, String title, String summary, String typeLa
         String categoryLabel, String status, String statusLabel, boolean published, String latestVersion, BigDecimal ratingAvg,
         int ratingCount, int salesCount, String updatedDate, List<String> screenshotUrls, String icon, String thumbClass,
         String descriptionHtml, List<String> operatingSystems, List<String> techStack, String demoUrl, String latestFileSize,
-        List<Version> versions, List<Tier> tiers, Seller seller, String buyState, List<ProductCard> related) {
+        List<Version> versions, List<Tier> tiers, Seller seller, String buyState, boolean canDownloadVersions,
+        List<ProductCard> related) {
 
     public static String buyState(boolean owner, boolean loggedIn, boolean purchased, boolean published, boolean hasTiers) {
         if (owner) {
@@ -27,8 +28,8 @@ public record ProductDetail(long id, String title, String summary, String typeLa
         return published && hasTiers ? "BUY" : "UNAVAILABLE";
     }
 
-    /** pending은 관리자 심사 전 버전이다. 판매자와 관리자에게만 보인다. */
-    public record Version(String version, String date, String changelog, boolean pending) {
+    /** id는 판매자와 관리자의 내려받기 링크에 쓴다. pending은 관리자 심사 전 버전이다. 판매자와 관리자에게만 보인다. */
+    public record Version(long id, String version, String date, String changelog, boolean pending) {
     }
 
     public record Tier(long id, String label, String description, long price) {
