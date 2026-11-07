@@ -91,6 +91,17 @@
                   </div>
                   <p th:if="${d.revisionReason != null}" class="small mt-8 revision-reason" th:text="'수정 요청: ' + ${d.revisionReason}">수정 요청: 사유</p>
                 </div>
+                <div class="row wrap mt-16" th:if="${m.canDeliver or m.canStartRevision or m.canApprove}">
+                  <button th:if="${m.canApprove}" type="button" class="btn btn-success" data-milestone-open="approve"
+                          th:data-milestone-id="${m.id}" th:data-milestone-name="${m.seq} + '. ' + ${m.title}"
+                          th:data-milestone-amount="'₩' + ${#numbers.formatInteger(m.amount, 1, 'COMMA')}">✔ 승인하기</button>
+                  <button th:if="${m.canRequestRevision}" type="button" class="btn btn-outline" data-milestone-open="revision"
+                          th:data-milestone-id="${m.id}" th:data-milestone-name="${m.seq} + '. ' + ${m.title}">수정 요청</button>
+                  <button th:if="${m.canDeliver}" type="button" class="btn btn-primary" data-milestone-open="deliver"
+                          th:data-milestone-id="${m.id}" th:data-milestone-name="${m.seq} + '. ' + ${m.title}">📦 납품하기</button>
+                  <button th:if="${m.canStartRevision}" type="button" class="btn btn-primary" data-milestone-action="start-revision"
+                          th:data-milestone-id="${m.id}">수정 시작</button>
+                </div>
               </div>
             </div>
           </div>
@@ -142,6 +153,48 @@
     </div>
     <div class="modal-foot"><button type="button" class="btn btn-ghost" data-modal-close>취소</button>
       <button type="button" class="btn btn-primary" data-contract-action="pay">결제하기</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="approve-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="approve-title">
+    <div class="modal-head"><h3 id="approve-title"><span data-milestone-name>단계</span> 승인</h3><button type="button" class="icon-btn" data-modal-close aria-label="닫기">✕</button></div>
+    <div class="modal-body">
+      <p class="mb-16">승인하면 <b data-milestone-amount>₩0</b>이 제작자 정산으로 넘어가며, <b>취소하거나 환불할 수 없습니다.</b></p>
+      <label class="checkbox"><input type="checkbox" id="approve-check"> 납품물을 확인했고 요구사항을 충족함에 동의합니다.</label>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-ghost" data-modal-close>취소</button>
+      <button type="button" class="btn btn-success" data-milestone-submit="approve" disabled>승인하기</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="revision-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="revision-title">
+    <div class="modal-head"><h3 id="revision-title"><span data-milestone-name>단계</span> 수정 요청</h3><button type="button" class="icon-btn" data-modal-close aria-label="닫기">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label class="label" for="revision-reason">수정 사유<span class="req">*</span></label>
+        <textarea id="revision-reason" class="textarea" maxlength="1000" placeholder="어떤 부분을 어떻게 고쳐야 하는지 구체적으로 적어 주세요."></textarea></div>
+      <p class="xs muted">수정 횟수는 계약서에 표시만 하고 막지 않습니다. 제작자가 다시 납품하면 자동 승인까지의 7일도 다시 셉니다.</p>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-ghost" data-modal-close>취소</button>
+      <button type="button" class="btn btn-primary" data-milestone-submit="revision">요청 보내기</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="deliver-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deliver-title">
+    <div class="modal-head"><h3 id="deliver-title"><span data-milestone-name>단계</span> 납품</h3><button type="button" class="icon-btn" data-modal-close aria-label="닫기">✕</button></div>
+    <div class="modal-body">
+      <p class="small muted mb-16">설명, 링크, 파일 중 하나는 있어야 합니다. 납품하면 의뢰인에게 알림이 가고, 7일 안에 답이 없으면 자동으로 승인됩니다.</p>
+      <div class="field"><label class="label" for="deliver-note">납품 설명</label>
+        <textarea id="deliver-note" class="textarea" maxlength="2000" placeholder="무엇을 만들었는지, 어떻게 확인하는지 적어 주세요."></textarea></div>
+      <div class="field"><label class="label" for="deliver-link">링크</label>
+        <input id="deliver-link" class="input" maxlength="500" placeholder="https://"></div>
+      <div class="field"><label class="label" for="deliver-file">파일 <span class="subtle small">(최대 100MB)</span></label>
+        <input id="deliver-file" type="file" class="input"></div>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-ghost" data-modal-close>취소</button>
+      <button type="button" class="btn btn-primary" data-milestone-submit="deliver">납품하기</button></div>
   </div>
 </div>
 
