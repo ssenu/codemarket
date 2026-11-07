@@ -14,6 +14,8 @@ import kr.ac.mjc.codemarket.common.security.Hashes;
 import kr.ac.mjc.codemarket.outsourcing.model.Platform;
 import kr.ac.mjc.codemarket.user.model.User;
 import kr.ac.mjc.codemarket.user.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
@@ -45,6 +47,8 @@ public class AiEstimateService {
             return Math.max(0, limit - used);
         }
     }
+
+    private static final Logger log = LoggerFactory.getLogger(AiEstimateService.class);
 
     static final String REFUSED_NOTICE = "이 설명으로는 견적을 낼 수 없어요. 만들고 싶은 프로그램의 기능을 중심으로 다시 적어 주세요.";
     static final String REJECTED_PREFIX = "견적을 낼 수 있는 설명이 아니에요. ";
@@ -93,6 +97,8 @@ public class AiEstimateService {
             } catch (AiUnavailableException e) {
                 if (e.callAttempted()) {
                     guard.recordUnsaved(subject, today);
+                    // 요금이 나갔을 수 있는 실패. 메시지에는 안전한 사실(예외 이름, 상태 코드, 요청 id)만 있다. 예외 객체는 남기지 않는다.
+                    log.warn("AI 견적 실패, 고정 예시로 대신함: {}", e.getMessage());
                 }
                 return new Outcome(Kind.SAMPLE, null, null);
             }
@@ -110,6 +116,7 @@ public class AiEstimateService {
                     if (analysis.features().isEmpty()) {
                         // 형식은 맞지만 기능이 하나도 없는 응답. 계산할 수 없으니 실패와 같이 다룬다.
                         guard.recordUnsaved(subject, today);
+                        log.warn("AI 견적 응답에 기능이 없어 고정 예시로 대신함");
                         yield new Outcome(Kind.SAMPLE, null, null);
                     }
                     yield new Outcome(Kind.SAVED, save(userId, ipHash, input, request.platform(), analysis), null);

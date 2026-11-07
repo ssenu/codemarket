@@ -2,13 +2,17 @@ package kr.ac.mjc.codemarket.ai.service;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.anthropic.core.LogLevel;
+import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
+import com.anthropic.models.messages.RefusalStopDetails;
 import com.anthropic.models.messages.StopReason;
 import com.anthropic.models.messages.StructuredMessage;
 import com.anthropic.models.messages.StructuredMessageCreateParams;
 import com.anthropic.models.messages.StructuredOutputConfig;
 import com.anthropic.models.messages.StructuredTextBlock;
+import com.anthropic.models.messages.Usage;
 import com.fasterxml.jackson.annotation.JsonClassDescription;
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import java.time.Duration;
@@ -50,7 +54,7 @@ public class ClaudeAiEstimator implements AiEstimator, DisposableBean {
     static final long MAX_TOKENS = 16_000L;
 
     private static final Logger log = LoggerFactory.getLogger(ClaudeAiEstimator.class);
-    private static final Pattern CLOSING_TAG = Pattern.compile("(?i)</description");
+    private static final Pattern CLOSING_TAG = Pattern.compile("(?i)<(?=\s*/?\s*description)");
 
     /** 구조화 출력의 모양. SDK가 이 레코드에서 JSON 스키마를 만들고, 응답 JSON을 SDK 안의 Jackson 2로 이 레코드에 읽는다. */
     @JsonClassDescription("소프트웨어 개발 견적을 위한 요구사항 분석 결과")
@@ -93,7 +97,7 @@ public class ClaudeAiEstimator implements AiEstimator, DisposableBean {
         this.model = model;
         this.systemPrompt = systemPrompt(days);
         this.client = apiKey == null || apiKey.isBlank() ? null
-                : AnthropicOkHttpClient.builder().apiKey(apiKey).timeout(TIMEOUT).maxRetries(MAX_RETRIES).build();
+                : AnthropicOkHttpClient.builder().apiKey(apiKey).logLevel(LogLevel.OFF).timeout(TIMEOUT).maxRetries(MAX_RETRIES).build();
     }
 
     boolean hasClient() {
@@ -106,19 +110,56 @@ public class ClaudeAiEstimator implements AiEstimator, DisposableBean {
             throw AiUnavailableException.notConfigured();
         }
         try {
+            long start = System.nanoTime();
             StructuredMessage<Output> message = client.messages().create(request(model, systemPrompt, input, platform));
-            return read(message.stopReason().orElse(null), () -> message.content().stream()
-                    .flatMap(block -> block.text().stream())
-                    .findFirst()
-                    .map(StructuredTextBlock::text)
-                    .orElseThrow(() -> AiUnavailableException.callFailed("응답에 결과가 없습니다.", null)));
+            long elapsedMs = (System.nanoTime() - start) / 1_000_000;
+            Usage usage = message.usage();
+            // 호출마다 한 줄: 내용은 남기지 않고 멈춘 이유, 토큰 수, 걸린 시간만 남긴다(비용과 지연을 재는 용도).
+            log.info("AI 견적 호출: stop={}, input={}, output={}, {}ms", message.stopReason().map(Object::toString).orElse("없음"),
+                    usage.inputTokens(), usage.outputTokens(), elapsedMs);
+            return fromMessage(message);
         } catch (AiUnavailableException e) {
             throw e;
         } catch (RuntimeException e) {
-            // 네트워크 오류, 시간 초과, 4xx·5xx, 스키마에 맞지 않는 응답. 예외 메시지에는 응답 JSON(사용자 입력 포함)이 들어 있을 수 있어 종류만 남긴다.
-            log.warn("AI 견적 호출 실패: {}", e.getClass().getName());
-            throw AiUnavailableException.callFailed("AI 호출에 실패했습니다.", e);
+            // 네트워크 오류, 시간 초과, 4xx·5xx. 예외 본문에는 사용자 입력이 들어 있을 수 있어 원인으로 붙이지 않는다.
+            throw failure(e);
         }
+    }
+
+    /** 응답 메시지를 분석 결과로 바꾼다. 응답 내용을 읽다 실패해도(결과 블록 없음, 스키마에 맞지 않는 JSON) 원인을 붙이지 않는다. */
+    static AiAnalysis fromMessage(StructuredMessage<Output> message) {
+        StopReason stopReason = message.stopReason().orElse(null);
+        if (StopReason.REFUSAL.equals(stopReason)) {
+            log.warn("AI가 견적을 거절함: category={}",
+                    message.stopDetails().flatMap(RefusalStopDetails::category).map(Object::toString).orElse("알 수 없음"));
+        } else if (!StopReason.END_TURN.equals(stopReason)) {
+            log.warn("AI 응답이 끝까지 오지 않음: stop={}", stopReason);
+        }
+        try {
+            return read(stopReason, () -> message.content().stream()
+                    .flatMap(block -> block.text().stream())
+                    .findFirst()
+                    .map(StructuredTextBlock::text)
+                    .orElseThrow(() -> AiUnavailableException.callFailed("응답에 결과가 없습니다.")));
+        } catch (AiUnavailableException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw failure(e);
+        }
+    }
+
+    /**
+     * 호출이 실패했다는 예외. 원인 예외는 붙이지 않는다: SDK 예외의 메시지에는 응답 본문(사용자 설명이 섞일 수 있음)이 들어 있다.
+     * 메시지에는 예외 이름과, API 오류면 상태 코드, 오류 종류, 요청 id만 담는다. apiMessage()와 body()는 쓰지 않는다.
+     */
+    static AiUnavailableException failure(RuntimeException e) {
+        StringBuilder message = new StringBuilder("AI 호출에 실패했습니다: ").append(e.getClass().getSimpleName());
+        if (e instanceof AnthropicServiceException api) {
+            message.append(", status=").append(api.statusCode())
+                    .append(", type=").append(api.errorType().map(Object::toString).orElse("없음"))
+                    .append(", requestId=").append(api.requestId().orElse("없음"));
+        }
+        return AiUnavailableException.callFailed(message.toString());
     }
 
     /** 응답 한 건을 분석 결과로 바꾼다. 거절이면 내용을 읽지 않는다. 끝까지 오지 않은 응답(max_tokens 등)은 실패로 본다. */
@@ -127,7 +168,7 @@ public class ClaudeAiEstimator implements AiEstimator, DisposableBean {
             return AiAnalysis.refused();
         }
         if (!StopReason.END_TURN.equals(stopReason)) {
-            throw AiUnavailableException.callFailed("응답이 끝까지 오지 않았습니다: " + stopReason, null);
+            throw AiUnavailableException.callFailed("응답이 끝까지 오지 않았습니다: " + stopReason);
         }
         return toAnalysis(output.get());
     }
@@ -160,10 +201,10 @@ public class ClaudeAiEstimator implements AiEstimator, DisposableBean {
                 .build();
     }
 
-    /** 설명은 태그 안에 넣고, 설명 속의 닫는 태그는 깨뜨려 태그 밖으로 나가지 못하게 한다. */
+    /** 설명은 태그 안에 넣고, 설명 속의 description 태그(여는 것, 닫는 것, 띄어 쓴 것)는 `<`를 전각 `＜`로 바꿔 태그 밖으로 나가지 못하게 한다. */
     static String userMessage(String input, Platform platform) {
         String where = platform == null ? "정하지 않음(설명을 보고 판단)" : platform.getLabel();
-        return "사용할 곳: " + where + "\n\n<description>\n" + CLOSING_TAG.matcher(input).replaceAll("< /description")
+        return "사용할 곳: " + where + "\n\n<description>\n" + CLOSING_TAG.matcher(input).replaceAll("＜")
                 + "\n</description>";
     }
 

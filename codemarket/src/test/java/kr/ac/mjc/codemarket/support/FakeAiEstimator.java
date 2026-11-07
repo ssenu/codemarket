@@ -75,7 +75,7 @@ public class FakeAiEstimator implements AiEstimator {
     /** 다음 호출부터 보낸 뒤 실패한 것처럼 실패한다(시간 초과 등). */
     public void failCall() {
         this.answer = () -> {
-            throw AiUnavailableException.callFailed("fake failure", null);
+            throw AiUnavailableException.callFailed("fake failure");
         };
     }
 
