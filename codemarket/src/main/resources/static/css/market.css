@@ -1,0 +1,20 @@
+/* 마켓 목록(M01)의 필터. 시안 market.html의 <style>을 옮겼다. */
+.filter-group { padding: 16px 0; border-bottom: 1px solid var(--border); }
+.filter-group:first-child { padding-top: 0; }
+.filter-group h4 { font-size: 14px; margin-bottom: 10px; }
+.filter-group .checkbox { margin-bottom: 6px; color: var(--text-2); }
+.filter-group .checkbox .subtle { margin-left: auto; font-size: 12px; }
+.price-range { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: center; }
+.price-range .input { height: 36px; }
+.small-chip { height: 28px; font-size: 12px; }
+.check-chip { height: 30px; }
+/* 칩 모양의 체크박스. 상자는 숨기고 칩 색으로 선택 여부를 보여 준다. */
+.check-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.check-chip:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+.market-filter-toggle { display: none; }
+
+@media (max-width: 960px) {
+  .market-filter-toggle { display: inline-flex; }
+  .market-filters { display: none; position: static; }
+  .market-filters.open { display: block; }
+}

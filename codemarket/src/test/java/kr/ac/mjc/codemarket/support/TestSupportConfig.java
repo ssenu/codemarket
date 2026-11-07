@@ -1,6 +1,11 @@
 package kr.ac.mjc.codemarket.support;
 
 import java.time.Clock;
+import kr.ac.mjc.codemarket.common.file.FileStorage;
+import kr.ac.mjc.codemarket.common.file.repository.StoredFileRepository;
+import kr.ac.mjc.codemarket.market.repository.LicenseTierRepository;
+import kr.ac.mjc.codemarket.market.repository.ProductRepository;
+import kr.ac.mjc.codemarket.market.repository.ProductVersionRepository;
 import kr.ac.mjc.codemarket.user.repository.SellerProfileRepository;
 import kr.ac.mjc.codemarket.user.repository.UserRepository;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -39,5 +44,11 @@ public class TestSupportConfig {
     @Bean
     public TestUsers testUsers(UserRepository users, SellerProfileRepository sellers, PasswordEncoder encoder, Clock clock) {
         return new TestUsers(users, sellers, encoder, clock);
+    }
+
+    @Bean
+    public TestProducts testProducts(ProductRepository products, LicenseTierRepository tiers, ProductVersionRepository versions,
+            StoredFileRepository files, FileStorage storage, Clock clock) {
+        return new TestProducts(products, tiers, versions, files, storage, clock);
     }
 }

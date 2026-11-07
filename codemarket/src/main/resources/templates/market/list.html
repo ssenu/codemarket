@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('마켓', '/css/market.css')}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('market')}"></header>
+
+<main class="container page">
+  <h1 class="page-title">마켓</h1>
+  <p class="page-desc">검증된 개발자의 실행 프로그램과 소스코드를 만나보세요.</p>
+
+  <div class="layout-sidebar">
+    <aside class="sticky market-filters" aria-label="필터">
+      <form id="market-filters" th:action="@{/market}" method="get">
+        <input th:if="${market.query.q != null}" type="hidden" name="q" th:value="${market.query.q}">
+        <input type="hidden" name="sort" th:value="${market.query.sort.param}">
+        <div class="row-between mb-16"><b>필터</b><a th:href="@{/market}" class="small muted">초기화</a></div>
+
+        <div class="filter-group">
+          <h4>카테고리</h4>
+          <label class="checkbox" th:each="c : ${market.categories}">
+            <input type="checkbox" name="category" th:value="${c.value}" th:checked="${c.checked}">
+            <span th:text="${c.label}">업무 자동화</span>
+            <span class="subtle" th:text="${#numbers.formatInteger(c.count, 1, 'COMMA')}">1,204</span>
+          </label>
+        </div>
+
+        <div class="filter-group">
+          <h4>상품 유형</h4>
+          <label class="checkbox" th:each="t : ${market.types}">
+            <input type="checkbox" name="type" th:value="${t.value}" th:checked="${t.checked}">
+            <span class="badge" th:classappend="${t.value == 'EXECUTABLE'} ? 'badge-exe' : 'badge-src'" th:text="${t.label}">실행파일</span>
+          </label>
+        </div>
+
+        <div class="filter-group">
+          <h4>가격</h4>
+          <div class="price-range">
+            <input class="input" type="number" min="0" step="1000" name="minPrice" th:value="${market.query.minPrice}" placeholder="최소" aria-label="최소 가격">
+            <span class="subtle">~</span>
+            <input class="input" type="number" min="0" step="1000" name="maxPrice" th:value="${market.query.maxPrice}" placeholder="최대" aria-label="최대 가격">
+          </div>
+          <div class="row wrap mt-8">
+            <button type="button" class="chip small-chip" data-max-price="30000">3만원 이하</button>
+            <button type="button" class="chip small-chip" data-max-price="100000">10만원 이하</button>
+            <button type="submit" class="chip small-chip">적용</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <h4>지원 OS</h4>
+          <div class="row wrap">
+            <label class="chip check-chip" th:each="o : ${market.operatingSystems}" th:classappend="${o.checked} ? 'active'">
+              <input type="checkbox" name="os" th:value="${o.value}" th:checked="${o.checked}"><span th:text="${o.label}">Windows</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="filter-group" style="border-bottom:0">
+          <h4>기술 스택</h4>
+          <div class="row wrap">
+            <label class="chip check-chip" th:each="t : ${market.techStack}" th:classappend="${t.checked} ? 'active'">
+              <input type="checkbox" name="tech" th:value="${t.value}" th:checked="${t.checked}"><span th:text="${t.label}">Python</span>
+            </label>
+            <span th:if="${#lists.isEmpty(market.techStack)}" class="small subtle">아직 등록된 기술 스택이 없습니다.</span>
+          </div>
+        </div>
+      </form>
+    </aside>
+
+    <section>
+      <div class="row-between wrap mb-16">
+        <div class="row wrap small">
+          <button type="button" class="btn btn-outline btn-sm market-filter-toggle" data-filter-toggle>필터</button>
+          <span class="muted">검색 결과 <b style="color:var(--text)" th:text="${#numbers.formatInteger(market.total, 1, 'COMMA')}">1,204</b>개</span>
+          <a class="tag" th:each="f : ${market.activeFilters}" th:href="@{${f.removeUrl}}" th:text="${f.label} + ' ✕'">업무 자동화 ✕</a>
+        </div>
+        <div class="seg" role="group" aria-label="정렬">
+          <button type="button" th:each="s : ${market.sorts}" th:data-sort="${s.value}" th:classappend="${s.checked} ? 'active'" th:text="${s.label}">인기순</button>
+        </div>
+      </div>
+
+      <div class="grid grid-3" th:if="${!#lists.isEmpty(market.products)}">
+        <th:block th:each="card : ${market.products}"><a th:replace="~{market/fragments :: productCard(${card})}"></a></th:block>
+      </div>
+      <div class="card card-pad" th:if="${#lists.isEmpty(market.products)}" style="text-align:center">
+        <p class="bold mb-8">조건에 맞는 상품이 없습니다.</p>
+        <p class="small muted">필터를 줄이거나 다른 검색어로 찾아 보세요.</p>
+      </div>
+
+      <div class="alert alert-ai mt-24">
+        <span>✦</span>
+        <div>원하는 프로그램이 없나요? <b>AI 견적</b>으로 직접 만들 때의 예상 비용을 알아보세요. <a th:href="@{/ai/estimate}" class="bold" style="text-decoration:underline">견적 받기 →</a></div>
+      </div>
+
+      <nav class="pagination" aria-label="페이지" th:if="${!#lists.isEmpty(market.pages)}">
+        <a th:if="${market.previousUrl != null}" th:href="@{${market.previousUrl}}" aria-label="이전 페이지">‹</a>
+        <a th:each="p : ${market.pages}" th:href="@{${p.url}}" th:classappend="${p.active} ? 'active'" th:text="${p.number}">1</a>
+        <a th:if="${market.nextUrl != null}" th:href="@{${market.nextUrl}}" aria-label="다음 페이지">›</a>
+      </nav>
+    </section>
+  </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<script th:src="@{/js/market.js}"></script>
+</body>
+</html>
