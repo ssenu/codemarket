@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- 이슈 본문과 댓글 한 개. e는 IssueDetail.Entry. 판매자의 글은 머리를 강조한다. -->
+<div th:fragment="comment(e)" class="comment">
+  <span class="avatar avatar-sm" th:text="${e.initial}" aria-hidden="true">윤</span>
+  <div class="comment-box">
+    <div class="comment-head" th:classappend="${e.seller} ? 'seller'">
+      <b th:text="${e.authorName}">윤**</b>
+      <span th:if="${e.seller}" class="badge badge-primary">판매자</span>
+      <span th:if="${e.admin}" class="badge badge-gray">관리자</span>
+      <span th:if="${e.verifiedBuyer}" class="badge badge-success">구매 인증</span>
+      <span class="subtle" th:text="${e.issueAuthor} ? '작성자 · ' + ${e.date} : ${e.date}">작성자 · 2026-10-15</span>
+    </div>
+    <div class="comment-body prose" th:utext="${e.bodyHtml}"></div>
+  </div>
+</div>
+
+</body>
+</html>

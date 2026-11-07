@@ -7,6 +7,9 @@ import java.util.List;
 import java.util.Optional;
 import kr.ac.mjc.codemarket.issue.model.Issue;
 import kr.ac.mjc.codemarket.issue.model.IssueStatus;
+import kr.ac.mjc.codemarket.issue.model.IssueType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -28,6 +31,12 @@ public interface IssueRepository extends JpaRepository<Issue, Long> {
     List<Issue> findByProductIdOrderByIdDesc(Long productId);
 
     long countByProductIdAndStatusIn(Long productId, Collection<IssueStatus> statuses);
+
+    /** M03 목록. 비공개 이슈도 함께 읽고, 볼 수 없는 사람에게는 화면에서 제목을 가린다. */
+    Page<Issue> findByProductIdAndStatusInAndTypeIn(Long productId, Collection<IssueStatus> statuses, Collection<IssueType> types,
+            Pageable pageable);
+
+    long countByProductIdAndStatusInAndTypeIn(Long productId, Collection<IssueStatus> statuses, Collection<IssueType> types);
 
     /**
      * 행 잠금으로 같은 이슈의 댓글, 상태 변경, 재오픈, 공개 전환을 한 줄로 세운다. Hibernate는 바뀐 엔티티의 모든 컬럼을

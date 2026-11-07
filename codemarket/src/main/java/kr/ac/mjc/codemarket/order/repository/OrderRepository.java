@@ -40,4 +40,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Long> findIdsByStatusPaidBefore(@Param("status") OrderStatus status, @Param("cutoff") LocalDateTime cutoff);
 
     List<Order> findByBuyerIdAndStatusInOrderByIdDesc(Long buyerId, Collection<OrderStatus> statuses);
+
+    /** 주어진 회원 가운데 이 상품의 주문이 statuses 상태인 사람. 이슈 화면의 "구매 인증" 표시에 쓴다. */
+    @Query("select distinct o.buyer.id from Order o where o.product.id = :productId and o.status in :statuses and o.buyer.id in :buyerIds")
+    List<Long> findBuyerIdsAmong(@Param("productId") Long productId, @Param("statuses") Collection<OrderStatus> statuses,
+            @Param("buyerIds") Collection<Long> buyerIds);
 }
