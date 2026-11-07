@@ -66,4 +66,19 @@ class SchemaTest extends IntegrationTestBase {
                 """, String.class);
         assertThat(columns).contains("id");
     }
+
+    @Test
+    void paymentHasAtMostOneRowPerOrderAndPerContract() {
+        for (String column : List.of("order_id", "contract_id")) {
+            Integer unique = jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM information_schema.STATISTICS s
+                    WHERE s.TABLE_SCHEMA = DATABASE() AND s.TABLE_NAME = 'payment' AND s.NON_UNIQUE = 0
+                      AND s.COLUMN_NAME = ? AND s.SEQ_IN_INDEX = 1
+                      AND (SELECT COUNT(*) FROM information_schema.STATISTICS x
+                           WHERE x.TABLE_SCHEMA = s.TABLE_SCHEMA AND x.TABLE_NAME = s.TABLE_NAME
+                             AND x.INDEX_NAME = s.INDEX_NAME) = 1
+                    """, Integer.class, column);
+            assertThat(unique).as(column).isEqualTo(1);
+        }
+    }
 }

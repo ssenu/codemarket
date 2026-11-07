@@ -134,4 +134,30 @@ class ProductTest {
         assertThat(draft().isOwnedBy(1)).isTrue();
         assertThat(draft().isOwnedBy(2)).isFalse();
     }
+
+    @Test
+    void rejectReasonIsStrippedAndLimitedTo500Characters() {
+        Product product = inReview();
+        assertThatThrownBy(() -> product.reject("가".repeat(501))).isInstanceOf(BusinessException.class)
+                .hasMessage("반려 사유는 500자 이내로 입력해 주세요.");
+        product.reject("  설명 부족  ");
+        assertThat(product.getRejectReason()).isEqualTo("설명 부족");
+        Product exact = inReview();
+        exact.reject("가".repeat(500));
+        assertThat(exact.getStatus()).isEqualTo(ProductStatus.REJECTED);
+    }
+
+    @Test
+    void updateRatingRejectsOutOfRangeValues() {
+        Product product = draft();
+        assertThatThrownBy(() -> product.updateRating(null, 1)).isInstanceOf(BusinessException.class)
+                .hasMessage("평점 값이 올바르지 않습니다.");
+        assertThatThrownBy(() -> product.updateRating(new BigDecimal("-0.1"), 1)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> product.updateRating(new BigDecimal("5.1"), 1)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> product.updateRating(new BigDecimal("4.0"), -1)).isInstanceOf(BusinessException.class);
+        product.updateRating(BigDecimal.ZERO, 0);
+        product.updateRating(new BigDecimal("5"), 3);
+        assertThat(product.getRatingAvg()).isEqualByComparingTo("5");
+        assertThat(product.getRatingCount()).isEqualTo(3);
+    }
 }

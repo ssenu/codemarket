@@ -19,11 +19,11 @@ import kr.ac.mjc.codemarket.user.model.User;
 public class Payment extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "order_id")
+    @JoinColumn(name = "order_id", unique = true)
     private Order order;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "contract_id")
+    @JoinColumn(name = "contract_id", unique = true)
     private Contract contract;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

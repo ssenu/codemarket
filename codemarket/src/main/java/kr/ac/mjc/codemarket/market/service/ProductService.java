@@ -47,6 +47,9 @@ public class ProductService {
     /** 리뷰가 바뀌면 호출한다. 평균은 소수 첫째 자리로 반올림한다. 팀원 1이 호출한다. */
     @Transactional
     public void updateRating(long productId, BigDecimal average, int count) {
+        if (average == null) {
+            throw BusinessException.badRequest("평점 값이 올바르지 않습니다.");
+        }
         get(productId).updateRating(average.setScale(1, RoundingMode.HALF_UP), count);
     }
 

@@ -146,8 +146,12 @@ public class Product extends BaseEntity {
         if (reason == null || reason.isBlank()) {
             throw BusinessException.badRequest("반려 사유를 입력해 주세요.");
         }
+        String stripped = reason.strip();
+        if (stripped.length() > 500) {
+            throw BusinessException.badRequest("반려 사유는 500자 이내로 입력해 주세요.");
+        }
         status = ProductStatus.REJECTED;
-        rejectReason = reason;
+        rejectReason = stripped;
     }
 
     public void hide() {
@@ -191,6 +195,9 @@ public class Product extends BaseEntity {
     }
 
     public void updateRating(BigDecimal avg, int count) {
+        if (avg == null || avg.signum() < 0 || avg.compareTo(BigDecimal.valueOf(5)) > 0 || count < 0) {
+            throw BusinessException.badRequest("평점 값이 올바르지 않습니다.");
+        }
         this.ratingAvg = avg;
         this.ratingCount = count;
     }
