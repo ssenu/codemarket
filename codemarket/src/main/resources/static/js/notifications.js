@@ -7,7 +7,8 @@ document.addEventListener("DOMContentLoaded", () => {
       api.busy(null, async () => {
         const opened = await api.post(`/api/notifications/${item.dataset.notificationId}/read`);
         // 알림 주소는 서버가 만든 사이트 안 주소다. 혹시 모를 바깥 주소는 따라가지 않는다.
-        location.href = /^\/(?!\/)/.test(opened.link) ? opened.link : "/";
+        // "//host"와 "/\host"는 브라우저가 다른 사이트 주소로 읽으므로 / 다음에 / 나 \가 오면 막는다.
+        location.href = /^\/(?![\/\\])/.test(opened.link) ? opened.link : "/";
       });
     });
   });
