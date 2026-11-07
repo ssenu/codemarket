@@ -33,18 +33,20 @@ public class WithdrawalService {
     private final OrderRepository orders;
     private final ContractRepository contracts;
     private final OutsourcingRequestRepository requests;
+    private final EmailTokenService emailTokens;
     private final PasswordEncoder encoder;
     private final Clock clock;
 
     public WithdrawalService(UserRepository users, SellerProfileRepository sellers, ProductRepository products,
             OrderRepository orders, ContractRepository contracts, OutsourcingRequestRepository requests,
-            PasswordEncoder encoder, Clock clock) {
+            EmailTokenService emailTokens, PasswordEncoder encoder, Clock clock) {
         this.users = users;
         this.sellers = sellers;
         this.products = products;
         this.orders = orders;
         this.contracts = contracts;
         this.requests = requests;
+        this.emailTokens = emailTokens;
         this.encoder = encoder;
         this.clock = clock;
     }
@@ -68,6 +70,8 @@ public class WithdrawalService {
                 .forEach(Contract::cancel);
         requests.findByClientIdAndStatus(userId, RequestStatus.OPEN).forEach(OutsourcingRequest::close);
         sellers.findByUserId(userId).ifPresent(SellerProfile::stopOutsourcing);
+        String email = user.getEmail();
         user.withdraw(LocalDateTime.now(clock));
+        emailTokens.revokePasswordResets(email);
     }
 }

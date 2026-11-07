@@ -103,6 +103,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_PAGES).permitAll()
+                        .requestMatchers(HttpMethod.HEAD, PUBLIC_PAGES).permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_GET_APIS).permitAll()
                         .requestMatchers(HttpMethod.POST, PUBLIC_POST_APIS).permitAll()
                         .requestMatchers("/seller/**", "/api/seller/**").hasRole("SELLER")

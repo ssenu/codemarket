@@ -41,6 +41,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler({ConcurrencyFailureException.class, DataIntegrityViolationException.class})
     public ResponseEntity<ApiResponse<Void>> collision(Exception e) {
+        log.warn("Request collided with a DB constraint or concurrent update", e);
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.fail("다른 요청과 겹쳤습니다. 다시 시도해 주세요."));
     }
 

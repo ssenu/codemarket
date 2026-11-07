@@ -7,6 +7,9 @@ spring:
     password: ${DB_PASSWORD:codemarket}
   jpa:
     open-in-view: false
+    properties:
+      hibernate:
+        default_batch_fetch_size: 100
     hibernate:
       ddl-auto: update
   servlet:

@@ -49,6 +49,7 @@ import kr.ac.mjc.codemarket.user.model.User;
 import kr.ac.mjc.codemarket.user.model.UserStatus;
 import kr.ac.mjc.codemarket.user.repository.SellerProfileRepository;
 import kr.ac.mjc.codemarket.user.repository.UserRepository;
+import kr.ac.mjc.codemarket.user.service.EmailTokenService;
 import kr.ac.mjc.codemarket.user.service.ProfileService;
 import kr.ac.mjc.codemarket.user.service.WithdrawalService;
 import org.junit.jupiter.api.BeforeEach;
@@ -84,6 +85,8 @@ class WithdrawalTest extends IntegrationTestBase {
     private WithdrawalService withdrawals;
     @Autowired
     private ProfileService profiles;
+    @Autowired
+    private EmailTokenService emailTokens;
 
     private User seller;
     private User buyer;
@@ -123,6 +126,19 @@ class WithdrawalTest extends IntegrationTestBase {
         contract.agree(seller.getId(), now());
         contract.markPaid(new BigDecimal("0.10"), now());
         contracts.save(contract);
+    }
+
+    @Test
+    void resetLinkIssuedBeforeWithdrawalNoLongerWorks() throws Exception {
+        emailTokens.issuePasswordReset(EMAIL, "127.0.0.1");
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("/password/reset\\?token=([\\w-]+)")
+                .matcher(mail.lastTo(EMAIL).text());
+        assertThat(matcher.find()).isTrue();
+        String token = matcher.group(1);
+
+        withdraw(TestUsers.PASSWORD).andExpect(status().isOk());
+
+        assertThatThrownBy(() -> emailTokens.consumePasswordReset(token)).isInstanceOf(BusinessException.class);
     }
 
     @Test

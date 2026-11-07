@@ -18,7 +18,7 @@
       };
       tabs.forEach((t) => t.addEventListener("click", () => activate(t.dataset.tab)));
       const hash = location.hash.slice(1);
-      if (hash && root.querySelector(`.tab[data-tab="${hash}"]`)) activate(hash);
+      if (hash && root.querySelector(`.tab[data-tab="${CSS.escape(hash)}"]`)) activate(hash);
     });
 
     document.addEventListener("click", (e) => {

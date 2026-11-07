@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -26,6 +27,20 @@ class SecurityRulesTest extends IntegrationTestBase {
     void anonymousCanOpenPublicPages(String path) throws Exception {
         int status = mvc.perform(get(path)).andReturn().getResponse().getStatus();
         assertThat(status).isNotIn(301, 302, 401, 403);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/market"})
+    void headOnPublicPagesIsNotRedirectedToLogin(String path) throws Exception {
+        int status = mvc.perform(head(path)).andReturn().getResponse().getStatus();
+        assertThat(status).isNotIn(301, 302, 401, 403);
+    }
+
+    @Test
+    void headOnPrivatePageStillGoesToLogin() throws Exception {
+        mvc.perform(head("/me"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
     }
 
     @ParameterizedTest
