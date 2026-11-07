@@ -24,6 +24,10 @@
       <div class="row wrap" th:if="${c.own}">
         <a th:href="@{/me#settings}" class="btn btn-outline">프로필 수정</a>
       </div>
+      <div class="row wrap" th:unless="${c.own}">
+        <button type="button" class="btn btn-outline" data-inquiry th:data-seller-id="${c.userId}">💬 문의하기</button>
+        <a th:if="${c.outsourcingAvailable}" th:href="@{/outsourcing/new(sellerId=${c.userId})}" class="btn btn-primary btn-lg">외주 요청</a>
+      </div>
     </div>
     <div class="divider"></div>
     <div class="grid grid-4">
@@ -92,6 +96,7 @@
           <dt>희망 단가</dt><dd th:text="${c.priceRange}">₩1,000,000 ~ ₩8,000,000</dd>
           <dt>진행 중</dt><dd th:text="${c.inProgressCount} + '건'">1건</dd>
         </dl>
+        <a th:if="${c.outsourcingAvailable and !c.own}" th:href="@{/outsourcing/new(sellerId=${c.userId})}" class="btn btn-primary btn-block mt-16">외주 요청하기</a>
         <p class="xs subtle mt-16">외주 대금은 단계별로 승인된 뒤 제작자에게 정산됩니다.</p>
       </div>
       <div class="card card-pad">
@@ -117,6 +122,7 @@
 </main>
 
 <footer th:replace="~{layout/fragments :: footer}"></footer>
+<script th:src="@{/js/inquiry.js}"></script>
 <script th:src="@{/js/review.js}" defer></script>
 </body>
 </html>

@@ -27,4 +27,10 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
 
     /** 제작자 프로필(O01)의 외주 이력: 최근에 끝난 계약 20건. */
     List<Contract> findTop20BySellerIdAndStatusOrderByCompletedAtDesc(Long sellerId, ContractStatus status);
+
+    /** 결제가 끝난 계약(ContractStatus.PAID)이 있는 방인지. 있으면 채팅의 연락처를 가리지 않는다. */
+    boolean existsByRoomIdAndStatusIn(Long roomId, Collection<ContractStatus> statuses);
+
+    /** 대화 목록과 채팅 옆 칸의 계약 요약: 방마다 취소되지 않은 계약을 새것부터. */
+    List<Contract> findByRoomIdInAndStatusNotOrderByIdDesc(Collection<Long> roomIds, ContractStatus status);
 }

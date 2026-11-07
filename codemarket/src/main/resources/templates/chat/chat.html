@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('채팅', '/css/chat.css')}"></head>
+<body class="chat-page">
+<header th:replace="~{layout/fragments :: gnb('outsourcing')}"></header>
+
+<div class="chat-layout" th:classappend="${page.room != null} ? 'has-room' : 'no-room'">
+  <aside class="chat-list" aria-label="대화 목록">
+    <div class="chat-list-head">
+      <h1 class="chat-list-title">채팅</h1>
+      <span class="small muted" th:text="'안 읽음 ' + ${page.unreadTotal}">안 읽음 3</span>
+    </div>
+    <a th:each="r : ${page.rooms}" th:href="@{/chat/{id}(id=${r.id})}" class="conv" th:classappend="${r.active} ? 'active'"
+       th:aria-current="${r.active} ? 'page'">
+      <span class="avatar" th:text="${r.initial}" aria-hidden="true">이</span>
+      <div class="conv-body">
+        <div class="row-between">
+          <b class="small conv-name" th:text="${r.counterpart}">이서연</b>
+          <span th:if="${r.unread > 0}" class="unread" th:text="${r.unread}" th:aria-label="'안 읽은 메시지 ' + ${r.unread}">2</span>
+          <span th:if="${r.unread == 0}" class="xs subtle" th:text="${r.time}">오후 2:14</span>
+        </div>
+        <div class="xs muted conv-preview" th:text="${r.preview}">마일스톤 2 납품했습니다.</div>
+        <span class="badge mt-8 conv-badge" th:classappend="${r.badgeClass}" th:text="${r.badge}">미용실 예약 관리 앱 · 진행 중</span>
+      </div>
+    </a>
+    <p th:if="${#lists.isEmpty(page.rooms)}" class="chat-empty small muted">아직 대화가 없습니다. 제작자 프로필이나 상품 화면의 "문의하기"로 대화를 시작해 보세요.</p>
+  </aside>
+
+  <section class="chat-room" th:if="${page.room != null}" th:with="room=${page.room}" id="chat-room" th:data-room-id="${room.id}">
+    <div class="chat-room-head">
+      <a th:href="@{/chat}" class="icon-btn chat-back" aria-label="대화 목록으로">←</a>
+      <span class="avatar avatar-sm" th:text="${room.initial}" aria-hidden="true">이</span>
+      <div class="chat-room-title">
+        <a th:if="${room.profileUserId != null}" th:href="@{/creators/{id}(id=${room.profileUserId})}" class="bold" th:text="${room.counterpart}">이서연</a>
+        <b th:if="${room.profileUserId == null}" th:text="${room.counterpart}">김민준</b>
+        <div class="xs muted chat-subtitle" th:text="${room.subtitle}">요청 · 미용실 예약 관리 앱</div>
+      </div>
+      <a th:if="${room.contract != null}" th:href="@{${room.contract.url}}" class="btn btn-outline btn-sm">계약 보기</a>
+    </div>
+
+    <div class="chat-thread" id="chat-thread">
+      <div th:if="${room.request != null}" class="system-card request-card" th:with="q=${room.request}">
+        <div class="system-card-head quote">📄 외주 요청서</div>
+        <div class="system-card-body">
+          <b class="chat-wrap" th:text="${q.title}">미용실 예약 관리 앱</b>
+          <p class="small mt-8 request-body" th:text="${q.body}">요구사항</p>
+          <div class="xs muted mt-8" th:text="${q.platform} + ' · 예산 ' + ${q.budget} + (${q.dueDate != null} ? ' · 희망 마감 ' + ${q.dueDate} : '') + ' · ' + ${q.statusLabel}">모바일 앱 · 예산 협의 · 모집 중</div>
+        </div>
+      </div>
+      <div th:if="${room.masking}" class="system-note">⚠ 계약 결제 전에는 전화번호, 이메일, 계좌번호, 메신저 ID가 자동으로 가려집니다.</div>
+      <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+    </div>
+
+    <form class="chat-input" id="chat-form" th:if="${room.counterpartActive}">
+      <label class="icon-btn chat-attach" title="파일 첨부 (최대 100MB)">📎<input type="file" id="chat-file" class="visually-hidden" aria-label="파일 첨부"></label>
+      <textarea id="chat-text" class="input chat-text" rows="1" maxlength="2000" placeholder="메시지를 입력하세요" aria-label="메시지"></textarea>
+      <button type="submit" class="btn btn-primary" id="chat-send">전송</button>
+    </form>
+    <div class="chat-input chat-closed small muted" th:unless="${room.counterpartActive}">탈퇴한 회원에게는 메시지를 보낼 수 없습니다.</div>
+  </section>
+
+  <section class="chat-room chat-placeholder" th:if="${page.room == null}">
+    <p class="muted">왼쪽에서 대화를 고르세요.</p>
+  </section>
+
+  <aside class="chat-side" th:if="${page.room != null}" th:with="room=${page.room}">
+    <th:block th:if="${room.contract != null}" th:with="c=${room.contract}">
+      <div class="label mb-8">계약</div>
+      <div class="card card-pad mb-16">
+        <b class="chat-wrap" th:text="${c.title}">미용실 예약 관리 앱</b>
+        <div class="row mt-8"><span class="badge" th:classappend="${c.statusBadge}" th:text="${c.statusLabel}">진행 중</span>
+          <span class="xs muted" th:text="'마일스톤 ' + ${c.approvedCount} + '/' + ${c.milestoneCount}">마일스톤 1/4</span></div>
+        <div class="progress mt-16"><span th:style="'width:' + ${c.percent} + '%'"></span></div>
+        <div class="row-between xs muted mt-8"><span th:text="'지급 완료 ₩' + ${#numbers.formatInteger(c.paidOut, 1, 'COMMA')}">지급 완료 ₩600,000</span>
+          <span th:text="'총 ₩' + ${#numbers.formatInteger(c.total, 1, 'COMMA')}">총 ₩3,800,000</span></div>
+        <div class="divider"></div>
+        <dl class="kv small chat-kv">
+          <dt>보관 중</dt><dd class="price" th:text="'₩' + ${#numbers.formatInteger(c.held, 1, 'COMMA')}">₩3,200,000</dd>
+        </dl>
+        <a th:href="@{${c.url}}" class="btn btn-primary btn-block btn-sm mt-16">계약 진행 페이지 →</a>
+      </div>
+    </th:block>
+    <div th:if="${room.contract == null}" class="card card-pad mb-16 small muted">
+      <th:block th:if="${room.seller}">요구사항을 맞췄으면 견적을 보내 주세요. 의뢰인이 수락하면 계약서가 만들어집니다.</th:block>
+      <th:block th:unless="${room.seller}">제작자가 견적을 보내면 이 대화에 견적 카드가 나타납니다. 수락하면 계약서가 만들어집니다.</th:block>
+    </div>
+    <p class="xs subtle">대화 기록은 거래 증빙이 되므로 고치거나 지울 수 없고, 탈퇴한 뒤에도 남습니다.</p>
+  </aside>
+</div>
+<script th:src="@{/js/chat.js}"></script>
+</body>
+</html>

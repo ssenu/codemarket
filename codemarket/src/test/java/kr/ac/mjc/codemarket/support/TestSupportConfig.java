@@ -9,6 +9,12 @@ import kr.ac.mjc.codemarket.market.repository.ProductRepository;
 import kr.ac.mjc.codemarket.market.repository.ProductVersionRepository;
 import kr.ac.mjc.codemarket.market.service.SellerProductService;
 import kr.ac.mjc.codemarket.order.service.OrderService;
+import kr.ac.mjc.codemarket.outsourcing.repository.ChatRoomRepository;
+import kr.ac.mjc.codemarket.outsourcing.repository.ContractRepository;
+import kr.ac.mjc.codemarket.outsourcing.repository.QuoteRepository;
+import kr.ac.mjc.codemarket.outsourcing.service.ChatRoomService;
+import kr.ac.mjc.codemarket.outsourcing.service.OutsourcingRequestService;
+import kr.ac.mjc.codemarket.outsourcing.service.QuoteItems;
 import kr.ac.mjc.codemarket.user.repository.SellerProfileRepository;
 import kr.ac.mjc.codemarket.user.repository.UserRepository;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -17,6 +23,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.core.task.SyncTaskExecutor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @TestConfiguration
 public class TestSupportConfig {
@@ -71,5 +78,11 @@ public class TestSupportConfig {
     @Bean
     public TestIssues testIssues(TestUsers testUsers, TestProducts testProducts, OrderService orders, IssueService issues) {
         return new TestIssues(testUsers, testProducts, orders, issues);
+    }
+
+    @Bean
+    public TestOutsourcing testOutsourcing(ChatRoomService chatRooms, OutsourcingRequestService requests, ChatRoomRepository rooms,
+            QuoteRepository quotes, ContractRepository contracts, QuoteItems quoteItems, TransactionTemplate tx, Clock clock) {
+        return new TestOutsourcing(chatRooms, requests, rooms, quotes, contracts, quoteItems, tx, clock);
     }
 }

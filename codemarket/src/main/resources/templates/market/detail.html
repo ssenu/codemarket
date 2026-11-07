@@ -124,7 +124,11 @@
           <span>이슈 응답률 <b th:text="${detail.seller.issueStats.responseRateLabel}">98%</b></span>
           <span>평균 해결 <b th:text="${detail.seller.issueStats.avgResolveLabel}">2.1일</b></span>
         </div>
-        <a th:if="${detail.seller.active}" th:href="@{/creators/{id}(id=${detail.seller.userId})}" class="btn btn-ghost btn-block btn-sm">프로필 보기</a>
+        <div class="stack" style="gap:8px" th:if="${detail.seller.active}">
+          <button th:if="${detail.buyState != 'OWNER'}" type="button" class="btn btn-outline btn-block" data-inquiry
+                  th:data-seller-id="${detail.seller.userId}" th:data-product-id="${detail.id}">💬 판매자에게 문의하기</button>
+          <a th:href="@{/creators/{id}(id=${detail.seller.userId})}" class="btn btn-ghost btn-block btn-sm">프로필 보기</a>
+        </div>
       </div>
     </aside>
   </div>
@@ -139,6 +143,7 @@
 
 <footer th:replace="~{layout/fragments :: footer}"></footer>
 <script th:src="@{/js/product.js}"></script>
+<script th:src="@{/js/inquiry.js}"></script>
 <script th:src="@{/js/review.js}" defer></script>
 </body>
 </html>

@@ -1,0 +1,50 @@
+/* 채팅(O03). 시안 chat.html의 <style>을 옮기고, 방 머리, 요청서 카드, 입력 칸, 좁은 화면의 목록·방 전환을 더했다.
+   넓은 화면에서는 페이지가 아니라 세 칸이 각각 스크롤된다. */
+.chat-page { overflow: hidden; }
+/* 그리드 칸의 기본 최소 높이는 내용 높이라 그대로 두면 대화가 길 때 칸이 화면보다 길어져 입력 칸이 밖으로 밀린다. 칸마다 안에서 스크롤되게 한다. */
+.chat-layout > * { min-height: 0; }
+.chat-room { overflow: hidden; }
+.chat-list-head { display: flex; justify-content: space-between; align-items: baseline; padding: 16px; }
+.chat-list-title { font-size: 17px; font-weight: 700; }
+.chat-list .conv { color: inherit; }
+.conv-body { flex: 1; min-width: 0; }
+.conv-name, .conv-preview { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv-badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+.chat-empty { padding: 0 16px 16px; }
+.chat-room-head { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--bg); }
+.chat-room-title { flex: 1; min-width: 0; }
+.chat-subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-back { display: none; }
+.chat-placeholder { display: grid; place-items: center; background: var(--bg-subtle); }
+.chat-messages { display: flex; flex-direction: column; gap: 14px; }
+.chat-wrap { overflow-wrap: anywhere; }
+.chat-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble { white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg-center { align-self: center; align-items: center; max-width: 100%; }
+.request-card { align-self: center; width: 520px; }
+.request-card .request-body { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow-y: auto; }
+.chat-text { flex: 1; min-height: 40px; max-height: 120px; resize: none; border-radius: 20px; padding-top: 9px; line-height: 1.4; }
+.chat-attach { cursor: pointer; position: relative; }
+.chat-closed { justify-content: center; }
+.chat-grow { flex: 1; }
+.chat-link { display: block; overflow-wrap: anywhere; color: var(--primary); }
+.chat-kv { grid-template-columns: 80px 1fr; }
+.mini-table { width: 100%; font-size: 13px; border-collapse: collapse; margin: 10px 0; }
+.mini-table td { padding: 6px 0; border-bottom: 1px solid var(--border); }
+.mini-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 8px; }
+.file-msg { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--bg); font-size: 14px; max-width: 100%; }
+.file-info { flex: 1; min-width: 0; }
+.file-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--primary-50); color: var(--primary); display: grid;
+  place-items: center; flex-shrink: 0; }
+
+/* 좁은 화면: /chat은 목록만, /chat/{id}는 방만 보인다(style.css가 720px 이하에서 목록을 숨긴다). */
+@media (max-width: 720px) {
+  .chat-layout { height: calc(100dvh - 64px); }
+  .chat-layout.no-room .chat-list { display: block; }
+  .chat-layout.no-room .chat-placeholder { display: none; }
+  .chat-back { display: inline-grid; }
+  .chat-room-head { padding: 10px 12px; }
+  .chat-thread { padding: 16px 12px; }
+  .request-card { width: 100%; }
+}
