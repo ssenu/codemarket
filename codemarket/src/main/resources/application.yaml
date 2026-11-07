@@ -1,0 +1,67 @@
+spring:
+  application:
+    name: codemarket
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3307/codemarket?sslMode=DISABLED&allowPublicKeyRetrieval=true&characterEncoding=UTF-8}
+    username: ${DB_USERNAME:codemarket}
+    password: ${DB_PASSWORD:codemarket}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 510MB
+
+server:
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
+
+app:
+  name: Codemarket
+  base-url: http://localhost:8080
+  auth:
+    email-verification-required: false
+  product:
+    auto-approve: false
+  fee:
+    market: 0.15
+    outsourcing: 0.10
+    withholding: 0.033
+    min-payout: 10000
+  payment:
+    gateway: mock
+  mail:
+    gateway: log
+    api-url: ""
+    api-key: ""
+    from-name: ""
+  ai:
+    api-key: ""
+    model: claude-sonnet-5-5
+    day-rate: 300000
+    days:
+      low: 2
+      medium: 5
+      high: 10
+    daily-limit:
+      guest: 3
+      member: 20
+  security:
+    hash-salt: dev-only-salt
+  storage:
+    root: ${user.home}/codemarket-storage
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+app:
+  product:
+    auto-approve: true

@@ -1,0 +1,7 @@
+.env
+.superpowers/
+.playwright-mcp/
+.idea/
+.vscode/
+*.iml
+.DS_Store
