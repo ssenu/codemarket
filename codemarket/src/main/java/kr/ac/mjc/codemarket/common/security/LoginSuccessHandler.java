@@ -8,6 +8,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.RequestCache;
+import org.springframework.security.web.savedrequest.SavedRequest;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,6 +24,35 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
     public LoginSuccessHandler(LoginAttemptService loginAttempts) {
         this.loginAttempts = loginAttempts;
         setDefaultTargetUrl("/");
+        setRequestCache(requestCache);
+    }
+
+    /**
+     * 필터 체인은 로그인 전에 열려던 GET을 /api/** 까지 모두 세션에 저장한다.
+     * 그대로 따라가면 다른 사이트의 링크나 이미지가 낸 API 주소(다운로드 등)를 로그인 직후 사용자가 연 것처럼 실행하게 된다.
+     * 저장된 주소가 next와 같은 기준(ReturnPath)을 통과하지 못하면 지우고 기본 주소(/)로 보낸다.
+     */
+    private void dropUnsafeSavedRequest(HttpServletRequest request, HttpServletResponse response) {
+        SavedRequest saved = requestCache.getRequest(request, response);
+        if (saved == null) {
+            return;
+        }
+        String redirect = saved.getRedirectUrl();
+        String contextPath = request.getContextPath();
+        String path = null;
+        try {
+            java.net.URI uri = java.net.URI.create(redirect);
+            String rawPath = uri.getRawPath() == null ? "" : uri.getRawPath();
+            if (!contextPath.isEmpty() && rawPath.startsWith(contextPath)) {
+                rawPath = rawPath.substring(contextPath.length());
+            }
+            path = rawPath + (uri.getRawQuery() == null ? "" : "?" + uri.getRawQuery());
+        } catch (IllegalArgumentException ignored) {
+            // 해석할 수 없는 주소는 안전하지 않은 것으로 본다.
+        }
+        if (ReturnPath.sanitize(path) == null) {
+            requestCache.removeRequest(request, response);
+        }
     }
 
     @Override
@@ -38,6 +68,7 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
             getRedirectStrategy().sendRedirect(request, response, next);
             return;
         }
+        dropUnsafeSavedRequest(request, response);
         super.onAuthenticationSuccess(request, response, authentication);
     }
 }

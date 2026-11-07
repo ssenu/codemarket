@@ -7,6 +7,11 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelector(`.tab[data-tab="${CSS.escape(location.hash.slice(1))}"]`)?.click();
   });
 
+  // 결제 직후(?paid)에는 이번 화면에만 완료 배너를 보이고, 주소에서 ?paid를 지워 새로고침하면 배너가 다시 뜨지 않게 한다.
+  if (new URLSearchParams(location.search).has("paid")) {
+    history.replaceState(null, "", `/me${location.hash}`);
+  }
+
   // 저장이나 환불 뒤에는 ?paid 같은 쿼리를 남기지 않고 알맞은 탭으로 새로고침한다.
   const reloadAt = (hash) => {
     history.replaceState(null, "", `/me#${hash}`);

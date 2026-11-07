@@ -101,4 +101,22 @@ class LoginReturnTest extends IntegrationTestBase {
                 .andReturn().getResponse().getRedirectedUrl();
         assertThat(target).startsWith("http://localhost/me");
     }
+
+    @Test
+    void savedApiRequestIsNotFollowedAfterLogin() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(get("/api/products/1/versions/2/download").session(session)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/login").session(session).param("email", EMAIL).param("password", TestUsers.PASSWORD).with(csrf()))
+                .andExpect(redirectedUrl("/"))
+                .andExpect(authenticated());
+    }
+
+    @Test
+    void savedPageIsStillFollowedAfterLogin() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(get("/me").session(session)).andExpect(redirectedUrl("/login"));
+        String target = mvc.perform(post("/login").session(session).param("email", EMAIL).param("password", TestUsers.PASSWORD).with(csrf()))
+                .andReturn().getResponse().getRedirectedUrl();
+        assertThat(target).startsWith("http://localhost/me");
+    }
 }
