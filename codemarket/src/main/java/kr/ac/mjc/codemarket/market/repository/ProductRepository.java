@@ -30,6 +30,11 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     List<Product> findBySellerIdAndStatusIn(Long sellerId, Collection<ProductStatus> statuses);
 
+    long countBySellerIdAndStatus(Long sellerId, ProductStatus status);
+
+    /** 상품 상세의 "함께 보면 좋은 상품": 같은 카테고리의 다른 공개 상품을 판매 수 순으로. */
+    List<Product> findTop4ByStatusAndCategoryAndIdNotOrderBySalesCountDescIdDesc(ProductStatus status, ProductCategory category, Long id);
+
     @Query("select p.category as category, count(p) as count from Product p where p.status = :status group by p.category")
     List<CategoryCount> countByCategory(@Param("status") ProductStatus status);
 

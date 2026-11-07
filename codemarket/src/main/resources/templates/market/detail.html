@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head(${detail.title}, null)}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('market')}"></header>
+
+<main class="container page">
+  <nav class="small muted mb-16" aria-label="경로">
+    <a th:href="@{/market}">마켓</a> › <a th:href="@{/market(category=${detail.category})}" th:text="${detail.categoryLabel}">업무 자동화</a> ›
+    <span th:text="${detail.title}">ExcelBot Pro</span>
+  </nav>
+
+  <div th:if="${!detail.published}" class="alert alert-warning mb-16">
+    ⚠ <div><b th:text="${detail.statusLabel}">심사 중</b> 상태라 마켓에 보이지 않습니다. 판매자와 관리자만 이 화면을 볼 수 있습니다.</div>
+  </div>
+
+  <div class="layout-aside">
+    <div>
+      <div class="row wrap mb-8">
+        <span class="badge" th:classappend="${detail.executable} ? 'badge-exe' : 'badge-src'" th:text="${detail.typeLabel}">실행파일</span>
+        <span class="badge badge-gray" th:text="${detail.categoryLabel}">업무 자동화</span>
+        <span class="badge badge-outline mono" th:if="${detail.latestVersion != null}" th:text="'v' + ${detail.latestVersion}">v2.3.1</span>
+      </div>
+      <h1 class="page-title" th:text="${detail.title}">ExcelBot Pro</h1>
+      <p class="muted mb-8" th:text="${detail.summary}">엑셀 반복작업 자동화</p>
+      <div class="row wrap small muted mb-24">
+        <span class="rating" th:if="${detail.ratingCount > 0}">★ <th:block th:text="${#numbers.formatDecimal(detail.ratingAvg, 1, 1)}">4.8</th:block>
+          <span th:text="'(리뷰 ' + ${detail.ratingCount} + ')'">(리뷰 312)</span></span>
+        <span th:if="${detail.ratingCount == 0}">아직 리뷰가 없습니다</span> ·
+        <span th:text="'판매 ' + ${#numbers.formatInteger(detail.salesCount, 1, 'COMMA')} + '건'">판매 2,140건</span> ·
+        <span th:text="'최근 업데이트 ' + ${detail.updatedDate}">최근 업데이트 2026-10-21</span>
+      </div>
+
+      <div class="gallery mb-24">
+        <div class="gallery-main" th:if="${!#lists.isEmpty(detail.screenshotUrls)}" style="overflow:hidden">
+          <img id="gallery-main" th:src="@{${detail.screenshotUrls[0]}}" th:alt="${detail.title} + ' 스크린샷'" style="width:100%;height:100%;object-fit:contain">
+        </div>
+        <div class="gallery-main" th:if="${#lists.isEmpty(detail.screenshotUrls)}" th:classappend="${detail.thumbClass}" th:text="${detail.icon}">📊</div>
+        <div class="gallery-thumbs" th:if="${#lists.size(detail.screenshotUrls) > 1}">
+          <div th:each="url, stat : ${detail.screenshotUrls}" th:attr="data-gallery-src=@{${url}}" th:classappend="${stat.first} ? 'active'" style="overflow:hidden">
+            <img th:src="@{${url}}" alt="" style="width:100%;height:100%;object-fit:cover">
+          </div>
+        </div>
+      </div>
+
+      <div data-tabs>
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="intro">소개</button>
+          <button class="tab" data-tab="versions">버전 <span class="count" th:text="${#lists.size(detail.versions)}">14</span></button>
+          <button class="tab" data-tab="reviews">리뷰 <span class="count" th:text="${detail.ratingCount}">312</span></button>
+          <a class="tab" th:href="@{/products/{id}/issues(id=${detail.id})}">이슈</a>
+        </div>
+
+        <div class="tab-panel active" data-panel="intro">
+          <div class="prose" th:utext="${detail.descriptionHtml}"></div>
+          <h3 class="mt-24 mb-8" style="font-size:17px">지원 환경</h3>
+          <dl class="kv mb-16">
+            <dt>OS</dt><dd th:text="${#lists.isEmpty(detail.operatingSystems)} ? '정보 없음' : ${#strings.listJoin(detail.operatingSystems, ' / ')}">Windows</dd>
+            <dt>개발 스택</dt>
+            <dd><span th:if="${#lists.isEmpty(detail.techStack)}">정보 없음</span><span class="tag" th:each="t : ${detail.techStack}" th:text="${t}" style="margin-right:4px">C#</span></dd>
+            <dt th:if="${detail.latestFileSize != null}">파일 크기</dt><dd th:if="${detail.latestFileSize != null}" th:text="${detail.latestFileSize}">48MB</dd>
+            <dt th:if="${detail.demoUrl != null}">데모</dt>
+            <dd th:if="${detail.demoUrl != null}"><a th:href="${detail.demoUrl}" target="_blank" rel="nofollow noopener noreferrer" class="verified" th:text="${detail.demoUrl}">데모</a></dd>
+          </dl>
+        </div>
+
+        <div class="tab-panel" data-panel="versions">
+          <div class="card" th:if="${!#lists.isEmpty(detail.versions)}">
+            <div class="list-item" th:each="v, stat : ${detail.versions}">
+              <span class="badge mono" th:classappend="${stat.first} ? 'badge-primary' : 'badge-gray'" th:text="'v' + ${v.version}">v2.3.1</span>
+              <div style="flex:1">
+                <div class="row-between"><span></span><span class="xs subtle" th:text="${v.date}">2026-10-21</span></div>
+                <p class="small muted mt-8" style="white-space:pre-line" th:text="${v.changelog}">변경 내용</p>
+              </div>
+            </div>
+          </div>
+          <p class="muted" th:if="${#lists.isEmpty(detail.versions)}">아직 올린 버전이 없습니다.</p>
+        </div>
+
+        <!-- 리뷰 탭은 팀원 1의 review.js가 채운다. 파일이나 API가 없어도 화면은 깨지지 않는다. -->
+        <div class="tab-panel" data-panel="reviews">
+          <div id="reviews" th:attr="data-product-id=${detail.id}"></div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="sticky stack" style="gap:16px">
+      <div class="card card-pad" id="buy-box" th:attr="data-product-id=${detail.id}">
+        <th:block th:if="${!#lists.isEmpty(detail.tiers)}">
+          <div class="label mb-8">라이선스 선택</div>
+          <div class="radio-cards mb-16">
+            <label class="radio-card" th:each="t, stat : ${detail.tiers}">
+              <input type="radio" name="license" th:value="${t.id}" th:checked="${stat.first}">
+              <div style="flex:1">
+                <div class="row-between"><b th:text="${t.label}">라이선스 키 · 1대</b><span class="price" th:text="'₩' + ${#numbers.formatInteger(t.price, 1, 'COMMA')}">₩29,000</span></div>
+                <div class="xs muted" th:text="${t.description}">설명</div>
+              </div>
+            </label>
+          </div>
+        </th:block>
+        <p th:if="${#lists.isEmpty(detail.tiers)}" class="small muted mb-16">지금 판매 중인 라이선스가 없습니다.</p>
+
+        <a th:if="${detail.buyState == 'OWNER'}" th:href="@{/seller/products/{id}/edit(id=${detail.id})}" class="btn btn-outline btn-lg btn-block">내 상품 수정하기</a>
+        <a th:if="${detail.buyState == 'LOGIN'}" th:href="@{/login(next=${'/products/' + detail.id})}" class="btn btn-primary btn-lg btn-block">로그인하고 구매하기</a>
+        <a th:if="${detail.buyState == 'PURCHASED'}" th:href="@{/me}" class="btn btn-outline btn-lg btn-block">구매한 상품 · 내 정보에서 받기</a>
+        <button th:if="${detail.buyState == 'UNAVAILABLE'}" type="button" class="btn btn-primary btn-lg btn-block" disabled>지금은 구매할 수 없습니다</button>
+        <button th:if="${detail.buyState == 'BUY'}" type="button" class="btn btn-primary btn-lg btn-block" data-buy>구매하기</button>
+        <div class="alert alert-info mt-16 xs" style="padding:10px 12px"><span>🔒</span>
+          <div>다운로드나 라이선스 키 확인 전, 결제 후 7일 안에는 전액 환불됩니다.</div></div>
+      </div>
+
+      <div class="card card-pad">
+        <a th:href="@{/creators/{id}(id=${detail.seller.userId})}" class="row mb-16">
+          <span class="avatar" th:text="${detail.seller.initial}">박</span>
+          <div><div class="bold" th:text="${detail.seller.nickname}">박지훈</div><div class="small muted" th:text="${detail.seller.headline}">업무 자동화</div></div>
+        </a>
+        <div class="stat-row mb-16"><span>공개 상품 <b th:text="${detail.seller.productCount}">6</b>개</span></div>
+        <a th:href="@{/creators/{id}(id=${detail.seller.userId})}" class="btn btn-ghost btn-block btn-sm">프로필 보기</a>
+      </div>
+    </aside>
+  </div>
+
+  <section class="section mt-24" th:if="${!#lists.isEmpty(detail.related)}">
+    <div class="section-head"><h2>함께 보면 좋은 상품</h2><a th:href="@{/market(category=${detail.category})}">더 보기 →</a></div>
+    <div class="grid grid-4">
+      <th:block th:each="card : ${detail.related}"><a th:replace="~{market/fragments :: productCard(${card})}"></a></th:block>
+    </div>
+  </section>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<script th:src="@{/js/product.js}"></script>
+<script th:src="@{/js/review.js}" defer></script>
+</body>
+</html>

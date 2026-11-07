@@ -1,0 +1,38 @@
+package kr.ac.mjc.codemarket.market.dto;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+/**
+ * 상품 상세(M02). descriptionHtml은 MarkdownRenderer의 결과라 th:utext로 그린다.
+ * buyState는 구매 상자의 버튼을 정한다: OWNER(내 상품), LOGIN(로그인 필요), PURCHASED(이미 구매),
+ * UNAVAILABLE(공개 상품이 아니거나 판매 중인 등급이 없음), BUY(구매 가능).
+ */
+public record ProductDetail(long id, String title, String summary, String typeLabel, boolean executable, String category,
+        String categoryLabel, String status, String statusLabel, boolean published, String latestVersion, BigDecimal ratingAvg,
+        int ratingCount, int salesCount, String updatedDate, List<String> screenshotUrls, String icon, String thumbClass,
+        String descriptionHtml, List<String> operatingSystems, List<String> techStack, String demoUrl, String latestFileSize,
+        List<Version> versions, List<Tier> tiers, Seller seller, String buyState, List<ProductCard> related) {
+
+    public static String buyState(boolean owner, boolean loggedIn, boolean purchased, boolean published, boolean hasTiers) {
+        if (owner) {
+            return "OWNER";
+        }
+        if (!loggedIn) {
+            return "LOGIN";
+        }
+        if (purchased) {
+            return "PURCHASED";
+        }
+        return published && hasTiers ? "BUY" : "UNAVAILABLE";
+    }
+
+    public record Version(String version, String date, String changelog) {
+    }
+
+    public record Tier(long id, String label, String description, long price) {
+    }
+
+    public record Seller(long userId, String nickname, String initial, String headline, long productCount) {
+    }
+}
