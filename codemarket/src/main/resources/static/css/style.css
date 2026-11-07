@@ -97,8 +97,10 @@ code, .mono { font-family: var(--mono); font-size: .9em; }
 .wrap { flex-wrap: wrap; }
 .sticky { position: sticky; top: 88px; }
 .layout-sidebar > *, .layout-aside > *, .grid > * { min-width: 0; }
-.kv dd, .prose, .comment-body { overflow-wrap: anywhere; }
+.kv dd, .prose, .comment-body, .page-title, .crumbs { overflow-wrap: anywhere; }
 .muted { color: var(--text-2); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+label:focus-within { outline: 2px solid var(--primary-600); outline-offset: 2px; }
 .subtle { color: var(--text-3); }
 .small { font-size: 13px; }
 .xs { font-size: 12px; }
@@ -352,14 +354,21 @@ code, .mono { font-family: var(--mono); font-size: .9em; }
 /* ---------- Gallery ---------- */
 .gallery-main { aspect-ratio: 16 / 9; border-radius: var(--radius); display: grid; place-items: center; font-size: 48px; color: var(--text-3); border: 1px solid var(--border); }
 .gallery-thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
-.gallery-thumbs div { aspect-ratio: 16 / 10; border-radius: var(--radius-sm); border: 1px solid var(--border); cursor: pointer; }
-.gallery-thumbs div.active { border: 2px solid var(--primary); }
+.gallery-thumbs button { aspect-ratio: 16 / 10; border-radius: var(--radius-sm); border: 1px solid var(--border); cursor: pointer; padding: 0; background: none; }
+.gallery-thumbs button.active { border: 2px solid var(--primary); }
 
 /* ---------- Prose (markdown) ---------- */
+.prose h1 { font-size: 22px; margin: 28px 0 10px; }
+.prose h2 { font-size: 19px; margin: 26px 0 8px; }
 .prose h3 { font-size: 17px; margin: 24px 0 8px; }
+.prose h4, .prose h5, .prose h6 { font-size: 15px; margin: 20px 0 6px; }
+.prose a { color: var(--primary-600); text-decoration: underline; text-underline-offset: 2px; }
 .prose p { margin-bottom: 12px; color: var(--text); }
 .prose ul { list-style: disc; padding-left: 20px; margin-bottom: 12px; }
+.prose ol { list-style: decimal; padding-left: 20px; margin-bottom: 12px; }
 .prose li { margin-bottom: 4px; }
+.prose blockquote { border-left: 3px solid var(--border); padding-left: 12px; color: var(--text-2); margin-bottom: 12px; }
+.prose hr { border: 0; border-top: 1px solid var(--border); margin: 20px 0; }
 .prose code { background: var(--bg-muted); padding: 2px 6px; border-radius: 4px; }
 .prose pre { background: var(--bg-muted); padding: 14px; border-radius: var(--radius-sm); overflow-x: auto; font-family: var(--mono); font-size: 13px; margin-bottom: 12px; }
 

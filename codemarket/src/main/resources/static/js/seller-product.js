@@ -220,6 +220,11 @@ function productForm(form) {
   form.querySelectorAll('[data-action="save"], [data-action="submit"]').forEach((button) => {
     button.addEventListener("click", (e) => api.busy(e.currentTarget, async () => {
       if (newPage && !versionReady()) return;
+      if (!newPage && $("version-file")?.files[0]) {
+        // 게시된 상품을 저장하면 심사 중이 되어 승인 전까지 버전을 올릴 수 없으므로, 고른 파일을 먼저 올리게 한다.
+        api.showError("고른 파일은 아직 올라가지 않았습니다. 먼저 '이 버전 올리기'를 눌러 주세요.");
+        return;
+      }
       await save();
       if (newPage) await uploadVersion();
       if (button.dataset.action === "submit") await api.post(`/api/products/${productId}/submit`);

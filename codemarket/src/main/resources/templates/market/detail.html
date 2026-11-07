@@ -5,7 +5,7 @@
 <header th:replace="~{layout/fragments :: gnb('market')}"></header>
 
 <main class="container page">
-  <nav class="small muted mb-16" aria-label="경로">
+  <nav class="small muted mb-16 crumbs" aria-label="경로">
     <a th:href="@{/market}">마켓</a> › <a th:href="@{/market(category=${detail.category})}" th:text="${detail.categoryLabel}">업무 자동화</a> ›
     <span th:text="${detail.title}">ExcelBot Pro</span>
   </nav>
@@ -37,9 +37,9 @@
         </div>
         <div class="gallery-main" th:if="${#lists.isEmpty(detail.screenshotUrls)}" th:classappend="${detail.thumbClass}" th:text="${detail.icon}">📊</div>
         <div class="gallery-thumbs" th:if="${#lists.size(detail.screenshotUrls) > 1}">
-          <div th:each="url, stat : ${detail.screenshotUrls}" th:attr="data-gallery-src=@{${url}}" th:classappend="${stat.first} ? 'active'" style="overflow:hidden">
+          <button type="button" th:each="url, stat : ${detail.screenshotUrls}" th:attr="data-gallery-src=@{${url}}, aria-label=|스크린샷 ${stat.count}번 보기|" th:classappend="${stat.first} ? 'active'" style="overflow:hidden">
             <img th:src="@{${url}}" alt="" style="width:100%;height:100%;object-fit:cover">
-          </div>
+          </button>
         </div>
       </div>
 

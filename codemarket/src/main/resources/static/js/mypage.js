@@ -7,6 +7,25 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelector(`.tab[data-tab="${CSS.escape(location.hash.slice(1))}"]`)?.click();
   });
 
+  // 저장이나 환불 뒤에는 ?paid 같은 쿼리를 남기지 않고 알맞은 탭으로 새로고침한다.
+  const reloadAt = (hash) => {
+    history.replaceState(null, "", `/me#${hash}`);
+    location.reload();
+  };
+
+  // 구매가 확정되면 환불 버튼과 안내를 없애고 상태 표시와 다운로드·키 보기 동작을 바꾼다.
+  const markConfirmed = (card) => {
+    card.querySelector("[data-refund]")?.remove();
+    card.querySelector("[data-paid-note]")?.remove();
+    const status = card.querySelector("[data-status]");
+    status.textContent = "구매 확정";
+    status.className = "badge badge-success";
+    const download = card.querySelector("[data-download]");
+    if (download) download.dataset.confirmDownload = "false";
+    const reveal = card.querySelector("[data-reveal]");
+    if (reveal) reveal.dataset.confirmed = "true";
+  };
+
   document.querySelectorAll(".card[data-order-id]").forEach((card) => {
     const orderId = card.dataset.orderId;
 
@@ -21,13 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const copy = card.querySelector("[data-copy]");
         copy.dataset.value = data.licenseKey;
         copy.hidden = false;
-        card.querySelector("[data-refund]")?.remove();
-        card.querySelector("[data-paid-note]")?.remove();
-        const download = card.querySelector("[data-download]");
-        if (download) download.dataset.confirmDownload = "false";
-        const status = card.querySelector("[data-status]");
-        status.textContent = "구매 확정";
-        status.className = "badge badge-success";
+        markConfirmed(card);
       });
     });
 
@@ -44,14 +57,17 @@ document.addEventListener("DOMContentLoaded", () => {
       if (e.currentTarget.dataset.confirmDownload === "true"
         && !confirm("내려받으면 구매가 확정되어 환불할 수 없습니다. 계속할까요?")) {
         e.preventDefault();
+        return;
       }
+      // 내려받기가 시작되면 서버가 구매를 확정한다. 결제 상태(PAID) 카드만 확정 표시로 바꾼다.
+      if (card.querySelector("[data-status]").classList.contains("badge-warning")) markConfirmed(card);
     });
 
     card.querySelector("[data-refund]")?.addEventListener("click", (e) => {
       if (!confirm("환불하면 라이선스 키가 무효가 되고 다시 내려받을 수 없습니다. 환불할까요?")) return;
       api.busy(e.currentTarget, async () => {
         await api.post(`/api/orders/${orderId}/refund`);
-        location.reload();
+        reloadAt("purchases");
       });
     });
   });
@@ -81,7 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.querySelector('[data-action="save-profile"]')?.addEventListener("click", (e) => api.busy(e.currentTarget, async () => {
     await api.patch("/api/me/profile", { nickname: $("nickname").value, bio: $("bio").value, avatarFileId });
-    location.reload();
+    reloadAt("settings");
   }));
 
   document.querySelector('[data-action="change-password"]')?.addEventListener("click", (e) => {
@@ -114,7 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       await api.patch("/api/me/seller-profile", body);
     }
-    location.reload();
+    reloadAt("settings");
   }));
 
   document.querySelector('[data-action="withdraw"]')?.addEventListener("click", (e) => {

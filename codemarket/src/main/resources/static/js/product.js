@@ -1,9 +1,11 @@
 /* 상품 상세(M02). 스크린샷 넘기기와 구매하기. */
 document.addEventListener("DOMContentLoaded", () => {
   const main = document.getElementById("gallery-main");
-  document.querySelectorAll("[data-gallery-src]").forEach((thumb) => {
+  const thumbs = document.querySelectorAll("[data-gallery-src]");
+  thumbs.forEach((thumb) => {
     thumb.addEventListener("click", () => {
       if (main) main.src = thumb.dataset.gallerySrc;
+      thumbs.forEach((other) => other.classList.toggle("active", other === thumb));
     });
   });
 

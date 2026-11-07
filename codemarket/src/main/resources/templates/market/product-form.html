@@ -17,7 +17,8 @@
         <form id="product-form" onsubmit="return false;" th:attr="data-product-id=${form.id},data-status=${form.status}">
           <div th:if="${form.status == 'IN_REVIEW'}" class="alert alert-warning mb-24">⏳ <div><b>심사 중입니다.</b> 심사가 끝날 때까지 수정하거나 새 버전을 올릴 수 없습니다.</div></div>
           <div th:if="${form.status == 'REJECTED'}" class="alert alert-danger mb-24">✕ <div><b>반려되었습니다.</b> <span th:text="${form.rejectReason}">사유</span><br>고쳐서 저장하면 임시 저장으로 돌아가고, 다시 심사를 요청할 수 있습니다.</div></div>
-          <div th:if="${form.status == 'PUBLISHED' or form.status == 'HIDDEN'}" class="alert alert-info mb-24">ℹ <div>저장하거나 새 버전을 올리면 다시 심사를 받는 동안 마켓 목록에서 빠집니다. 이미 산 사람은 계속 내려받을 수 있습니다.</div></div>
+          <div th:if="${form.status == 'PUBLISHED'}" class="alert alert-info mb-24">ℹ <div>저장하거나 새 버전을 올리면 다시 심사를 받는 동안 마켓 목록에서 빠집니다. 이미 산 사람은 계속 내려받을 수 있습니다.</div></div>
+          <div th:if="${form.status == 'HIDDEN'}" class="alert alert-info mb-24">ℹ <div>숨긴 상품도 저장하면 심사를 받고, 승인되면 다시 공개됩니다. 계속 숨기려면 승인 뒤 다시 숨겨 주세요.</div></div>
 
           <fieldset class="plain-fieldset" th:disabled="${!form.editable}">
           <div class="card form-section">
@@ -66,7 +67,7 @@
                 <div class="shot" th:each="s : ${form.screenshots}" th:attr="data-file-id=${s.id}">
                   <img th:src="@{${s.url}}" alt="스크린샷"><button type="button" class="x" aria-label="스크린샷 빼기">✕</button>
                 </div>
-                <label class="dropzone shot-add" id="shot-add">+ 추가<input type="file" id="shot-input" accept="image/png,image/jpeg,image/webp" multiple hidden></label>
+                <label class="dropzone shot-add" id="shot-add">+ 추가<input type="file" id="shot-input" accept="image/png,image/jpeg,image/webp" multiple class="visually-hidden"></label>
               </div>
               <div class="field"><label class="label" for="demoUrl">데모 영상 / 라이브 데모 URL</label>
                 <input id="demoUrl" class="input" placeholder="https://" th:value="${form.demoUrl}"></div>
