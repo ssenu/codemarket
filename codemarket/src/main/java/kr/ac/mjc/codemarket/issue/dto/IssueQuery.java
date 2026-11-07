@@ -55,10 +55,6 @@ public record IssueQuery(long productId, String state, List<IssueType> types, in
         return types.isEmpty() ? List.of(IssueType.values()) : types;
     }
 
-    public String listUrl() {
-        return base() + query(state, types, page);
-    }
-
     public String urlForPage(int targetPage) {
         return base() + query(state, types, targetPage);
     }

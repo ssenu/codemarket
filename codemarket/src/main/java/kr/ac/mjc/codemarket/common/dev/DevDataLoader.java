@@ -229,7 +229,9 @@ public class DevDataLoader implements ApplicationRunner {
         Issue csv = issues.save(new Issue(product, buyer, IssueType.BUG, "CSV로 저장하면 한글이 깨집니다",
                 "엑셀에서 CSV로 저장한 파일을 메모장으로 열면 한글이 깨집니다.", "Windows 10 · Excel 2019", older));
         csv.acknowledge();
+        issueComments.save(new IssueComment(csv, seller, IssueCommentKind.STATUS_CHANGE, "상태를 확인됨으로 바꿨습니다."));
         csv.startProgress();
+        issueComments.save(new IssueComment(csv, seller, IssueCommentKind.STATUS_CHANGE, "상태를 진행 중으로 바꿨습니다."));
         csv.recordSellerReply(now);
         issueComments.save(new IssueComment(csv, seller, IssueCommentKind.COMMENT, "UTF-8 BOM을 넣도록 고쳤습니다. 내 정보에서 v2.3.1을 받아 주세요."));
         csv.resolve(latest, now);

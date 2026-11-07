@@ -122,6 +122,12 @@ class DevDataLoaderTest {
             assertThat(all.get(0).getFirstSellerReplyAt()).isNotNull();
             assertThat(issueComments.findByIssueIdOrderByIdAsc(all.get(0).getId())).extracting(IssueComment::getKind)
                     .containsExactly(IssueCommentKind.STATUS_CHANGE, IssueCommentKind.COMMENT, IssueCommentKind.STATUS_CHANGE);
+            assertThat(issueComments.findByIssueIdOrderByIdAsc(all.get(2).getId())).extracting(IssueComment::getKind, IssueComment::getBody)
+                    .containsExactly(
+                            org.assertj.core.api.Assertions.tuple(IssueCommentKind.STATUS_CHANGE, "상태를 확인됨으로 바꿨습니다."),
+                            org.assertj.core.api.Assertions.tuple(IssueCommentKind.STATUS_CHANGE, "상태를 진행 중으로 바꿨습니다."),
+                            org.assertj.core.api.Assertions.tuple(IssueCommentKind.COMMENT, "UTF-8 BOM을 넣도록 고쳤습니다. 내 정보에서 v2.3.1을 받아 주세요."),
+                            org.assertj.core.api.Assertions.tuple(IssueCommentKind.STATUS_CHANGE, "v2.3.1에서 해결됨으로 표시했습니다."));
             assertThat(all.get(2).getAffectedVersion().getVersion()).isEqualTo("2.3.0");
             assertThat(all.get(2).getResolvedVersion().getVersion()).isEqualTo("2.3.1");
             assertThat(all.get(3).isPrivateIssue()).isTrue();
