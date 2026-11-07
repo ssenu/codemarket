@@ -7,9 +7,11 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
+import kr.ac.mjc.codemarket.ai.dto.EstimateResult;
 import kr.ac.mjc.codemarket.ai.model.AiEstimate;
 import kr.ac.mjc.codemarket.ai.repository.AiEstimateRepository;
+import kr.ac.mjc.codemarket.ai.service.EstimateCalculator;
+import kr.ac.mjc.codemarket.ai.service.SampleEstimate;
 import kr.ac.mjc.codemarket.common.config.AppProperties;
 import kr.ac.mjc.codemarket.common.file.FileStorage;
 import kr.ac.mjc.codemarket.common.file.model.StoredFile;
@@ -100,6 +102,7 @@ public class DevDataLoader implements ApplicationRunner {
     private final ContractRepository contracts;
     private final DeliveryRepository deliveries;
     private final AiEstimateRepository estimates;
+    private final EstimateCalculator calculator;
     private final NotificationService notifications;
     private final PasswordEncoder encoder;
     private final JsonMapper jsonMapper;
@@ -111,7 +114,7 @@ public class DevDataLoader implements ApplicationRunner {
             LicenseRepository licenses, PaymentRepository payments, LicenseKeyGenerator licenseKeys, IssueRepository issues,
             IssueCommentRepository issueComments, OutsourcingRequestRepository requests, ProposalRepository proposals,
             ChatRoomRepository rooms, MessageRepository messages, QuoteRepository quotes, ContractRepository contracts,
-            DeliveryRepository deliveries, AiEstimateRepository estimates, NotificationService notifications,
+            DeliveryRepository deliveries, AiEstimateRepository estimates, EstimateCalculator calculator, NotificationService notifications,
             PasswordEncoder encoder, JsonMapper jsonMapper, AppProperties properties, Clock clock) {
         this.users = users;
         this.sellers = sellers;
@@ -134,6 +137,7 @@ public class DevDataLoader implements ApplicationRunner {
         this.contracts = contracts;
         this.deliveries = deliveries;
         this.estimates = estimates;
+        this.calculator = calculator;
         this.notifications = notifications;
         this.encoder = encoder;
         this.jsonMapper = jsonMapper;
@@ -202,15 +206,21 @@ public class DevDataLoader implements ApplicationRunner {
                 4_000_000L, 6_000_000L, LocalDate.now(clock).plusDays(60), null));
         proposals.save(new Proposal(open, jihun, 4_500_000, "비슷한 앱을 만든 경험이 있습니다. 8주 안에 끝낼 수 있습니다."));
 
-        estimates.save(new AiEstimate(minjun, "sample", "미용실 예약 앱. 손님은 앱으로 예약, 사장님은 웹에서 관리", "MOBILE",
-                jsonMapper.writeValueAsString(Map.of("category", "MOBILE", "techTags", List.of("Next.js"))),
-                3_300_000, 5_900_000, 3, 4));
+        sampleEstimate(minjun);
 
         notifications.notify(minjun.getId(), NotificationType.DELIVERY_SUBMITTED,
                 "이서연님이 '화면 개발' 단계를 납품했습니다.", "/contracts/" + contracts.findAll().getFirst().getId());
         notifications.notify(jihun.getId(), NotificationType.ORDER_RECEIVED, "ExcelBot Pro 주문이 들어왔습니다.", "/seller");
 
         log.info("개발용 샘플 데이터를 넣었습니다. 예: minjun@example.com / {}", SAMPLE_PASSWORD);
+    }
+
+    /** 김민준의 저장된 AI 견적: 고정 예시(미용실 예약 앱, 공수 24일)와 같은 내용. 서비스가 저장하는 것과 같은 JSON과 계산값을 쓴다. */
+    private void sampleEstimate(User owner) {
+        EstimateCalculator.Estimate numbers = calculator.calculate(SampleEstimate.ANALYSIS.difficulties());
+        estimates.save(new AiEstimate(owner, "sample", SampleEstimate.INPUT, SampleEstimate.PLATFORM.name(),
+                jsonMapper.writeValueAsString(EstimateResult.of(SampleEstimate.ANALYSIS)),
+                numbers.minPrice(), numbers.maxPrice(), numbers.minWeeks(), numbers.maxWeeks()));
     }
 
     /** 이슈 네 건: 진행 중, 열림, 해결됨(v2.3.0에서 생겨 v2.3.1에서 해결), 판매자가 비공개로 돌린 보안 문제. 상태 변경마다 기록을 남긴다. */

@@ -3,7 +3,9 @@ package kr.ac.mjc.codemarket.common.dev;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import kr.ac.mjc.codemarket.ai.dto.EstimateView;
 import kr.ac.mjc.codemarket.ai.repository.AiEstimateRepository;
+import kr.ac.mjc.codemarket.ai.service.AiEstimateQueryService;
 import kr.ac.mjc.codemarket.issue.model.Issue;
 import kr.ac.mjc.codemarket.issue.model.IssueComment;
 import kr.ac.mjc.codemarket.issue.model.IssueCommentKind;
@@ -67,6 +69,8 @@ class DevDataLoaderTest {
     private ProposalRepository proposals;
     @Autowired
     private AiEstimateRepository estimates;
+    @Autowired
+    private AiEstimateQueryService estimateQueries;
 
     @BeforeEach
     void loadFresh() throws Exception {
@@ -139,6 +143,21 @@ class DevDataLoaderTest {
         assertThat(issues.count()).isEqualTo(4);
         assertThat(proposals.count()).isEqualTo(1);
         assertThat(estimates.count()).isEqualTo(1);
+    }
+
+    @Test
+    void minjunsSavedEstimateReopensWithTheSampleFeaturesAndRecommendations() {
+        User minjun = users.findByEmail("minjun@example.com").orElseThrow();
+
+        EstimateView view = estimateQueries.forOwner(estimates.findAll().getFirst().getId(), minjun.getId());
+
+        assertThat(view.minPrice()).isEqualTo(5_700_000);
+        assertThat(view.maxPrice()).isEqualTo(10_100_000);
+        assertThat(view.weekRange()).isEqualTo("4 ~ 7주");
+        assertThat(view.features()).extracting(EstimateView.FeatureRow::name)
+                .containsExactly("회원 · 로그인", "예약하기", "예약금 결제", "관리자 예약 현황", "예약 알림");
+        assertThat(view.recommendations().products()).extracting(p -> p.card().title()).containsExactly("Next.js 쇼핑몰 스타터");
+        assertThat(view.recommendations().creators()).extracting(c -> c.card().nickname()).containsExactly("이서연");
     }
 
     @Test

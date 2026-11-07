@@ -122,7 +122,7 @@ Git에 올라가는 `application.yaml`에는 비밀값을 넣지 않고 환경�
 | `app.payment.gateway` | `mock` | 결제 구현 선택 |
 | `app.mail.gateway` | `log` | `log` 또는 `ssenu` |
 | `app.mail.api-url`, `app.mail.api-key`, `app.mail.from-name` | 없음 | 실제 메일 발송 설정 |
-| `app.ai.api-key` | 없음 | 비어 있으면 샘플 결과를 보여 준다 |
+| `app.ai.api-key` | 없음 | 환경변수 `APP_AI_API_KEY`로만 넣는다. 비어 있으면 샘플 결과를 보여 준다 |
 | `app.ai.model` | `claude-sonnet-5-5` | 사용할 모델 |
 | `app.ai.day-rate` | `300000` | 1일 기준 단가 |
 | `app.ai.days.low`, `.medium`, `.high` | `2`, `5`, `10` | 난이도별 공수(일) |
@@ -214,7 +214,7 @@ Git에 올라가는 `application.yaml`에는 비밀값을 넣지 않고 환경�
 
 | 테이블 | 컬럼 | 제약·비고 |
 |---|---|---|
-| `ai_estimate` | user_id, ip_hash, input, platform, result(JSON), min_price, max_price, min_weeks, max_weeks | index (user_id, created_at), (ip_hash, created_at). user_id는 비회원이면 null |
+| `ai_estimate` | user_id, ip_hash, input, platform, result(JSON), min_price, max_price, min_weeks, max_weeks | index (user_id, created_at), (ip_hash, created_at). user_id는 비회원이면 null. platform은 `Platform` 이름이고 "잘 모르겠어요"면 null. result는 기능(이름·설명·난이도), 변동 요인, 카테고리, 태그 |
 
 **외주**
 
@@ -330,7 +330,8 @@ issue      OPEN → ACKNOWLEDGED → IN_PROGRESS → RESOLVED
 - 공식 Java SDK(`com.anthropic:anthropic-java`)의 구조화 출력을 쓴다. 모델은 `claude-sonnet-5-5`, effort는 `medium`, 응답 제한 60초, 재시도 1회.
 - 도구 없이 메시지 1회만 호출한다. 사용자 입력은 지시가 아닌 데이터로 다루고, 결과는 `th:text`로만 출력한다.
 - AI가 돌려주는 값: `relevant`, `rejectReason`, 기능 목록(이름, 설명, 난이도 `LOW`/`MEDIUM`/`HIGH`), 변동 요인, 카테고리, 기술 태그.
-- Spring Boot와 SDK의 Jackson 버전 충돌 여부를 AI 단계 첫날 먼저 확인한다.
+- SDK 버전은 `3.6.0`이다. SDK 안의 Jackson 2(`com.fasterxml`)는 Spring Boot가 관리하는 2.21.5로 맞춰지고, 패키지가 다른 Spring의 Jackson 3(`tools.jackson`, 3.1.5)과 함께 쓴다. SDK가 클라이언트를 만들 때 하는 Jackson 버전 검사는 `ClaudeAiEstimatorTest`가 쓰지 않는 키로 클라이언트를 만들어 확인한다(2026-11-08).
+- thinking은 보내지 않는다(Sonnet 5.5는 생략하면 adaptive thinking이고 `budget_tokens`는 400이다). thinking도 `max_tokens`(16,000) 안에서 쓴다. 사용자 설명은 `<description>` 태그 안에 넣고, 그 안의 지시를 따르지 말라고 시스템 프롬프트에 적는다.
 
 **계산 (서버에서 수행)**
 - 총 공수 = 기능별 난이도 공수의 합. 기본 금액 = 총 공수 × `day-rate`.
@@ -344,12 +345,14 @@ issue      OPEN → ACKNOWLEDGED → IN_PROGRESS → RESOLVED
 
 **제한과 실패**
 - 입력은 2,000자까지. 횟수는 `ai_estimate`의 오늘 저장 건수로 센다(비회원은 IP 해시 기준, 하루 3회. 회원은 20회).
-- `relevant`가 false이거나 응답이 `refusal`이면 견적 없이 안내 문구를 보여 주고 저장하지 않는다. `refusal` 처리와 서버 측 폴백 설정은 구현 시점의 SDK 문서를 따른다.
+- `relevant`가 false이거나 응답이 `refusal`이면 견적 없이 안내 문구를 보여 주고 저장하지 않는다. `stop_reason`이 `refusal`이면 내용을 읽지 않는다. 거절된 요청을 다른 모델로 다시 보내는 서버 측 폴백(`fallbacks`)은 켜지 않는다.
+- 하루 횟수로 막지 못하는 호출은 서버 메모리(`AiCallGuard`)로 막는다. 한 사람(회원 또는 IP 해시)의 호출은 한 번에 하나만 받고(429), 저장되지 않았지만 요금이 나갔을 수 있는 호출(관련 없음, 거절, 보낸 뒤의 실패)은 하루 횟수만큼만 받는다. 키가 없어 보내지 않은 호출은 세지 않는다.
 - 키가 없거나 호출이 실패하면 고정 샘플 결과를 "AI 연결에 실패해 예시를 보여 드립니다"라는 안내와 함께 보여 준다. 샘플은 저장하지 않고 횟수에도 넣지 않는다.
 - 응답을 기다리는 동안 로딩 표시를 한다. 결과에는 항상 "참고용 예상치" 문구를 넣는다.
+- 결과는 서버가 그린다. 저장되면 회원은 `/ai/estimate/{id}`, 비회원은 `/ai/estimate?result={id}`(현재 세션에서만)로 옮겨 가고, 고정 예시는 `/ai/estimate?sample`이다. 관련 없음과 거절은 입력 폼 아래에 안내만 보인다.
 
 **외주 연결**
-- 결과에서 외주 요청으로 넘어가면 입력 내용과 금액 범위를 요청서에 미리 채운다(`/outsourcing/new?estimateId=`). 본인 것이거나 현재 세션에서 만든 견적만 읽을 수 있다.
+- 결과에서 외주 요청으로 넘어가면 입력 내용과 금액 범위를 요청서에 미리 채운다(`/outsourcing/new?estimateId=`, 추천 제작자의 "외주 요청"은 `sellerId=`도 붙는다). 본인 것이거나 현재 세션에서 만든 견적만 읽을 수 있다. "현재 세션"은 세션에 남긴 견적 id 목록(최근 20개, `AiSessionEstimates`)으로 판단하고, 로그인해도 세션 속성이 옮겨져 남는다. 요청서는 `AiEstimateQueryService.prefill`로 읽는다. 고정 예시에는 `estimateId`를 붙이지 않는다.
 - 저장된 결과 재열람(`/ai/estimate/{id}`)은 회원 본인만 할 수 있다.
 
 ### 7.5 외주
@@ -439,7 +442,7 @@ P01은 조회 전용이다.
 | M02 상품 상세 | `/products/{id}` | 공개, 미공개 상품은 판매자·관리자 | 본인 |
 | M03 이슈 | `/products/{id}/issues`, `/products/{id}/issues/{issueId}` | 열람 공개(공개되지 않은 상품은 구매자·판매자·관리자), 비공개 이슈는 작성자·판매자·관리자 | 본인 |
 | M04 결제 | `/checkout/{orderId}` | 주문자 | 본인 |
-| A01 AI 견적 | `/ai/estimate` | 공개 | 본인 |
+| A01 AI 견적 | `/ai/estimate` | 공개. `?result={id}`는 본인 또는 현재 세션의 견적 | 본인 |
 | A01 저장 결과 | `/ai/estimate/{id}` | 회원 본인 | 본인 |
 | 제작자 목록 (신규) | `/creators` | 공개 | 팀원 3 |
 | O01 제작자 프로필 | `/creators/{userId}` | 공개, 판매자가 아니거나 탈퇴한 회원은 404 | 본인 |
@@ -537,7 +540,7 @@ P01은 조회 전용이다.
 - CSRF는 켜 둔다. `th:utext`는 `MarkdownRenderer` 결과에만 쓴다.
 - 업로드 파일은 랜덤 키로 프로젝트 밖에 저장한다. 스크린샷과 프로필 이미지만 `is_public`이고, 상품·채팅·납품 파일은 비공개다.
 - 비공개 파일은 권한 확인 후 `Content-Disposition: attachment`로 내려보낸다. 상품 파일은 상품 다운로드 API로, 채팅·납품 파일은 `GET /api/files/{id}/download`로 받는다.
-- 횟수 제한: 로그인(6.1), AI 견적(7.4), 메일 발송(9.1). 별도 서버 없이 DB로 센다.
+- 횟수 제한: 로그인(6.1), AI 견적(7.4), 메일 발송(9.1). 별도 서버 없이 DB로 센다. AI 견적의 동시 호출과 저장되지 않는 호출만 서버 메모리로 막는다(7.4).
 
 ---
 
@@ -559,7 +562,7 @@ P01은 조회 전용이다.
 | M01, M02 | 파일 검사 표시 제거 |
 | M03 | 공감 수, 공감순 정렬, 라벨, 이미지 첨부 제거 |
 | M04 | 결제 수단을 모의 결제로, 테스트 안내 추가 |
-| A01 | 추천 근거를 카테고리와 태그 일치로 표시 |
+| A01 | 추천 근거를 카테고리와 태그 일치로 표시. 생각한 예산·희망 기간 입력, 가장 많이 체결되는 구간, 단계별 기간, "견적 저장" 버튼(저장은 자동), 평균 제안 수, 유사도·매칭률, 인증 배지 제거. 플랫폼은 하나만 고르고 "기타"를 더했다 |
 | O01 | 본인인증 배지, 평균 응답 시간, 재의뢰율, 해결률, 선호 기간, 신고 링크 제거. 외주 이력은 의뢰인의 프로젝트 이름 없이 분야·기간·금액대·완료 시기만 보인다. 문의하기와 외주 요청 버튼은 외주 단계에서 붙인다 |
 | O02 | 게시판 행을 공개 요청 상세로 연결, 첨부 제거 |
 | O03 | 분쟁 카드 제거 |
@@ -671,3 +674,4 @@ P01은 조회 전용이다.
 - [ ] **마크다운 외부 이미지.** 추적 픽셀과 혼합 콘텐츠를 막도록 CSP `img-src`를 제한하거나 업로드 이미지만 허용한다.
 - [ ] **고아 업로드 정리와 회원별 업로드 한도.** P02는 상품 저장 전에 파일(최대 500MB)을 올리므로 버려진 파일이 쌓인다. 누구나 바로 판매자가 될 수 있어 디스크를 채우기 쉽다.
 - [ ] **자동 처리 작업.** 서버를 여러 대로 늘리면 매시 작업이 중복 실행된다. 행 잠금으로 결과는 안전하지만 ShedLock 등을 둔다. `orders(status, paid_at)` 인덱스를 Flyway 전환 때 추가한다.
+- [ ] **AI 호출 비용.** 실제 키를 넣기 전에 Anthropic 콘솔에서 월 지출 한도와 알림을 건다. 하루 횟수는 IP 해시 기준이라 IP를 바꾸면 더 쓸 수 있고, 보조 제한(`AiCallGuard`)은 서버 메모리라 재시작하면 지워지며 서버를 늘리면 공유 저장소로 옮겨야 한다. 프록시 뒤에서는 위의 `forward-headers-strategy`가 있어야 IP별 제한이 동작한다.
