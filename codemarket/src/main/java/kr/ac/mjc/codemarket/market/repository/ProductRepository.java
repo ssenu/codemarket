@@ -62,8 +62,11 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
             """)
     int increaseSalesIfPublished(@Param("id") long id);
 
-    /** 환불하면 판매 수를 1 줄인다. 0 밑으로 내려가지 않는다. */
+    /**
+     * 환불하면 판매 수를 1 줄인다. 0 밑으로 내려가지 않는다. version도 올려, 환불 전에 상품을 읽어 둔 요청이
+     * 나중에 엔티티를 저장하며 옛 판매 수를 덮어쓰지 못하게 한다(낙관적 잠금으로 실패한다).
+     */
     @Modifying
-    @Query("update Product p set p.salesCount = p.salesCount - 1 where p.id = :id and p.salesCount > 0")
+    @Query("update Product p set p.salesCount = p.salesCount - 1, p.version = p.version + 1 where p.id = :id and p.salesCount > 0")
     int decreaseSales(@Param("id") long id);
 }

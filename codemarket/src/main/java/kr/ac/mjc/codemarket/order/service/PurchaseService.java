@@ -54,7 +54,10 @@ public class PurchaseService {
     @Transactional
     public String revealLicense(long orderId, long buyerId) {
         Order order = ownOrder(orderId, buyerId);
-        order.confirm(LocalDateTime.now(clock));
+        // 7일이 지난 뒤에 처음 열어도 확정 시각은 7일째로 한다(정산 주 계산이 어긋나지 않게).
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime mark = order.getPaidAt() == null ? now : order.getPaidAt().plus(CONFIRM_AFTER);
+        order.confirm(now.isBefore(mark) ? now : mark);
         return licenses.findByOrderId(orderId)
                 .filter(license -> !license.isRevoked())
                 .map(License::getLicenseKey)
@@ -66,7 +69,10 @@ public class PurchaseService {
         Order order = ownOrder(orderId, buyerId);
         LocalDateTime now = LocalDateTime.now(clock);
         // 자동 확정 작업이 아직 돌지 않았어도 7일이 지났으면 환불하지 않는다.
-        if (order.getStatus() == OrderStatus.PAID && !now.isBefore(order.getPaidAt().plus(CONFIRM_AFTER))) {
+        LocalDateTime mark = order.getPaidAt() == null ? null : order.getPaidAt().plus(CONFIRM_AFTER);
+        boolean pastMark = order.getStatus() == OrderStatus.PAID && !now.isBefore(mark);
+        boolean autoConfirmed = order.getStatus() == OrderStatus.CONFIRMED &&!order.getConfirmedAt().isBefore(mark);
+        if (pastMark || autoConfirmed) {
             throw BusinessException.conflict("결제 후 7일이 지나 구매가 확정되었습니다. 환불할 수 없습니다.");
         }
         order.refund(now);
@@ -75,7 +81,9 @@ public class PurchaseService {
                 .orElseThrow(() -> new IllegalStateException("Paid order has no payment: " + orderId));
         payment.markRefunded(now);
         products.decreaseSales(order.getProduct().getId());
-        // 돈을 돌려주는 호출은 마지막에 한다. 앞의 DB 변경이 실패하면 호출되지 않는다.
+        // 돈을 돌려주는 호출은 마지막에 한다. 그 전에 DB 변경을 먼저 내보내 제약 위반이나 낙관적 잠금 실패를
+        // 여기서 드러내고, 돈을 돌려준 뒤 커밋이 실패하는 일이 없게 한다. 이 호출이 실패하면 트랜잭션이 롤백된다.
+        orders.flush();
         gateway.refund(payment.getGatewayTxId(), payment.getAmount());
     }
 
@@ -88,7 +96,7 @@ public class PurchaseService {
                 Boolean done = tx.execute(status -> orders.findWithLockById(id)
                         .filter(order -> order.getStatus() == OrderStatus.PAID)
                         .map(order -> {
-                            order.confirm(LocalDateTime.now(clock));
+                            order.confirm(order.getPaidAt().plus(CONFIRM_AFTER));
                             return true;
                         })
                         .orElse(false));

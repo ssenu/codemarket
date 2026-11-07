@@ -1,6 +1,7 @@
 package kr.ac.mjc.codemarket.order;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -30,6 +31,7 @@ import kr.ac.mjc.codemarket.user.model.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.web.servlet.ResultActions;
 
 class PurchaseApiTest extends IntegrationTestBase {
@@ -173,5 +175,65 @@ class PurchaseApiTest extends IntegrationTestBase {
         assertThat(order(recent).getStatus()).isEqualTo(OrderStatus.PAID);
         assertThat(order(refunded).getStatus()).isEqualTo(OrderStatus.REFUNDED);
         assertThat(purchases.confirmOverdue()).isZero();
+    }
+
+    @Test
+    void autoConfirmUsesTheSevenDayMarkNotTheRunTime() throws Exception {
+        long id = paidOrder(buyer);
+        LocalDateTime mark = order(id).getPaidAt().plus(Duration.ofDays(7));
+        clock.advance(Duration.ofDays(7).plusMinutes(30));
+
+        scheduler.confirmOverdueOrders();
+
+        assertThat(order(id).getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+        assertThat(order(id).getConfirmedAt()).isEqualTo(mark);
+        action(buyer, id, "refund")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("결제 후 7일이 지나 구매가 확정되었습니다. 환불할 수 없습니다."));
+    }
+
+    @Test
+    void revealingAfterTheMarkConfirmsAtTheMark() throws Exception {
+        long id = paidOrder(buyer);
+        LocalDateTime mark = order(id).getPaidAt().plus(Duration.ofDays(7));
+        clock.advance(Duration.ofDays(8));
+
+        action(buyer, id, "license/reveal").andExpect(status().isOk());
+
+        assertThat(order(id).getConfirmedAt()).isEqualTo(mark);
+    }
+
+    @Test
+    void failingGatewayRefundRollsEverythingBack() throws Exception {
+        long id = paidOrder(buyer);
+        paymentGateway.failNextRefund();
+
+        action(buyer, id, "refund").andExpect(status().isInternalServerError());
+
+        assertThat(order(id).getStatus()).isEqualTo(OrderStatus.PAID);
+        assertThat(order(id).getRefundedAt()).isNull();
+        assertThat(licenses.findByOrderId(id).orElseThrow().isRevoked()).isFalse();
+        assertThat(payments.findByOrderId(id).orElseThrow().getStatus()).isEqualTo(PaymentStatus.PAID);
+        assertThat(products.findById(product.getId()).orElseThrow().getSalesCount()).isEqualTo(1);
+        assertThat(paymentGateway.refunds()).isEmpty();
+    }
+
+    @Test
+    void staleProductSaveCannotUndoTheRefundsSalesDecrement() {
+        long id = paidOrder(buyer);
+        Product stale = products.findById(product.getId()).orElseThrow();
+        assertThat(stale.getSalesCount()).isEqualTo(1);
+
+        purchases.refund(id, buyer.getId());
+
+        assertThatThrownBy(() -> products.saveAndFlush(stale)).isInstanceOf(ObjectOptimisticLockingFailureException.class);
+        assertThat(products.findById(product.getId()).orElseThrow().getSalesCount()).isZero();
+    }
+
+    @Test
+    void anonymousCannotRefundOrRevealTheKey() throws Exception {
+        long id = paidOrder(buyer);
+        mvc.perform(post("/api/orders/" + id + "/refund").with(csrf())).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/orders/" + id + "/license/reveal").with(csrf())).andExpect(status().isUnauthorized());
     }
 }

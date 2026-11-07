@@ -44,16 +44,14 @@ public class DownloadService {
                 .filter(v -> v.getProduct().getId() == productId)
                 .orElseThrow(() -> BusinessException.notFound("파일을 찾을 수 없습니다."));
         Product product = version.getProduct();
-        List<Order> owned = List.of();
-        if (!product.isOwnedBy(viewerId) && !admin) {
-            owned = orders.findWithLockByBuyerIdAndProductIdAndStatusIn(viewerId, productId, PURCHASED);
-            if (owned.isEmpty()) {
-                // 공개되지 않은 상품은 있는지조차 알리지 않는다.
-                if (product.getStatus() != ProductStatus.PUBLISHED) {
-                    throw BusinessException.notFound("파일을 찾을 수 없습니다.");
-                }
-                throw BusinessException.forbidden("구매한 회원만 내려받을 수 있습니다.");
+        // 구매한 적이 있으면 판매자나 관리자여도 다운로드로 확정한다.
+        List<Order> owned = orders.findWithLockByBuyerIdAndProductIdAndStatusIn(viewerId, productId, PURCHASED);
+        if (owned.isEmpty() && !product.isOwnedBy(viewerId) && !admin) {
+            // 공개되지 않은 상품은 있는지조차 알리지 않는다.
+            if (product.getStatus() != ProductStatus.PUBLISHED) {
+                throw BusinessException.notFound("파일을 찾을 수 없습니다.");
             }
+            throw BusinessException.forbidden("구매한 회원만 내려받을 수 있습니다.");
         }
         StoredFile file = version.getFile();
         if (!storage.open(file.getStorageKey()).isReadable()) {
@@ -61,7 +59,10 @@ public class DownloadService {
         }
         // 첫 다운로드에서 구매가 확정된다. 이후로는 환불할 수 없다.
         LocalDateTime now = LocalDateTime.now(clock);
-        owned.forEach(order -> order.confirm(now));
+        owned.forEach(order -> {
+            LocalDateTime mark = order.getPaidAt().plus(PurchaseService.CONFIRM_AFTER);
+            order.confirm(now.isBefore(mark) ? now : mark);
+        });
         return new DownloadFile(file.getStorageKey(), file.getOriginalName());
     }
 }

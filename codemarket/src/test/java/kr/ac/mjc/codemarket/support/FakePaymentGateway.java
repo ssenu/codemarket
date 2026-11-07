@@ -17,6 +17,7 @@ public class FakePaymentGateway implements PaymentGateway {
     private final List<Refund> refunds = new CopyOnWriteArrayList<>();
     private final AtomicInteger sequence = new AtomicInteger();
     private volatile String fixedTransactionId;
+    private volatile boolean failNextRefund;
 
     @Override
     public PaymentResult confirm(PaymentRequest request) {
@@ -27,12 +28,21 @@ public class FakePaymentGateway implements PaymentGateway {
 
     @Override
     public void refund(String transactionId, long amount) {
+        if (failNextRefund) {
+            failNextRefund = false;
+            throw new IllegalStateException("fake gateway refund failure");
+        }
         refunds.add(new Refund(transactionId, amount));
     }
 
     /** 다음 승인부터 같은 거래 번호를 돌려준다. 결제 기록 저장이 실패하는 상황을 만들 때 쓴다. */
     public void useTransactionId(String transactionId) {
         this.fixedTransactionId = transactionId;
+    }
+
+    /** 다음 취소 요청 한 번을 실패시킨다. */
+    public void failNextRefund() {
+        this.failNextRefund = true;
     }
 
     public List<PaymentRequest> confirms() {
@@ -47,5 +57,6 @@ public class FakePaymentGateway implements PaymentGateway {
         confirms.clear();
         refunds.clear();
         fixedTransactionId = null;
+        failNextRefund = false;
     }
 }

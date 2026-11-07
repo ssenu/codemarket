@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
-import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -90,6 +89,7 @@ class DownloadTest extends IntegrationTestBase {
                 .andExpect(content().contentType("application/octet-stream"))
                 .andExpect(content().bytes("ExcelBot Pro 1.0.0".getBytes(StandardCharsets.UTF_8)))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("Cache-Control", containsString("no-store")))
                 .andExpect(header().string("Content-Disposition",
                         "attachment; filename=\"ExcelBot Pro-1.0.0.zip\"; filename*=UTF-8''ExcelBot%20Pro-1.0.0.zip"));
 
@@ -101,6 +101,16 @@ class DownloadTest extends IntegrationTestBase {
     void sellerAndAdminDownloadWithoutBuying() throws Exception {
         download(seller, product.getId(), version.getId()).andExpect(status().isOk());
         download(testUsers.createAdmin("admin@example.com", "운영자"), product.getId(), version.getId()).andExpect(status().isOk());
+    }
+
+    @Test
+    void adminWhoBoughtConfirmsByDownloading() throws Exception {
+        User admin = testUsers.createAdmin("admin@example.com", "운영자");
+        long orderId = paidOrder(admin);
+
+        download(admin, product.getId(), version.getId()).andExpect(status().isOk());
+
+        assertThat(statusOf(orderId)).isEqualTo(OrderStatus.CONFIRMED);
     }
 
     @Test
@@ -172,7 +182,20 @@ class DownloadTest extends IntegrationTestBase {
                 .andExpect(header().string("Content-Disposition", allOf(
                         startsWith("attachment; filename=\""),
                         containsString("\\\"; v2.zip\""),
-                        endsWith("; filename*=UTF-8''%EC%97%91%EC%85%80%EB%B4%87%20%22%EC%B5%9C%EC%8B%A0%22%3B%20v2.zip"),
-                        not(containsString("\n")))));
+                        endsWith("; filename*=UTF-8''%EC%97%91%EC%85%80%EB%B4%87%20%22%EC%B5%9C%EC%8B%A0%22%3B%20v2.zip"))));
+    }
+
+    @Test
+    void lineBreaksInTheFileNameNeverReachTheHeader() throws Exception {
+        byte[] content = "v3".getBytes(StandardCharsets.UTF_8);
+        String key = storage.save(new ByteArrayInputStream(content));
+        StoredFile file = files.save(new StoredFile(seller, "a\r\nSet-Cookie: x=1.zip", key, content.length, "application/octet-stream", false));
+        ProductVersion v3 = versions.save(new ProductVersion(product, "3.0.0", "개행", file));
+
+        String disposition = download(seller, product.getId(), v3.getId())
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getHeader("Content-Disposition");
+
+        assertThat(disposition).isNotNull().doesNotContain("\r").doesNotContain("\n");
     }
 }
