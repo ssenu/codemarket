@@ -55,6 +55,8 @@ app:
     daily-limit:
       guest: 3
       member: 20
+      total: 300
+    max-concurrent: 4
   security:
     hash-salt: dev-only-salt
   storage:

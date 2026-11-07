@@ -50,6 +50,8 @@ class AiEstimateApiTest extends IntegrationTestBase {
     private JsonMapper jsonMapper;
     @Autowired
     private TransactionTemplate tx;
+    @Autowired
+    private AiCallGuard guard;
 
     private static Map<String, Object> body(String input, Platform platform) {
         Map<String, Object> body = new HashMap<>();
@@ -64,6 +66,13 @@ class AiEstimateApiTest extends IntegrationTestBase {
 
     private ResultActions guest(String input) throws Exception {
         return mvc.perform(estimate(body(input, Platform.WEB)));
+    }
+
+    private ResultActions guestFrom(String remoteAddr, String input) throws Exception {
+        return mvc.perform(estimate(body(input, Platform.WEB)).with(request -> {
+            request.setRemoteAddr(remoteAddr);
+            return request;
+        }));
     }
 
     private ResultActions member(User member, String input) throws Exception {
@@ -157,6 +166,7 @@ class AiEstimateApiTest extends IntegrationTestBase {
 
         assertThat(message(limited)).contains("하루 20회");
         assertThat(ai.calls()).hasSize(1);
+        guest("비회원은 따로").andExpect(status().isOk());
     }
 
     @Test
@@ -252,5 +262,55 @@ class AiEstimateApiTest extends IntegrationTestBase {
         assertThat(estimates.count()).isZero();
         clock.advance(Duration.ofDays(1));
         guest("다음 날").andExpect(status().isOk()).andExpect(jsonPath("$.data.outcome").value("SAVED"));
+    }
+
+    @Test
+    void ipv6GuestsShareOneBudgetPerSlash64WhileIpv4AndMappedAddressesStayPerAddress() throws Exception {
+        guestFrom("2001:db8:1:2::1", "하나").andExpect(status().isOk());
+        guestFrom("2001:db8:1:2:aaaa:bbbb:cccc:dddd", "둘").andExpect(status().isOk());
+        guestFrom("2001:0DB8:0001:0002:0:0:0:9%eth0", "셋").andExpect(status().isOk());
+        MockHttpServletResponse limited = guestFrom("2001:db8:1:2::77", "넷").andExpect(status().isTooManyRequests())
+                .andReturn().getResponse();
+        guestFrom("2001:db8:1:3::1", "다른 대역").andExpect(status().isOk());
+
+        assertThat(message(limited)).contains("하루 3회");
+        for (int i = 0; i < 3; i++) {
+            guestFrom("::ffff:10.0.0.1", "mapped " + i).andExpect(status().isOk());
+        }
+        guestFrom("10.0.0.1", "같은 주소").andExpect(status().isTooManyRequests());
+        guestFrom("10.0.0.2", "다른 주소").andExpect(status().isOk());
+        guestFrom("::ffff:10.0.0.3", "다른 mapped").andExpect(status().isOk());
+    }
+
+    @Test
+    void everyCallThatReachedTheAiCountsTowardTheSiteTotalButTheFixedSampleDoesNot() throws Exception {
+        ai.failNotConfigured();
+        guest("키 없음").andExpect(status().isOk()).andExpect(jsonPath("$.data.outcome").value("SAMPLE"));
+        assertThat(guard.callsToday()).isZero();
+
+        ai.failCall();
+        guest("보낸 뒤 실패").andExpect(status().isOk());
+        ai.answer(AiAnalysis.notRelevant("관련 없음"));
+        guest("관련 없음").andExpect(status().isOk());
+        ai.answer(FakeAiEstimator.shop());
+        member(testUsers.create("buyer@example.com", "김민준"), "정상").andExpect(status().isOk());
+
+        assertThat(guard.callsToday()).isEqualTo(3);
+    }
+
+    @Test
+    void refusedAndFeaturelessAnswersCountTowardTheUnsavedCapToo() throws Exception {
+        ai.answer(AiAnalysis.refused());
+        guest("거절될 설명").andExpect(status().isOk()).andExpect(jsonPath("$.data.outcome").value("REFUSED"));
+        ai.answer(AiAnalysis.estimated(List.of(), List.of(), null, List.of()));
+        guest("기능 없는 답 1").andExpect(status().isOk()).andExpect(jsonPath("$.data.outcome").value("SAMPLE"));
+        guest("기능 없는 답 2").andExpect(status().isOk()).andExpect(jsonPath("$.data.outcome").value("SAMPLE"));
+
+        ai.answer(FakeAiEstimator.shop());
+        MockHttpServletResponse capped = guest("이제 제대로 된 설명").andExpect(status().isTooManyRequests()).andReturn().getResponse();
+
+        assertThat(message(capped)).isEqualTo(AiCallGuard.TOO_MANY_UNSAVED);
+        assertThat(ai.calls()).hasSize(3);
+        assertThat(estimates.count()).isZero();
     }
 }

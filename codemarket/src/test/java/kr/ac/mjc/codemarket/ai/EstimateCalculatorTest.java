@@ -18,7 +18,7 @@ class EstimateCalculatorTest {
 
     private static AppProperties.Ai ai(long dayRate, int low, int medium, int high) {
         return new AppProperties.Ai("", "claude-sonnet-5-5", dayRate, new AppProperties.Ai.Days(low, medium, high),
-                new AppProperties.Ai.DailyLimit(3, 20));
+                new AppProperties.Ai.DailyLimit(3, 20, 300), 4);
     }
 
     private final EstimateCalculator calculator = new EstimateCalculator(ai(300_000, 2, 5, 10));

@@ -1,8 +1,12 @@
 package kr.ac.mjc.codemarket.ai.service;
 
+import java.net.Inet6Address;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import kr.ac.mjc.codemarket.ai.dto.AiRequests.EstimateRequest;
 import kr.ac.mjc.codemarket.ai.dto.EstimateResult;
 import kr.ac.mjc.codemarket.ai.model.AiEstimate;
@@ -94,8 +98,10 @@ public class AiEstimateService {
             AiAnalysis analysis;
             try {
                 analysis = estimator.analyze(input, request.platform());
+                guard.recordCall(today);
             } catch (AiUnavailableException e) {
                 if (e.callAttempted()) {
+                    guard.recordCall(today);
                     guard.recordUnsaved(subject, today);
                     // 요금이 나갔을 수 있는 실패. 메시지에는 안전한 사실(예외 이름, 상태 코드, 요청 id)만 있다. 예외 객체는 남기지 않는다.
                     log.warn("AI 견적 실패, 고정 예시로 대신함: {}", e.getMessage());
@@ -119,7 +125,7 @@ public class AiEstimateService {
                         log.warn("AI 견적 응답에 기능이 없어 고정 예시로 대신함");
                         yield new Outcome(Kind.SAMPLE, null, null);
                     }
-                    yield new Outcome(Kind.SAVED, save(userId, ipHash, input, request.platform(), analysis), null);
+                    yield new Outcome(Kind.SAVED, saveCounted(subject, today, userId, ipHash, input, request.platform(), analysis), null);
                 }
             };
         }
@@ -129,6 +135,17 @@ public class AiEstimateService {
         boolean member = userId != null;
         long used = used(userId, ipHash(clientIp), LocalDate.now(clock));
         return new Usage(member, limit(member), (int) Math.min(used, Integer.MAX_VALUE));
+    }
+
+    /** 저장이 실패해도 요금은 이미 나갔으므로 저장되지 않은 호출로 센 뒤 예외를 그대로 던진다. */
+    private long saveCounted(String subject, LocalDate today, Long userId, String ipHash, String input, Platform platform,
+            AiAnalysis analysis) {
+        try {
+            return save(userId, ipHash, input, platform, analysis);
+        } catch (RuntimeException e) {
+            guard.recordUnsaved(subject, today);
+            throw e;
+        }
     }
 
     private long save(Long userId, String ipHash, String input, Platform platform, AiAnalysis analysis) {
@@ -160,8 +177,30 @@ public class AiEstimateService {
                 : "비회원은 AI 견적을 하루 " + limits.guest() + "회까지 쓸 수 있습니다. 로그인하면 하루 " + limits.member() + "회까지 쓸 수 있어요.";
     }
 
-    /** 이메일 발송 제한(EmailTokenService)과 같은 방식: 설정의 hash-salt를 앞에 붙인 SHA-256. */
+    /**
+     * 이메일 발송 제한(EmailTokenService)과 같은 방식: 설정의 hash-salt를 앞에 붙인 SHA-256.
+     * IPv6는 한 사용자가 /64 대역 전체를 쓸 수 있어 주소마다 따로 세면 한도가 의미가 없으므로 앞 64비트만 남기고 센다.
+     * IPv4와 IPv4-mapped IPv6(::ffff:1.2.3.4)는 주소 하나씩 센다. getRemoteAddr()은 숫자 주소만 주므로 DNS 조회는 일어나지 않는다.
+     */
     private String ipHash(String clientIp) {
-        return Hashes.sha256Hex(properties.security().hashSalt() + clientIp);
+        return Hashes.sha256Hex(properties.security().hashSalt() + budgetKey(clientIp));
+    }
+
+    static String budgetKey(String clientIp) {
+        if (clientIp == null || clientIp.indexOf(':') < 0) {
+            return clientIp;
+        }
+        try {
+            int zone = clientIp.indexOf('%');
+            InetAddress address = InetAddress.getByName(zone < 0 ? clientIp : clientIp.substring(0, zone));
+            if (address instanceof Inet6Address) {
+                byte[] bytes = address.getAddress();
+                Arrays.fill(bytes, 8, 16, (byte) 0);
+                return InetAddress.getByAddress(bytes).getHostAddress() + "/64";
+            }
+            return address.getHostAddress();
+        } catch (UnknownHostException | RuntimeException e) {
+            return clientIp;
+        }
     }
 }
