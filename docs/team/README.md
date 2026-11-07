@@ -24,7 +24,7 @@
 ## 지켜야 할 것
 
 - 자기 폴더와 자기 템플릿만 고친다. `SecurityConfig`, `templates/layout/`, `style.css`, `api.js`, `build.gradle`, `application.yaml`, 핵심 엔티티는 고치지 않는다. 필요하면 프로젝트 리드에게 요청한다.
-- 핵심 테이블은 읽기만 한다. 핵심 엔티티의 Repository는 `JpaRepository`를 상속하지 않는다. `save`와 `delete`가 열리기 때문이다. `org.springframework.data.repository.Repository<Entity, Long>`을 상속하고 `@Query`로 SELECT 메서드만 만든다. Repository에 `@Query`로 SELECT만 쓰고, 서비스에 `@Transactional(readOnly = true)`를 붙인다.
+- 핵심 테이블은 읽기만 한다. 핵심 엔티티의 Repository는 `JpaRepository`를 상속하지 않는다. `save`와 `delete`가 열리기 때문이다. `org.springframework.data.repository.Repository<Entity, Long>`을 상속하고 `@Query`로 SELECT 메서드만 만든다. 이 Repository를 쓰는 서비스에는 `@Transactional(readOnly = true)`를 붙인다.
 - 상태 변경은 프로젝트 리드가 제공한 메서드로만 한다.
 - 엔티티를 템플릿이나 API에 직접 넘기지 않고 record DTO로 바꾼다. `open-in-view`가 꺼져 있어 트랜잭션 밖에서 연관 엔티티를 읽으면 오류가 난다.
 - 비밀번호, 키, 토큰을 코드에 쓰지 않는다.
