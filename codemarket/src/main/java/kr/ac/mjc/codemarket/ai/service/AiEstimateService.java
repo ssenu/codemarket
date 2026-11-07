@@ -1,0 +1,160 @@
+package kr.ac.mjc.codemarket.ai.service;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import kr.ac.mjc.codemarket.ai.dto.AiRequests.EstimateRequest;
+import kr.ac.mjc.codemarket.ai.dto.EstimateResult;
+import kr.ac.mjc.codemarket.ai.model.AiEstimate;
+import kr.ac.mjc.codemarket.ai.repository.AiEstimateRepository;
+import kr.ac.mjc.codemarket.ai.service.EstimateCalculator.Estimate;
+import kr.ac.mjc.codemarket.common.config.AppProperties;
+import kr.ac.mjc.codemarket.common.error.BusinessException;
+import kr.ac.mjc.codemarket.common.security.Hashes;
+import kr.ac.mjc.codemarket.outsourcing.model.Platform;
+import kr.ac.mjc.codemarket.user.model.User;
+import kr.ac.mjc.codemarket.user.repository.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * AI 견적 만들기(스펙 7.4). 하루 횟수 확인 → AI 분석 → 서버 계산 → 저장 순서다.
+ * <ul>
+ *   <li>하루 횟수는 오늘(Asia/Seoul 0시부터) 저장된 견적 수로 센다. 비회원은 IP 해시 기준 3회, 회원은 20회(app.ai.daily-limit).</li>
+ *   <li>관련 없는 설명(NOT_RELEVANT)과 AI의 거절(REFUSED)은 저장하지 않고 안내 문구만 돌려준다.</li>
+ *   <li>AI를 쓸 수 없으면(AiUnavailableException) 고정 예시(SAMPLE)를 보여 준다. 저장하지 않고 횟수에도 넣지 않는다.</li>
+ *   <li>AI 호출(최대 60초 × 2회)은 트랜잭션 밖에서 하고, 저장만 짧은 트랜잭션으로 한다. DB 연결을 붙잡고 기다리지 않는다.</li>
+ *   <li>동시 요청과 저장되지 않는 호출의 반복은 AiCallGuard가 막는다.</li>
+ * </ul>
+ */
+@Service
+public class AiEstimateService {
+
+    public enum Kind {
+        SAVED, SAMPLE, REJECTED, REFUSED
+    }
+
+    /** estimateId는 SAVED일 때만, notice는 REJECTED·REFUSED일 때만 있다. */
+    public record Outcome(Kind kind, Long estimateId, String notice) {
+    }
+
+    /** 오늘 쓴 횟수. 화면의 "오늘 N회 남음"에 쓴다. */
+    public record Usage(boolean member, int limit, int used) {
+        public int remaining() {
+            return Math.max(0, limit - used);
+        }
+    }
+
+    static final String REFUSED_NOTICE = "이 설명으로는 견적을 낼 수 없어요. 만들고 싶은 프로그램의 기능을 중심으로 다시 적어 주세요.";
+    static final String REJECTED_PREFIX = "견적을 낼 수 있는 설명이 아니에요. ";
+    static final String REJECTED_DEFAULT = "만들고 싶은 프로그램이 무엇을 하는지 적어 주세요.";
+
+    private final AiEstimator estimator;
+    private final EstimateCalculator calculator;
+    private final AiEstimateRepository estimates;
+    private final UserRepository users;
+    private final AiCallGuard guard;
+    private final AppProperties properties;
+    private final JsonMapper jsonMapper;
+    private final TransactionTemplate tx;
+    private final Clock clock;
+
+    public AiEstimateService(AiEstimator estimator, EstimateCalculator calculator, AiEstimateRepository estimates,
+            UserRepository users, AiCallGuard guard, AppProperties properties, JsonMapper jsonMapper, TransactionTemplate tx,
+            Clock clock) {
+        this.estimator = estimator;
+        this.calculator = calculator;
+        this.estimates = estimates;
+        this.users = users;
+        this.guard = guard;
+        this.properties = properties;
+        this.jsonMapper = jsonMapper;
+        this.tx = tx;
+        this.clock = clock;
+    }
+
+    /** userId는 비회원이면 null, clientIp는 요청의 원격 주소다(IP는 해시로만 저장한다). */
+    public Outcome estimate(EstimateRequest request, Long userId, String clientIp) {
+        String input = request.input().strip();
+        String ipHash = ipHash(clientIp);
+        boolean member = userId != null;
+        String subject = member ? "user:" + userId : "ip:" + ipHash;
+        LocalDate today = LocalDate.now(clock);
+        int limit = limit(member);
+
+        try (AiCallGuard.Permit permit = guard.enter(subject, today, limit)) {
+            if (used(userId, ipHash, today) >= limit) {
+                throw BusinessException.tooManyRequests(limitMessage(member));
+            }
+            AiAnalysis analysis;
+            try {
+                analysis = estimator.analyze(input, request.platform());
+            } catch (AiUnavailableException e) {
+                if (e.callAttempted()) {
+                    guard.recordUnsaved(subject, today);
+                }
+                return new Outcome(Kind.SAMPLE, null, null);
+            }
+            return switch (analysis.kind()) {
+                case NOT_RELEVANT -> {
+                    guard.recordUnsaved(subject, today);
+                    String reason = analysis.rejectReason() == null ? REJECTED_DEFAULT : analysis.rejectReason();
+                    yield new Outcome(Kind.REJECTED, null, REJECTED_PREFIX + reason);
+                }
+                case REFUSED -> {
+                    guard.recordUnsaved(subject, today);
+                    yield new Outcome(Kind.REFUSED, null, REFUSED_NOTICE);
+                }
+                case ESTIMATED -> {
+                    if (analysis.features().isEmpty()) {
+                        // 형식은 맞지만 기능이 하나도 없는 응답. 계산할 수 없으니 실패와 같이 다룬다.
+                        guard.recordUnsaved(subject, today);
+                        yield new Outcome(Kind.SAMPLE, null, null);
+                    }
+                    yield new Outcome(Kind.SAVED, save(userId, ipHash, input, request.platform(), analysis), null);
+                }
+            };
+        }
+    }
+
+    public Usage usage(Long userId, String clientIp) {
+        boolean member = userId != null;
+        long used = used(userId, ipHash(clientIp), LocalDate.now(clock));
+        return new Usage(member, limit(member), (int) Math.min(used, Integer.MAX_VALUE));
+    }
+
+    private long save(Long userId, String ipHash, String input, Platform platform, AiAnalysis analysis) {
+        Estimate numbers = calculator.calculate(analysis.difficulties());
+        String result = jsonMapper.writeValueAsString(EstimateResult.of(analysis));
+        Long id = tx.execute(status -> {
+            User user = userId == null ? null : users.getReferenceById(userId);
+            return estimates.save(new AiEstimate(user, ipHash, input, platform == null ? null : platform.name(), result,
+                    numbers.minPrice(), numbers.maxPrice(), numbers.minWeeks(), numbers.maxWeeks())).getId();
+        });
+        return id;
+    }
+
+    private long used(Long userId, String ipHash, LocalDate today) {
+        LocalDateTime from = today.atStartOfDay();
+        return userId != null
+                ? estimates.countByUserIdAndCreatedAtGreaterThanEqual(userId, from)
+                : estimates.countByUserIsNullAndIpHashAndCreatedAtGreaterThanEqual(ipHash, from);
+    }
+
+    private int limit(boolean member) {
+        return member ? properties.ai().dailyLimit().member() : properties.ai().dailyLimit().guest();
+    }
+
+    private String limitMessage(boolean member) {
+        AppProperties.Ai.DailyLimit limits = properties.ai().dailyLimit();
+        return member
+                ? "AI 견적은 하루 " + limits.member() + "회까지 쓸 수 있습니다. 내일 다시 이용해 주세요."
+                : "비회원은 AI 견적을 하루 " + limits.guest() + "회까지 쓸 수 있습니다. 로그인하면 하루 " + limits.member() + "회까지 쓸 수 있어요.";
+    }
+
+    /** 이메일 발송 제한(EmailTokenService)과 같은 방식: 설정의 hash-salt를 앞에 붙인 SHA-256. */
+    private String ipHash(String clientIp) {
+        return Hashes.sha256Hex(properties.security().hashSalt() + clientIp);
+    }
+}

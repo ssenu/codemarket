@@ -67,6 +67,10 @@ public class AiEstimate extends BaseEntity {
         return user;
     }
 
+    public String getIpHash() {
+        return ipHash;
+    }
+
     public String getInput() {
         return input;
     }

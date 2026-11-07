@@ -39,6 +39,13 @@ public class TestSupportConfig {
         return new FakePaymentGateway();
     }
 
+    /** ClaudeAiEstimator 대신 쓴다. 테스트는 실제 AI를 부르지 않는다. */
+    @Bean
+    @Primary
+    public FakeAiEstimator fakeAiEstimator() {
+        return new FakeAiEstimator();
+    }
+
     /** @Async 메서드를 같은 스레드에서 실행해 테스트에서 바로 결과를 확인한다. */
     @Bean(name = "taskExecutor")
     public SyncTaskExecutor taskExecutor() {

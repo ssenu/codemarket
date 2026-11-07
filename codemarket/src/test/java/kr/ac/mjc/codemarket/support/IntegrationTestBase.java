@@ -3,6 +3,7 @@ package kr.ac.mjc.codemarket.support;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import kr.ac.mjc.codemarket.ai.service.AiCallGuard;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -42,6 +43,12 @@ public abstract class IntegrationTestBase {
     protected FakePaymentGateway paymentGateway;
 
     @Autowired
+    protected FakeAiEstimator ai;
+
+    @Autowired
+    private AiCallGuard aiCallGuard;
+
+    @Autowired
     private JsonMapper jsonMapper;
 
     @Autowired
@@ -53,6 +60,8 @@ public abstract class IntegrationTestBase {
         clock.reset();
         mail.clear();
         paymentGateway.clear();
+        ai.reset();
+        aiCallGuard.clear();
     }
 
     protected String json(Object value) {
