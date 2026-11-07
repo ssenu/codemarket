@@ -20,11 +20,12 @@ public class LoginFailureHandler implements AuthenticationFailureHandler {
     @Override
     public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
             throws IOException {
+        String next = ReturnPath.queryPart(request.getParameter("next"));
         if (exception instanceof LockedException) {
-            response.sendRedirect("/login?locked");
+            response.sendRedirect("/login?locked" + next);
             return;
         }
         loginAttempts.recordFailure(request.getParameter("email"));
-        response.sendRedirect("/login?error");
+        response.sendRedirect("/login?error" + next);
     }
 }

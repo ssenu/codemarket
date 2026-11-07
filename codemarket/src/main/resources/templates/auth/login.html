@@ -19,6 +19,7 @@
       <div th:if="${param.joined != null}" class="alert alert-success mb-16" role="status">가입을 완료했습니다. 로그인해 주세요.</div>
       <div th:if="${param.reset != null}" class="alert alert-success mb-16" role="status">비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주세요.</div>
       <form th:action="@{/login}" method="post">
+        <input th:if="${next != null}" type="hidden" name="next" th:value="${next}">
         <div class="field">
           <label class="label" for="email">이메일</label>
           <input class="input" id="email" name="email" type="email" autocomplete="username" required>

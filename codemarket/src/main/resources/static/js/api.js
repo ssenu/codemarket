@@ -45,7 +45,8 @@ window.api = (function () {
     }
 
     if (response.status === 401) {
-      location.href = "/login";
+      // 로그인한 뒤 지금 보던 화면으로 돌아오도록 경로를 넘긴다.
+      location.href = "/login?next=" + encodeURIComponent(location.pathname + location.search + location.hash);
       throw new ApiError("로그인이 필요합니다.");
     }
     const isJson = (response.headers.get("content-type") || "").includes("application/json");

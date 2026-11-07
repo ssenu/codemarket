@@ -1,6 +1,7 @@
 package kr.ac.mjc.codemarket.user.controller;
 
 import kr.ac.mjc.codemarket.common.config.AppProperties;
+import kr.ac.mjc.codemarket.common.security.ReturnPath;
 import kr.ac.mjc.codemarket.common.security.UserPrincipal;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -18,8 +19,13 @@ public class AuthPageController {
     }
 
     @GetMapping("/login")
-    public String login(@AuthenticationPrincipal UserPrincipal principal) {
-        return principal != null ? "redirect:/" : "auth/login";
+    public String login(@RequestParam(required = false) String next, @AuthenticationPrincipal UserPrincipal principal, Model model) {
+        String safeNext = ReturnPath.sanitize(next);
+        if (principal != null) {
+            return "redirect:" + (safeNext != null ? safeNext : "/");
+        }
+        model.addAttribute("next", safeNext);
+        return "auth/login";
     }
 
     @GetMapping("/join")
