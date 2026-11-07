@@ -33,6 +33,9 @@ public abstract class IntegrationTestBase {
     protected TestProducts testProducts;
 
     @Autowired
+    protected TestIssues testIssues;
+
+    @Autowired
     protected FakeMailGateway mail;
 
     @Autowired

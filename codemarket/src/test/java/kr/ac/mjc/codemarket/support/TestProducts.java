@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 import kr.ac.mjc.codemarket.common.file.FileStorage;
 import kr.ac.mjc.codemarket.common.file.model.StoredFile;
 import kr.ac.mjc.codemarket.common.file.repository.StoredFileRepository;
+import kr.ac.mjc.codemarket.market.dto.ProductRequests.VersionRequest;
 import kr.ac.mjc.codemarket.market.model.LicenseTier;
 import kr.ac.mjc.codemarket.market.model.LicenseTierType;
 import kr.ac.mjc.codemarket.market.model.Product;
@@ -20,6 +21,7 @@ import kr.ac.mjc.codemarket.market.model.ProductVersion;
 import kr.ac.mjc.codemarket.market.repository.LicenseTierRepository;
 import kr.ac.mjc.codemarket.market.repository.ProductRepository;
 import kr.ac.mjc.codemarket.market.repository.ProductVersionRepository;
+import kr.ac.mjc.codemarket.market.service.SellerProductService;
 import kr.ac.mjc.codemarket.user.model.User;
 
 /** 테스트용 상품을 DB에 바로 만든다. 만든 상품은 공개 상태이고, 등급 하나와 실제 파일이 있는 버전 1.0.0을 가진다. */
@@ -30,15 +32,17 @@ public class TestProducts {
     private final ProductVersionRepository versions;
     private final StoredFileRepository files;
     private final FileStorage storage;
+    private final SellerProductService sellerProducts;
     private final Clock clock;
 
     public TestProducts(ProductRepository products, LicenseTierRepository tiers, ProductVersionRepository versions,
-            StoredFileRepository files, FileStorage storage, Clock clock) {
+            StoredFileRepository files, FileStorage storage, SellerProductService sellerProducts, Clock clock) {
         this.products = products;
         this.tiers = tiers;
         this.versions = versions;
         this.files = files;
         this.storage = storage;
+        this.sellerProducts = sellerProducts;
         this.clock = clock;
     }
 
@@ -70,17 +74,33 @@ public class TestProducts {
         return tiers.findByProductId(product.getId()).getFirst();
     }
 
-    /** 내용이 "<제목> <버전>"인 실제 파일을 저장소에 쓰고 버전을 만든다. */
+    /** 내용이 "<제목> <버전>"인 실제 파일을 저장소에 쓰고 버전을 만든다. 공개 상품의 버전은 승인된 상태로 만든다. */
     public ProductVersion version(Product product, String version) {
-        byte[] content = (product.getTitle() + " " + version).getBytes(StandardCharsets.UTF_8);
-        String key = storage.save(new ByteArrayInputStream(content));
-        StoredFile file = files.save(new StoredFile(product.getSeller(), product.getTitle() + "-" + version + ".zip", key,
-                content.length, "application/octet-stream", false));
+        StoredFile file = productFile(product.getSeller(), product.getTitle() + "-" + version + ".zip", product.getTitle() + " " + version);
         ProductVersion created = new ProductVersion(product, version, version + " 변경 내용", file);
         if (product.getStatus() == ProductStatus.PUBLISHED) {
             created.approve(LocalDateTime.now(clock));
         }
         return versions.save(created);
+    }
+
+    /**
+     * 판매자가 새 버전을 올리는 것과 똑같이 SellerProductService.addVersion을 거친다. 테스트 기본값(자동 승인 꺼짐)이면
+     * 이 버전은 심사 대기이고, 공개 상품은 재심사(IN_REVIEW)로 돌아간다. 자동 승인을 켠 테스트에서는 바로 승인된다.
+     * product는 testProducts.published가 돌려준 객체를 넘긴다(판매자를 트랜잭션 밖에서 읽는다).
+     */
+    public ProductVersion pendingVersion(Product product, String version) {
+        StoredFile file = productFile(product.getSeller(), product.getTitle() + "-" + version + ".zip", product.getTitle() + " " + version);
+        long id = sellerProducts.addVersion(product.getId(), product.getSeller().getId(),
+                new VersionRequest(version, version + " 변경 내용", file.getId())).id();
+        return versions.findById(id).orElseThrow();
+    }
+
+    /** 실제 내용이 있는 비공개 상품 파일. 버전 등록 API에 넘길 파일 id가 필요할 때 쓴다. */
+    public StoredFile productFile(User owner, String name, String content) {
+        byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+        String key = storage.save(new ByteArrayInputStream(bytes));
+        return files.save(new StoredFile(owner, name, key, bytes.length, "application/octet-stream", false));
     }
 
     public StoredFile image(User owner) {

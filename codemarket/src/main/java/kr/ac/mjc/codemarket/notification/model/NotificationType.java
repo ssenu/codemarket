@@ -10,6 +10,8 @@ public enum NotificationType {
     DELIVERY_SUBMITTED,
     DELIVERY_APPROVED,
     REVISION_REQUESTED,
+    /** 판매자에게: 내 상품에 새 이슈가 올라왔다. 72시간 응답률이 이 알림부터 시작된다. */
+    ISSUE_OPENED,
     ISSUE_STATUS_CHANGED,
     ISSUE_COMMENTED,
     PRODUCT_APPROVED,

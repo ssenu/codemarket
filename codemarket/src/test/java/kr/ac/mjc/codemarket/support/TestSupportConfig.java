@@ -3,9 +3,12 @@ package kr.ac.mjc.codemarket.support;
 import java.time.Clock;
 import kr.ac.mjc.codemarket.common.file.FileStorage;
 import kr.ac.mjc.codemarket.common.file.repository.StoredFileRepository;
+import kr.ac.mjc.codemarket.issue.service.IssueService;
 import kr.ac.mjc.codemarket.market.repository.LicenseTierRepository;
 import kr.ac.mjc.codemarket.market.repository.ProductRepository;
 import kr.ac.mjc.codemarket.market.repository.ProductVersionRepository;
+import kr.ac.mjc.codemarket.market.service.SellerProductService;
+import kr.ac.mjc.codemarket.order.service.OrderService;
 import kr.ac.mjc.codemarket.user.repository.SellerProfileRepository;
 import kr.ac.mjc.codemarket.user.repository.UserRepository;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -54,7 +57,12 @@ public class TestSupportConfig {
 
     @Bean
     public TestProducts testProducts(ProductRepository products, LicenseTierRepository tiers, ProductVersionRepository versions,
-            StoredFileRepository files, FileStorage storage, Clock clock) {
-        return new TestProducts(products, tiers, versions, files, storage, clock);
+            StoredFileRepository files, FileStorage storage, SellerProductService sellerProducts, Clock clock) {
+        return new TestProducts(products, tiers, versions, files, storage, sellerProducts, clock);
+    }
+
+    @Bean
+    public TestIssues testIssues(TestUsers testUsers, TestProducts testProducts, OrderService orders, IssueService issues) {
+        return new TestIssues(testUsers, testProducts, orders, issues);
     }
 }

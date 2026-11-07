@@ -9,16 +9,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
-import kr.ac.mjc.codemarket.common.file.FileStorage;
-import kr.ac.mjc.codemarket.common.file.model.StoredFile;
-import kr.ac.mjc.codemarket.common.file.repository.StoredFileRepository;
 import kr.ac.mjc.codemarket.market.dto.ProductRequests.ProductRequest;
 import kr.ac.mjc.codemarket.market.dto.ProductRequests.TierRequest;
-import kr.ac.mjc.codemarket.market.dto.ProductRequests.VersionRequest;
 import kr.ac.mjc.codemarket.market.model.LicenseTierType;
 import kr.ac.mjc.codemarket.market.model.Product;
 import kr.ac.mjc.codemarket.market.model.ProductCategory;
@@ -61,10 +55,6 @@ class ProductVersionApprovalTest extends IntegrationTestBase {
     private ProductRepository products;
     @Autowired
     private ProductVersionRepository versions;
-    @Autowired
-    private StoredFileRepository files;
-    @Autowired
-    private FileStorage storage;
 
     private User seller;
     private User buyer;
@@ -82,15 +72,6 @@ class ProductVersionApprovalTest extends IntegrationTestBase {
         v1 = versions.findByProductIdOrderByIdDesc(product.getId()).getFirst();
         orderId = orderService.create(buyer.getId(), testProducts.firstTier(product).getId());
         orderService.pay(orderId, buyer.getId(), true);
-    }
-
-    /** 판매자가 새 버전을 올린다. 자동 승인이 꺼져 있어 공개 상품은 재심사로 돌아간다. */
-    private ProductVersion uploadVersion(String version) {
-        byte[] content = ("ExcelBot Pro " + version).getBytes(StandardCharsets.UTF_8);
-        StoredFile file = files.save(new StoredFile(seller, "ExcelBot-" + version + ".zip", storage.save(new ByteArrayInputStream(content)),
-                content.length, "application/octet-stream", false));
-        long id = sellerProducts.addVersion(product.getId(), seller.getId(), new VersionRequest(version, version + " 변경 내용", file.getId())).id();
-        return versions.findById(id).orElseThrow();
     }
 
     private ResultActions download(User as, ProductVersion version) throws Exception {
@@ -125,7 +106,7 @@ class ProductVersionApprovalTest extends IntegrationTestBase {
 
     @Test
     void buyerCannotGetPendingVersionButKeepsLastApproved() throws Exception {
-        ProductVersion v2 = uploadVersion("2.0.0");
+        ProductVersion v2 = testProducts.pendingVersion(product, "2.0.0");
 
         assertThat(statusOf()).isEqualTo(ProductStatus.IN_REVIEW);
         assertThat(approved(v2)).isFalse();
@@ -145,7 +126,7 @@ class ProductVersionApprovalTest extends IntegrationTestBase {
 
     @Test
     void adminApprovalOpensPendingVersionToBuyers() throws Exception {
-        ProductVersion v2 = uploadVersion("2.0.0");
+        ProductVersion v2 = testProducts.pendingVersion(product, "2.0.0");
 
         productService.approve(product.getId());
 
@@ -159,7 +140,7 @@ class ProductVersionApprovalTest extends IntegrationTestBase {
 
     @Test
     void versionStaysPendingThroughRejectionUntilApproved() throws Exception {
-        ProductVersion v2 = uploadVersion("2.0.0");
+        ProductVersion v2 = testProducts.pendingVersion(product, "2.0.0");
         productService.reject(product.getId(), "파일을 다시 확인해 주세요.");
 
         assertThat(approved(v2)).isFalse();
@@ -221,7 +202,7 @@ class ProductVersionApprovalTest extends IntegrationTestBase {
 
     @Test
     void sellerAndAdminGetDownloadLinkForPendingVersionButVisitorsDoNot() throws Exception {
-        ProductVersion v2 = uploadVersion("2.0.0");
+        ProductVersion v2 = testProducts.pendingVersion(product, "2.0.0");
         String href = "/api/products/" + product.getId() + "/versions/" + v2.getId() + "/download";
         String path = "/products/" + product.getId();
 
@@ -244,7 +225,7 @@ class ProductVersionApprovalTest extends IntegrationTestBase {
 
     @Test
     void sellerAndAdminSeePendingVersionOnDetailAndFormButVisitorsDoNot() throws Exception {
-        uploadVersion("2.0.0");
+        testProducts.pendingVersion(product, "2.0.0");
         String path = "/products/" + product.getId();
 
         mvc.perform(get(path).with(user(testUsers.principal(seller))))
