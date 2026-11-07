@@ -1,14 +1,21 @@
 package kr.ac.mjc.codemarket.outsourcing.repository;
 
+import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import kr.ac.mjc.codemarket.outsourcing.model.Contract;
 import kr.ac.mjc.codemarket.outsourcing.model.ContractStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ContractRepository extends JpaRepository<Contract, Long> {
+
+    /** 계약 행을 잠근다. 같은 계약의 동의, 결제, 취소, 마일스톤 처리와 자동 승인이 줄을 서서 서로 덮어쓰지 않게 한다. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Contract> findWithLockById(Long id);
 
     @Query("""
             select count(c) > 0 from Contract c

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import kr.ac.mjc.codemarket.common.config.AppProperties;
 import kr.ac.mjc.codemarket.common.error.BusinessException;
+import kr.ac.mjc.codemarket.common.payment.PaymentCompensation;
 import kr.ac.mjc.codemarket.common.payment.PaymentGateway;
 import kr.ac.mjc.codemarket.common.payment.PaymentRequest;
 import kr.ac.mjc.codemarket.common.payment.PaymentResult;
@@ -25,12 +26,9 @@ import kr.ac.mjc.codemarket.order.repository.LicenseRepository;
 import kr.ac.mjc.codemarket.order.repository.OrderRepository;
 import kr.ac.mjc.codemarket.order.repository.PaymentRepository;
 import kr.ac.mjc.codemarket.user.repository.UserRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** 주문 생성과 모의 결제(스펙 7.2의 1, 2단계). */
@@ -39,7 +37,6 @@ public class OrderService {
 
     public static final String ALREADY_BOUGHT = "이미 구매한 상품입니다. 내 정보에서 내려받을 수 있습니다.";
 
-    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
     private static final List<OrderStatus> PURCHASED = List.of(OrderStatus.PAID, OrderStatus.CONFIRMED);
 
     private final OrderRepository orders;
@@ -49,14 +46,15 @@ public class OrderService {
     private final LicenseRepository licenses;
     private final LicenseKeyGenerator licenseKeys;
     private final PaymentGateway gateway;
+    private final PaymentCompensation compensation;
     private final NotificationService notifications;
     private final UserRepository users;
     private final AppProperties properties;
     private final Clock clock;
 
     public OrderService(OrderRepository orders, LicenseTierRepository tiers, ProductRepository products, PaymentRepository payments,
-            LicenseRepository licenses, LicenseKeyGenerator licenseKeys, PaymentGateway gateway, NotificationService notifications,
-            UserRepository users, AppProperties properties, Clock clock) {
+            LicenseRepository licenses, LicenseKeyGenerator licenseKeys, PaymentGateway gateway, PaymentCompensation compensation,
+            NotificationService notifications, UserRepository users, AppProperties properties, Clock clock) {
         this.orders = orders;
         this.tiers = tiers;
         this.products = products;
@@ -64,6 +62,7 @@ public class OrderService {
         this.licenses = licenses;
         this.licenseKeys = licenseKeys;
         this.gateway = gateway;
+        this.compensation = compensation;
         this.notifications = notifications;
         this.users = users;
         this.properties = properties;
@@ -139,33 +138,11 @@ public class OrderService {
 
         LocalDateTime now = LocalDateTime.now(clock);
         PaymentResult result = gateway.confirm(new PaymentRequest("order-" + order.getId(), order.getAmount()));
-        cancelIfRolledBack(result.transactionId(), order.getAmount(), "order-" + order.getId());
+        compensation.cancelIfRolledBack(result.transactionId(), order.getAmount(), "order-" + order.getId());
         order.pay(properties.fee().market(), now);
         payments.save(Payment.forOrder(order, result.method(), result.gateway(), result.transactionId(), now));
         licenses.save(new License(order, licenseKeys.generate()));
         notifications.notify(product.getSeller().getId(), NotificationType.ORDER_RECEIVED,
                 "'%s' 주문이 들어왔습니다.".formatted(product.getTitle()), "/seller/products");
-    }
-
-    /** 승인한 뒤 DB가 롤백되면 승인을 취소해 돈만 빠져나가는 일이 없게 한다. 커밋 결과가 불명이면 취소하지 않고 기록만 한다. */
-    private void cancelIfRolledBack(String transactionId, long amount, String orderKey) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCompletion(int status) {
-                if (status == STATUS_UNKNOWN) {
-                    // 커밋 결과를 알 수 없다. 환불하지 않고 사람이 대사할 수 있게 남긴다.
-                    log.error("Payment outcome unknown, reconcile manually: tx={}, order={}", transactionId, orderKey);
-                    return;
-                }
-                if (status != STATUS_ROLLED_BACK) {
-                    return;
-                }
-                try {
-                    gateway.refund(transactionId, amount);
-                } catch (RuntimeException e) {
-                    log.error("Payment cancel after rollback failed: tx={}", transactionId, e);
-                }
-            }
-        });
     }
 }

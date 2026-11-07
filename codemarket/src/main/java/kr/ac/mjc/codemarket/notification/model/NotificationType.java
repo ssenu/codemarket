@@ -11,6 +11,8 @@ public enum NotificationType {
     QUOTE_ACCEPTED,
     CONTRACT_AGREED,
     CONTRACT_PAID,
+    /** 상대에게: 결제 전 계약을 한쪽이 취소했다. */
+    CONTRACT_CANCELLED,
     DELIVERY_SUBMITTED,
     DELIVERY_APPROVED,
     REVISION_REQUESTED,

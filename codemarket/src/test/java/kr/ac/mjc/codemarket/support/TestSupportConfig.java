@@ -13,8 +13,10 @@ import kr.ac.mjc.codemarket.outsourcing.repository.ChatRoomRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.ContractRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.QuoteRepository;
 import kr.ac.mjc.codemarket.outsourcing.service.ChatRoomService;
+import kr.ac.mjc.codemarket.outsourcing.service.ContractService;
 import kr.ac.mjc.codemarket.outsourcing.service.OutsourcingRequestService;
 import kr.ac.mjc.codemarket.outsourcing.service.QuoteItems;
+import kr.ac.mjc.codemarket.outsourcing.service.QuoteService;
 import kr.ac.mjc.codemarket.user.repository.SellerProfileRepository;
 import kr.ac.mjc.codemarket.user.repository.UserRepository;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -81,8 +83,9 @@ public class TestSupportConfig {
     }
 
     @Bean
-    public TestOutsourcing testOutsourcing(ChatRoomService chatRooms, OutsourcingRequestService requests, ChatRoomRepository rooms,
-            QuoteRepository quotes, ContractRepository contracts, QuoteItems quoteItems, TransactionTemplate tx, Clock clock) {
-        return new TestOutsourcing(chatRooms, requests, rooms, quotes, contracts, quoteItems, tx, clock);
+    public TestOutsourcing testOutsourcing(ChatRoomService chatRooms, OutsourcingRequestService requests, QuoteService quoteService,
+            ContractService contractService, ChatRoomRepository rooms, QuoteRepository quotes, ContractRepository contracts,
+            QuoteItems quoteItems, TransactionTemplate tx, Clock clock) {
+        return new TestOutsourcing(chatRooms, requests, quoteService, contractService, rooms, quotes, contracts, quoteItems, tx, clock);
     }
 }

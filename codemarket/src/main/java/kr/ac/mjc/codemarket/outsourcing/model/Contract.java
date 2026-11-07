@@ -16,6 +16,7 @@ import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import kr.ac.mjc.codemarket.common.error.BusinessException;
 import kr.ac.mjc.codemarket.common.model.BaseEntity;
@@ -100,13 +101,16 @@ public class Contract extends BaseEntity {
         return contract;
     }
 
+    /** 한 사람은 한 번만 동의한다. 다시 동의해 동의 시각이 바뀌지 않게 한다. */
     public void agree(long userId, LocalDateTime now) {
         if (status != ContractStatus.DRAFT) {
             throw BusinessException.conflict("이미 동의가 끝난 계약입니다.");
         }
         if (client.getId() == userId) {
+            requireNotAgreed(clientAgreedAt);
             clientAgreedAt = now;
         } else if (seller.getId() == userId) {
+            requireNotAgreed(sellerAgreedAt);
             sellerAgreedAt = now;
         } else {
             throw BusinessException.forbidden("계약 당사자만 동의할 수 있습니다.");
@@ -119,6 +123,9 @@ public class Contract extends BaseEntity {
     public void markPaid(BigDecimal feeRate, LocalDateTime now) {
         if (status != ContractStatus.PENDING_PAYMENT) {
             throw BusinessException.conflict("양측이 동의한 계약만 결제할 수 있습니다.");
+        }
+        if (feeRate == null || feeRate.signum() < 0 || feeRate.compareTo(BigDecimal.ONE) >= 0) {
+            throw new IllegalArgumentException("Fee rate must be at least 0 and below 1: " + feeRate);
         }
         this.feeRate = feeRate;
         this.paidAt = now;
@@ -159,6 +166,12 @@ public class Contract extends BaseEntity {
     /** 보관 중인 금액. 저장하지 않고 계산한다. */
     public long heldAmount() {
         return paidAt == null ? 0 : total - paidOutAmount();
+    }
+
+    private static void requireNotAgreed(LocalDateTime agreedAt) {
+        if (agreedAt != null) {
+            throw BusinessException.conflict("이미 동의했습니다.");
+        }
     }
 
     public boolean isParty(long userId) {
@@ -225,7 +238,8 @@ public class Contract extends BaseEntity {
         return completedAt;
     }
 
+    /** 순서대로의 마일스톤. 고칠 수 없는 목록이다(상태는 approveMilestone 같은 메서드로만 바꾼다). */
     public List<Milestone> getMilestones() {
-        return milestones;
+        return Collections.unmodifiableList(milestones);
     }
 }
