@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('외주', '/css/outsourcing.css')}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('outsourcing')}"></header>
+
+<main class="container page" th:with="b=${board}, q=${board.query}">
+  <div class="row-between wrap mb-16">
+    <div>
+      <h1 class="page-title">외주</h1>
+      <p class="page-desc board-desc">공개 요청으로 여러 제작자의 제안을 받거나, 원하는 제작자에게 직접 맡기세요.</p>
+    </div>
+    <div class="row wrap">
+      <a th:href="@{/ai/estimate}" class="btn btn-outline"><span class="ai-mark">✦</span> 먼저 AI로 예상 견적 보기</a>
+      <a th:href="@{/outsourcing/new}" class="btn btn-primary">요청 작성</a>
+    </div>
+  </div>
+
+  <div class="layout-sidebar">
+    <form class="card card-pad board-filters" th:action="@{/outsourcing}" method="get" aria-label="게시판 조건">
+      <fieldset class="board-fieldset">
+        <legend class="label mb-8">플랫폼</legend>
+        <div class="stack board-options">
+          <label class="checkbox" th:each="p : ${b.platforms}"><input type="checkbox" name="platform" th:value="${p.name()}"
+                 th:checked="${q.selected(p)}"> <span th:text="${p.label}">웹</span></label>
+        </div>
+      </fieldset>
+      <div class="divider"></div>
+      <fieldset class="board-fieldset">
+        <legend class="label mb-8">예산</legend>
+        <div class="stack board-options">
+          <label class="checkbox" th:each="o : ${b.budgets}"><input type="radio" name="budget" th:value="${o.param}"
+                 th:checked="${q.budget == o}"> <span th:text="${o.label}">전체</span></label>
+        </div>
+      </fieldset>
+      <div class="divider"></div>
+      <label class="checkbox"><input type="checkbox" name="status" value="all" th:checked="${!q.openOnly}"> 마감된 요청도 보기</label>
+      <div class="field mt-16">
+        <label class="label" for="board-sort">정렬</label>
+        <select id="board-sort" name="sort" class="select">
+          <option th:each="s : ${b.sorts}" th:value="${s.param}" th:selected="${q.sort == s}" th:text="${s.label}">최신순</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">조건 적용</button>
+    </form>
+
+    <section>
+      <div class="row-between mb-16">
+        <span class="small muted">모집 중 <b th:text="${b.openCount}">86</b>건 · 이 조건 <b th:text="${b.total}">12</b>건</span>
+      </div>
+      <div class="card" th:if="${!#lists.isEmpty(b.rows)}">
+        <a th:each="r : ${b.rows}" th:href="@{/outsourcing/{id}(id=${r.id})}" class="list-item board-row">
+          <div class="board-body">
+            <div class="row wrap mb-8">
+              <span class="badge" th:classappend="${r.statusBadge}" th:text="${r.statusLabel}">모집 중</span>
+              <span class="badge badge-gray" th:text="${r.platform}">모바일 앱</span>
+              <span th:if="${r.ai}" class="badge badge-ai">✦ AI 견적 첨부</span>
+            </div>
+            <div class="bold board-title" th:classappend="${!r.open} ? 'muted'" th:text="${r.title}">동네 헬스장 회원 출석·PT 예약 앱</div>
+            <p class="small muted mt-8 board-excerpt" th:text="${r.excerpt}">요구사항</p>
+            <div class="row wrap small muted mt-8">
+              <span th:text="'💰 ' + ${r.budget}">💰 ₩4,000,000 ~ ₩6,000,000</span>
+              <span th:if="${r.due != null}" th:text="'· 📅 ' + ${r.due}">· 📅 2027.01.31 마감</span>
+              <span th:text="'· 🙋 제안 ' + ${r.proposals}">· 🙋 제안 7</span>
+              <span th:text="'· ' + ${r.ago}">· 2시간 전</span>
+            </div>
+          </div>
+        </a>
+      </div>
+      <div class="card card-pad board-empty" th:if="${#lists.isEmpty(b.rows)}">
+        <p class="bold mb-8">조건에 맞는 요청이 없습니다.</p>
+        <p class="small muted">조건을 바꾸거나 직접 요청을 올려 보세요.</p>
+        <a th:href="@{/outsourcing/new}" class="btn btn-primary btn-sm mt-16">요청 작성</a>
+      </div>
+      <nav class="pagination" aria-label="페이지" th:if="${!#lists.isEmpty(b.pages)}">
+        <a th:if="${b.previousUrl != null}" th:href="@{${b.previousUrl}}" aria-label="이전 페이지">‹</a>
+        <a th:each="p : ${b.pages}" th:href="@{${p.url}}" th:classappend="${p.active} ? 'active'" th:aria-current="${p.active} ? 'page'"
+           th:text="${p.number}">1</a>
+        <a th:if="${b.nextUrl != null}" th:href="@{${b.nextUrl}}" aria-label="다음 페이지">›</a>
+      </nav>
+    </section>
+  </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+</body>
+</html>

@@ -1,10 +1,17 @@
 package kr.ac.mjc.codemarket.outsourcing.repository;
 
+import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import kr.ac.mjc.codemarket.outsourcing.model.OutsourcingRequest;
+import kr.ac.mjc.codemarket.outsourcing.model.Platform;
 import kr.ac.mjc.codemarket.outsourcing.model.RequestStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,6 +19,35 @@ import org.springframework.data.repository.query.Param;
 public interface OutsourcingRequestRepository extends JpaRepository<OutsourcingRequest, Long> {
 
     List<OutsourcingRequest> findByClientIdAndStatus(Long clientId, RequestStatus status);
+
+    /** 요청 행을 잠근다. 같은 요청의 제안 고르기와 마감이 줄을 서서 방이 둘 생기거나 상태를 덮어쓰지 않게 한다. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<OutsourcingRequest> findWithLockById(Long id);
+
+    /**
+     * 외주 게시판(O02): 공개 요청만. openOnly면 모집 중(OPEN)만, platforms 중 하나, 최대 예산이 minBudget~maxBudget(null이면 제한 없음).
+     * 정렬은 pageable로 받는다.
+     */
+    @Query(value = """
+            select r from OutsourcingRequest r
+            where r.targetSeller is null
+              and (:openOnly = false or r.status = kr.ac.mjc.codemarket.outsourcing.model.RequestStatus.OPEN)
+              and r.platform in :platforms
+              and (:minBudget is null or r.budgetMax >= :minBudget)
+              and (:maxBudget is null or r.budgetMax <= :maxBudget)
+            """, countQuery = """
+            select count(r) from OutsourcingRequest r
+            where r.targetSeller is null
+              and (:openOnly = false or r.status = kr.ac.mjc.codemarket.outsourcing.model.RequestStatus.OPEN)
+              and r.platform in :platforms
+              and (:minBudget is null or r.budgetMax >= :minBudget)
+              and (:maxBudget is null or r.budgetMax <= :maxBudget)
+            """)
+    Page<OutsourcingRequest> searchBoard(@Param("openOnly") boolean openOnly, @Param("platforms") Collection<Platform> platforms,
+            @Param("minBudget") Long minBudget, @Param("maxBudget") Long maxBudget, Pageable pageable);
+
+    /** 게시판 위의 "모집 중 N건". */
+    long countByTargetSellerIsNullAndStatus(RequestStatus status);
 
     /** 내 정보(U01)의 내 외주: 내가 올린 요청 50개를 새것부터. */
     List<OutsourcingRequest> findTop50ByClientIdOrderByIdDesc(Long clientId);

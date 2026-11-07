@@ -1,4 +1,5 @@
-/* 외주(O02 요청서). 시안 outsourcing.html의 작성 탭을 옮기고, 플랫폼 라디오 칩과 받는 제작자 카드를 더했다. */
+/* 외주(O02 게시판·요청서, 요청 상세). 시안 outsourcing.html을 옮기고, 플랫폼 라디오 칩, 받는 제작자 카드, 요청 상세(시안 없음)를 더했다.
+   게시판의 첨부 표시와 "제안 적은순"은 뺐다(스펙 11장). */
 .underline { text-decoration: underline; }
 .request-body { min-height: 200px; }
 /* 플랫폼은 하나만 고른다. 입력은 숨기고 칩 모양 라벨을 누른다(포커스 표시는 style.css의 label:has 규칙). */
@@ -8,3 +9,32 @@
 .request-target { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border: 1px solid var(--border);
   border-radius: var(--radius); background: var(--bg-subtle); }
 .request-target > div { min-width: 0; overflow-wrap: anywhere; }
+
+/* 게시판 */
+.board-desc { margin-bottom: 0; }
+.board-fieldset { border: 0; padding: 0; margin: 0; }
+.board-options { gap: 6px; }
+.board-filters .btn { margin-top: 8px; }
+.board-row { color: inherit; }
+.board-body, .proposal-body, .request-head { flex: 1; min-width: 0; }
+.board-title, .board-excerpt, .request-title { overflow-wrap: anywhere; }
+.board-empty { text-align: center; }
+
+/* 요청 상세 */
+.request-title { margin: 0; }
+.request-subhead { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+.request-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.proposals-head { flex-wrap: wrap; gap: 4px 12px; }
+.proposals-head h3 { flex-shrink: 0; }
+.proposal-row { align-items: flex-start; }
+.proposal-actions { flex-shrink: 0; }
+
+/* 좁은 화면에서는 목록을 먼저 보이고 조건은 그 아래에 둔다. */
+@media (max-width: 960px) {
+  .board-filters { order: 1; }
+}
+
+@media (max-width: 720px) {
+  .proposal-row { flex-wrap: wrap; }
+  .proposal-actions { width: 100%; justify-content: flex-end; }
+}

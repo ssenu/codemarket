@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head(${detail.title} + ' — 외주 요청', '/css/outsourcing.css')}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('outsourcing')}"></header>
+
+<main class="container page" id="request" th:with="r=${detail}" th:data-request-id="${detail.id}">
+  <div class="crumbs small muted mb-8"><a th:href="@{/outsourcing}">외주</a> ›
+    <span th:text="${r.publicRequest} ? '공개 요청' : '지정 요청'">공개 요청</span></div>
+  <div class="row-between wrap mb-24">
+    <div class="request-head">
+      <div class="row wrap mb-8">
+        <h1 class="page-title request-title" th:text="${r.title}">재고 관리 엑셀 자동화</h1>
+        <span class="badge" th:classappend="${r.statusBadge}" th:text="${r.statusLabel}">모집 중</span>
+      </div>
+      <div class="small muted" th:text="${r.clientName} + ' · ' + ${r.createdDate} + ' 등록' + (${r.targetSellerName != null} ? ' · 받는 제작자 ' + ${r.targetSellerName} : '')">김민준 · 2026.11.16 등록</div>
+    </div>
+    <div class="row wrap">
+      <a th:if="${r.roomId != null}" th:href="@{/chat/{id}(id=${r.roomId})}" class="btn btn-outline">💬 채팅</a>
+      <button th:if="${r.canClose}" type="button" class="btn btn-ghost" data-close-request>요청 마감</button>
+    </div>
+  </div>
+
+  <div class="layout-aside">
+    <div class="stack">
+      <section class="card card-pad" aria-labelledby="body-title">
+        <h2 class="request-subhead" id="body-title">요청 내용</h2>
+        <p class="request-text" th:text="${r.body}">요구사항</p>
+        <dl class="kv small mt-16">
+          <dt>플랫폼</dt><dd th:text="${r.platform}">PC 프로그램</dd>
+          <dt>예산</dt><dd th:text="${r.budget}">₩800,000 ~ ₩1,500,000</dd>
+          <dt>희망 마감일</dt><dd th:text="${r.dueDate} ?: '협의'">2026.11.20</dd>
+          <dt th:if="${r.aiRange != null}">AI 예상 견적</dt><dd th:if="${r.aiRange != null}"><span class="badge badge-ai" th:text="'✦ ' + ${r.aiRange}">✦ ₩5,700,000 ~ ₩10,100,000</span></dd>
+        </dl>
+      </section>
+
+      <section class="card" th:if="${r.client and r.publicRequest}" aria-labelledby="proposals-title">
+        <div class="card-head proposals-head"><h3 id="proposals-title" th:text="'받은 제안 ' + ${r.proposalCount}">받은 제안 5</h3>
+          <span class="small muted">여러 제안을 고를 수 있습니다. 고르면 그 제작자와의 채팅이 열립니다.</span></div>
+        <div class="list-item proposal-row" th:each="p : ${r.proposals}">
+          <span class="avatar" th:text="${p.initial}" aria-hidden="true">박</span>
+          <div class="proposal-body">
+            <div class="row wrap">
+              <a th:if="${p.sellerActive}" th:href="@{/creators/{id}(id=${p.sellerId})}" class="bold" th:text="${p.sellerName}">박지훈</a>
+              <b th:unless="${p.sellerActive}" th:text="${p.sellerName}">탈퇴한 회원</b>
+              <span class="price" th:text="'₩' + ${#numbers.formatInteger(p.price, 1, 'COMMA')}">₩1,200,000</span>
+              <span class="xs subtle" th:text="${p.date}">2026.11.16</span>
+            </div>
+            <p class="small mt-8 request-text" th:text="${p.message}">비슷한 자동화 경험이 있습니다.</p>
+          </div>
+          <div class="row proposal-actions">
+            <span th:if="${p.selected}" class="badge badge-success">선택함</span>
+            <a th:if="${p.roomId != null}" th:href="@{/chat/{id}(id=${p.roomId})}" class="btn btn-outline btn-sm">채팅</a>
+            <button th:if="${p.canSelect}" type="button" class="btn btn-primary btn-sm" data-select-proposal th:data-proposal-id="${p.id}">선택</button>
+          </div>
+        </div>
+        <p th:if="${#lists.isEmpty(r.proposals)}" class="card-body small muted">아직 받은 제안이 없습니다.</p>
+      </section>
+
+      <section class="card card-pad" th:if="${r.ownProposal != null}" th:with="p=${r.ownProposal}" aria-labelledby="own-title">
+        <h2 class="request-subhead" id="own-title">내 제안</h2>
+        <div class="row wrap"><span class="price" th:text="'₩' + ${#numbers.formatInteger(p.price, 1, 'COMMA')}">₩1,200,000</span>
+          <span class="badge" th:classappend="${p.selected} ? 'badge-success' : 'badge-gray'" th:text="${p.selected} ? '선택됨' : '검토 중'">검토 중</span>
+          <span class="xs subtle" th:text="${p.date}">2026.11.16</span></div>
+        <p class="small mt-8 request-text" th:text="${p.message}">메시지</p>
+        <a th:if="${p.roomId != null}" th:href="@{/chat/{id}(id=${p.roomId})}" class="btn btn-primary btn-sm mt-16">채팅으로 가기</a>
+      </section>
+    </div>
+
+    <aside class="stack sticky">
+      <div class="card card-pad" th:if="${r.publicRequest}">
+        <h3 class="request-subhead" th:text="'제안 ' + ${r.proposalCount} + '건'">제안 5건</h3>
+        <p class="xs muted mb-16">제안 내용은 의뢰인과 그 제안을 보낸 제작자만 봅니다.</p>
+        <form th:if="${r.proposeState == 'FORM'}" id="proposal-form" novalidate>
+          <div class="field"><label class="label" for="proposal-price">제안 금액(원)<span class="req">*</span></label>
+            <input id="proposal-price" type="number" class="input" min="1000" step="10000" inputmode="numeric"></div>
+          <div class="field"><label class="label" for="proposal-message">메시지<span class="req">*</span></label>
+            <textarea id="proposal-message" class="textarea" maxlength="2000" placeholder="비슷한 작업 경험, 예상 기간, 진행 방식을 적어 주세요."></textarea>
+            <span class="hint">계약 전에는 연락처와 계좌번호가 자동으로 가려집니다.</span></div>
+          <button type="submit" class="btn btn-primary btn-block">제안 보내기</button>
+        </form>
+        <a th:if="${r.proposeState == 'LOGIN'}" th:href="@{/login(next=${'/outsourcing/' + r.id})}" class="btn btn-primary btn-block">로그인하고 제안하기</a>
+        <p th:if="${r.proposeState == 'NOT_SELLER'}" class="small muted">판매자로 등록하면 제안할 수 있어요. <a th:href="@{/me#settings}" class="underline">내 정보 › 설정</a></p>
+        <p th:if="${r.proposeState == 'OUTSOURCING_OFF'}" class="small muted">외주 받기를 켜면 제안할 수 있어요. <a th:href="@{/me#settings}" class="underline">내 정보 › 설정</a></p>
+        <p th:if="${r.proposeState == 'CLOSED'}" class="small muted">모집이 끝난 요청이라 제안할 수 없습니다.</p>
+      </div>
+      <div class="card card-pad" th:unless="${r.publicRequest}">
+        <h3 class="request-subhead">지정 요청</h3>
+        <p class="small muted">이 요청은 <b th:text="${r.targetSellerName}">이서연</b>님에게만 보낸 요청입니다. 채팅에서 요구사항을 맞추고 견적을 주고받으세요.</p>
+      </div>
+      <div class="alert alert-info small"><span>🔒</span><div>결제한 대금은 사이트가 보관하고, 승인한 단계만큼만 제작자에게 정산됩니다.</div></div>
+    </aside>
+  </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<script th:src="@{/js/request-detail.js}"></script>
+</body>
+</html>
