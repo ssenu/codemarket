@@ -47,4 +47,4 @@
 - 구매하지 않은 회원은 403, 같은 상품에 두 번 쓰면 409, 비회원의 쓰기는 401이다.
 - 다른 사람의 리뷰를 고치면 403, 판매자가 아니면 답글을 쓸 수 없다.
 - `/policies/terms`는 200, `/policies/unknown`은 404다.
-- 테스트에서 구매 완료 주문을 만들려면 `testProducts.published(seller, "제목", 29_000)`로 공개 상품을 만들고(승인된 버전과 등급 하나가 딸려 온다) `testProducts.firstTier(product)`로 등급을 얻은 뒤, `orderService.create(buyer.getId(), tier.getId())`와 `orderService.pay(orderId, buyer.getId(), true)`를 부른다. 결제는 `FakePaymentGateway`가 받는다.
+- 테스트에서 구매 완료 주문을 만들려면 `testProducts.published(seller, "제목", 29_000)`로 공개 상품을 만들고(승인된 버전과 등급 하나가 딸려 온다) `testProducts.firstTier(product)`로 등급을 얻은 뒤, `orderService.create(buyer.getId(), tier.getId())`와 `orderService.pay(orderId, buyer.getId(), true)`를 부른다. 결제는 `FakePaymentGateway`가 받는다. 이때 `@Autowired OrderService orderService`를 직접 주입해야 하고(`IntegrationTestBase`에는 없다), `pay`는 `@Transactional` 테스트 메서드나 `TransactionTemplate` 안에서 부르면 안 된다(자체 READ COMMITTED 트랜잭션이 필요해 `IllegalStateException`이 난다).

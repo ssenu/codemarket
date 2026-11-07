@@ -100,7 +100,7 @@ code, .mono { font-family: var(--mono); font-size: .9em; }
 .kv dd, .prose, .comment-body, .page-title, .crumbs { overflow-wrap: anywhere; }
 .muted { color: var(--text-2); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-label:focus-within { outline: 2px solid var(--primary-600); outline-offset: 2px; }
+label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-600); outline-offset: 2px; }
 .subtle { color: var(--text-3); }
 .small { font-size: 13px; }
 .xs { font-size: 12px; }

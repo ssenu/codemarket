@@ -1,7 +1,7 @@
 package kr.ac.mjc.codemarket.order.service;
 
-import java.time.Clock;
 import java.sql.Connection;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -36,6 +36,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 /** 주문 생성과 모의 결제(스펙 7.2의 1, 2단계). */
 @Service
 public class OrderService {
+
+    public static final String ALREADY_BOUGHT = "이미 구매한 상품입니다. 내 정보에서 내려받을 수 있습니다.";
 
     private static final Logger log = LoggerFactory.getLogger(OrderService.class);
     private static final List<OrderStatus> PURCHASED = List.of(OrderStatus.PAID, OrderStatus.CONFIRMED);
@@ -80,7 +82,7 @@ public class OrderService {
             throw BusinessException.notFound("상품을 찾을 수 없습니다.");
         }
         if (orders.existsByBuyerIdAndProductIdAndStatusIn(buyerId, product.getId(), PURCHASED)) {
-            throw BusinessException.conflict("이미 구매한 상품입니다. 내 정보에서 내려받을 수 있습니다.");
+            throw BusinessException.conflict(ALREADY_BOUGHT);
         }
         Optional<Order> pending = orders.findFirstByBuyerIdAndLicenseTierIdAndStatusOrderByIdDesc(buyerId, licenseTierId, OrderStatus.PENDING_PAYMENT);
         if (pending.isPresent() && tier.isActive() && pending.get().getAmount() == tier.getPrice()) {
@@ -132,7 +134,7 @@ public class OrderService {
         // 일부러 잠금 읽기를 쓰지 않는다. 주문 행을 더 잠그면 환불(주문 행 -> 상품 행)과 순서가 뒤집혀 교착이 난다.
         // 지금 결제하는 주문은 아직 PENDING_PAYMENT라 걸리지 않는다.
         if (orders.existsByBuyerIdAndProductIdAndStatusIn(buyerId, product.getId(), PURCHASED)) {
-            throw BusinessException.conflict("이미 구매한 상품입니다. 내 정보에서 내려받을 수 있습니다.");
+            throw BusinessException.conflict(ALREADY_BOUGHT);
         }
 
         LocalDateTime now = LocalDateTime.now(clock);

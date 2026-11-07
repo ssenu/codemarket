@@ -49,7 +49,7 @@ public class CheckoutQueryService {
     /** 결제 API가 거절할 상황을 화면에서 먼저 알린다. */
     private String notice(long buyerId, Product product, LicenseTier tier, long amount) {
         if (orders.existsByBuyerIdAndProductIdAndStatusIn(buyerId, product.getId(), List.of(OrderStatus.PAID, OrderStatus.CONFIRMED))) {
-            return "이미 구매한 상품입니다. 내 정보에서 내려받을 수 있습니다.";
+            return OrderService.ALREADY_BOUGHT;
         }
         if (product.getStatus() != ProductStatus.PUBLISHED) {
             return "지금은 판매하지 않는 상품입니다.";

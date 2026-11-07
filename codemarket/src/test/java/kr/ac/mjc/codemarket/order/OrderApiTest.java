@@ -10,8 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -211,7 +211,7 @@ class OrderApiTest extends IntegrationTestBase {
         pay(buyer, id, true).andExpect(status().isConflict()).andExpect(jsonPath("$.message").value("이미 결제한 주문입니다."));
         createOrder(buyer, tier.getId())
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("이미 구매한 상품입니다. 내 정보에서 내려받을 수 있습니다."));
+                .andExpect(jsonPath("$.message").value(OrderService.ALREADY_BOUGHT));
         assertThat(paymentGateway.confirms()).hasSize(1);
         assertThat(salesCount()).isEqualTo(1);
     }
@@ -312,7 +312,7 @@ class OrderApiTest extends IntegrationTestBase {
         assertThat(orders.findAll()).allMatch(o -> o.getStatus() == OrderStatus.PAID);
     }
 
-    private static final String ALREADY_BOUGHT = "이미 구매한 상품입니다. 내 정보에서 내려받을 수 있습니다.";
+    private static final String ALREADY_BOUGHT = OrderService.ALREADY_BOUGHT;
 
     @Test
     void payingASecondTierOfAnAlreadyBoughtProductIsRefused() throws Exception {
@@ -409,7 +409,7 @@ class OrderApiTest extends IntegrationTestBase {
             assertThat(statuses.get(1)).isEqualTo(409);
             // 교착으로 난 일반 409(다른 요청과 겹쳤습니다)와 구별한다.
             assertThat(responses.get(1).getContentAsString(StandardCharsets.UTF_8))
-                    .contains("이미 구매한 상품입니다. 내 정보에서 내려받을 수 있습니다.");
+                    .contains(OrderService.ALREADY_BOUGHT);
             assertThat(order(b).getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
         }
     }

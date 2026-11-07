@@ -100,7 +100,7 @@ class CheckoutPageTest extends IntegrationTestBase {
         orderService.pay(other, buyer.getId(), true);
 
         open(buyer).andExpect(content().string(allOf(
-                containsString("이미 구매한 상품입니다. 내 정보에서 내려받을 수 있습니다."), not(containsString("data-pay")))));
+                containsString(OrderService.ALREADY_BOUGHT), not(containsString("data-pay")))));
     }
 
     @Test
