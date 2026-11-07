@@ -21,4 +21,10 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
             where c.status in :statuses and (c.client.id = :userId or c.seller.id = :userId)
             """)
     List<Contract> findByStatusInForUser(@Param("statuses") Collection<ContractStatus> statuses, @Param("userId") Long userId);
+
+    /** 제작자 프로필(O01)의 외주 완료·진행 중 건수. */
+    long countBySellerIdAndStatus(Long sellerId, ContractStatus status);
+
+    /** 제작자 프로필(O01)의 외주 이력: 최근에 끝난 계약 20건. */
+    List<Contract> findTop20BySellerIdAndStatusOrderByCompletedAtDesc(Long sellerId, ContractStatus status);
 }

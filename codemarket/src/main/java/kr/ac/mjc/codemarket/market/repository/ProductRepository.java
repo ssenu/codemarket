@@ -32,6 +32,9 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     long countBySellerIdAndStatus(Long sellerId, ProductStatus status);
 
+    /** 제작자 프로필(O01)의 판매 상품: 그 판매자의 공개 상품을 판매 수 순으로. */
+    List<Product> findBySellerIdAndStatusOrderBySalesCountDescIdDesc(Long sellerId, ProductStatus status);
+
     /** 상품 상세의 "함께 보면 좋은 상품": 같은 카테고리의 다른 공개 상품을 판매 수 순으로. */
     List<Product> findTop4ByStatusAndCategoryAndIdNotOrderBySalesCountDescIdDesc(ProductStatus status, ProductCategory category, Long id);
 
