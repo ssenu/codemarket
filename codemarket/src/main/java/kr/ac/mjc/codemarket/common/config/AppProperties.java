@@ -3,6 +3,11 @@ package kr.ac.mjc.codemarket.common.config;
 import java.math.BigDecimal;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+/**
+ * application.yaml의 app.* 설정. 비밀값(메일·AI API 키, IP 해시용 값)이 들어 있는 레코드는 toString을 직접 써서
+ * 값 대신 "(설정됨)" 또는 "(비어 있음)"만 보인다. 레코드가 만드는 기본 toString은 모든 값을 그대로 찍어서,
+ * 설정 객체를 로그에 남기는 순간 키가 새어 나간다.
+ */
 @ConfigurationProperties("app")
 public record AppProperties(
         String name,
@@ -24,15 +29,35 @@ public record AppProperties(
 
     public record Payment(String gateway) {}
 
-    public record Mail(String gateway, String apiUrl, String apiKey, String fromName) {}
+    public record Mail(String gateway, String apiUrl, String apiKey, String fromName) {
+        @Override
+        public String toString() {
+            return "Mail[gateway=" + gateway + ", apiUrl=" + apiUrl + ", apiKey=" + masked(apiKey) + ", fromName=" + fromName + "]";
+        }
+    }
 
     public record Ai(String apiKey, String model, long dayRate, Days days, DailyLimit dailyLimit) {
         public record Days(int low, int medium, int high) {}
 
         public record DailyLimit(int guest, int member) {}
+
+        @Override
+        public String toString() {
+            return "Ai[apiKey=" + masked(apiKey) + ", model=" + model + ", dayRate=" + dayRate + ", days=" + days
+                    + ", dailyLimit=" + dailyLimit + "]";
+        }
     }
 
-    public record Security(String hashSalt) {}
+    public record Security(String hashSalt) {
+        @Override
+        public String toString() {
+            return "Security[hashSalt=" + masked(hashSalt) + "]";
+        }
+    }
 
     public record Storage(String root) {}
+
+    private static String masked(String secret) {
+        return secret == null || secret.isBlank() ? "(비어 있음)" : "(설정됨)";
+    }
 }
