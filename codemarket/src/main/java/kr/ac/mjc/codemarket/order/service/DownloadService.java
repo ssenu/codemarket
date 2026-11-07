@@ -46,7 +46,11 @@ public class DownloadService {
                 .orElseThrow(() -> BusinessException.notFound("파일을 찾을 수 없습니다."));
         Product product = version.getProduct();
         // 구매한 적이 있으면 판매자나 관리자여도 다운로드로 확정한다.
-        List<Order> owned = orders.findWithLockByBuyerIdAndProductIdAndStatusIn(viewerId, productId, PURCHASED);
+        // 환불·결제와 같은 순서(주문 행 기본 키)로 잠그고, 잠근 뒤 상태를 다시 확인한다.
+        List<Order> owned = orders.findIdsByBuyerIdAndProductIdAndStatusIn(viewerId, productId, PURCHASED).stream()
+                .map(id -> orders.findWithLockById(id).orElse(null))
+                .filter(order -> order != null && PURCHASED.contains(order.getStatus()))
+                .toList();
         if (owned.isEmpty() && !product.isOwnedBy(viewerId) && !admin) {
             // 공개되지 않은 상품은 있는지조차 알리지 않는다.
             if (product.getStatus() != ProductStatus.PUBLISHED) {

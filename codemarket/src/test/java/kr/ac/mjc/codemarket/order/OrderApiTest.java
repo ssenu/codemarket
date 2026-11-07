@@ -1,6 +1,7 @@
 package kr.ac.mjc.codemarket.order;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -10,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -39,11 +41,15 @@ import kr.ac.mjc.codemarket.order.repository.PaymentRepository;
 import kr.ac.mjc.codemarket.order.service.OrderService;
 import kr.ac.mjc.codemarket.support.FakePaymentGateway;
 import kr.ac.mjc.codemarket.support.IntegrationTestBase;
+import kr.ac.mjc.codemarket.support.Races;
 import kr.ac.mjc.codemarket.user.model.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 
 class OrderApiTest extends IntegrationTestBase {
@@ -62,6 +68,8 @@ class OrderApiTest extends IntegrationTestBase {
     private NotificationService notifications;
     @Autowired
     private OrderService orderService;
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     private User seller;
     private User buyer;
@@ -361,29 +369,6 @@ class OrderApiTest extends IntegrationTestBase {
         return mvc.perform(post("/api/orders/" + orderId + "/refund").with(user(testUsers.principal(as))).with(csrf()));
     }
 
-    /** 두 요청을 같은 순간에 시작해 상태 코드를 돌려준다. */
-    private List<Integer> raceStatuses(List<Callable<Integer>> requests) throws Exception {
-        ExecutorService pool = Executors.newFixedThreadPool(requests.size());
-        CountDownLatch start = new CountDownLatch(1);
-        List<Future<Integer>> futures = new ArrayList<>();
-        try {
-            for (Callable<Integer> request : requests) {
-                futures.add(pool.submit(() -> {
-                    start.await();
-                    return request.call();
-                }));
-            }
-            start.countDown();
-            List<Integer> statuses = new ArrayList<>();
-            for (Future<Integer> future : futures) {
-                statuses.add(future.get(30, TimeUnit.SECONDS));
-            }
-            return statuses;
-        } finally {
-            pool.shutdownNow();
-        }
-    }
-
     /** 환불은 주문 행 -> 상품 행 순서로 잠근다. 같은 구매자의 다른 등급 결제가 이 순서를 거꾸로 잡으면 교착이 난다. */
     @Test
     void refundingOneTierWhilePayingAnotherOfTheSameProductDoesNotDeadlock() throws Exception {
@@ -395,9 +380,10 @@ class OrderApiTest extends IntegrationTestBase {
         long b = orderService.create(buyer.getId(), other.getId());
         orderService.pay(a, buyer.getId(), true);
 
-        List<Integer> statuses = raceStatuses(List.of(
-                () -> refund(buyer, a).andReturn().getResponse().getStatus(),
-                () -> pay(buyer, b, true).andReturn().getResponse().getStatus()));
+        List<MockHttpServletResponse> responses = Races.run(List.<Callable<MockHttpServletResponse>>of(
+                () -> refund(buyer, a).andReturn().getResponse(),
+                () -> pay(buyer, b, true).andReturn().getResponse()));
+        List<Integer> statuses = responses.stream().map(MockHttpServletResponse::getStatus).toList();
 
         assertThat(statuses).doesNotContain(500);
         assertThat(statuses.get(0)).isEqualTo(200);
@@ -410,8 +396,24 @@ class OrderApiTest extends IntegrationTestBase {
             assertThat(order(b).getStatus()).isEqualTo(OrderStatus.PAID);
         } else {
             assertThat(statuses.get(1)).isEqualTo(409);
+            // 교착으로 난 일반 409(다른 요청과 겹쳤습니다)와 구별한다.
+            assertThat(responses.get(1).getContentAsString(StandardCharsets.UTF_8))
+                    .contains("이미 구매한 상품입니다. 내 정보에서 내려받을 수 있습니다.");
             assertThat(order(b).getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
         }
+    }
+
+    @Test
+    void payRefusesToJoinAnOuterTransaction() {
+        long id = orderService.create(buyer.getId(), tier.getId());
+
+        assertThatThrownBy(() -> new TransactionTemplate(transactionManager)
+                .executeWithoutResult(status -> orderService.pay(id, buyer.getId(), true)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("READ COMMITTED");
+
+        assertThat(paymentGateway.confirms()).isEmpty();
+        assertThat(order(id).getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
     }
 
     @Test
@@ -421,7 +423,7 @@ class OrderApiTest extends IntegrationTestBase {
         orderService.pay(a, buyer.getId(), true);
         long b = orderService.create(other.getId(), tier.getId());
 
-        List<Integer> statuses = raceStatuses(List.of(
+        List<Integer> statuses = Races.run(List.<Callable<Integer>>of(
                 () -> refund(buyer, a).andReturn().getResponse().getStatus(),
                 () -> pay(other, b, true).andReturn().getResponse().getStatus()));
 

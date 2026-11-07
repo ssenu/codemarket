@@ -28,9 +28,13 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     Optional<Order> findFirstByBuyerIdAndLicenseTierIdAndStatusOrderByIdDesc(Long buyerId, Long licenseTierId, OrderStatus status);
 
-    /** 다운로드로 구매를 확정할 때 환불과 겹치지 않도록 잠근다. */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    List<Order> findWithLockByBuyerIdAndProductIdAndStatusIn(Long buyerId, Long productId, Collection<OrderStatus> statuses);
+    /**
+     * 다운로드가 구매를 확정할 주문의 id만 잠금 없이 읽는다. 보조 인덱스를 잠그며 읽으면 환불(주문 행 -> 상품 행)과 잠금 순서가 달라
+     * 교착이 나므로, 각 id를 {@link #findWithLockById}로 기본 키부터 잠근다.
+     */
+    @Query("select o.id from Order o where o.buyer.id = :buyerId and o.product.id = :productId and o.status in :statuses order by o.id")
+    List<Long> findIdsByBuyerIdAndProductIdAndStatusIn(@Param("buyerId") Long buyerId, @Param("productId") Long productId,
+            @Param("statuses") Collection<OrderStatus> statuses);
 
     @Query("select o.id from Order o where o.status = :status and o.paidAt <= :cutoff order by o.id")
     List<Long> findIdsByStatusPaidBefore(@Param("status") OrderStatus status, @Param("cutoff") LocalDateTime cutoff);

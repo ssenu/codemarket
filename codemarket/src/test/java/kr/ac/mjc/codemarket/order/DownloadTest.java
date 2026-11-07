@@ -5,8 +5,10 @@ import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -15,6 +17,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.concurrent.Callable;
 import kr.ac.mjc.codemarket.common.file.FileStorage;
 import kr.ac.mjc.codemarket.common.file.model.StoredFile;
 import kr.ac.mjc.codemarket.common.file.repository.StoredFileRepository;
@@ -27,11 +31,13 @@ import kr.ac.mjc.codemarket.order.repository.OrderRepository;
 import kr.ac.mjc.codemarket.order.service.OrderService;
 import kr.ac.mjc.codemarket.order.service.PurchaseService;
 import kr.ac.mjc.codemarket.support.IntegrationTestBase;
+import kr.ac.mjc.codemarket.support.Races;
 import kr.ac.mjc.codemarket.user.model.User;
 import kr.ac.mjc.codemarket.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.ResultActions;
 
 class DownloadTest extends IntegrationTestBase {
@@ -201,5 +207,35 @@ class DownloadTest extends IntegrationTestBase {
                 .andReturn().getResponse().getHeader("Content-Disposition");
 
         assertThat(disposition).isNotNull().doesNotContain("\r").doesNotContain("\n");
+    }
+
+    /** 다운로드와 환불이 겹치면 어느 한쪽만 이긴다. 교착이나 일반 409("다른 요청과 겹쳤습니다")로 끝나서는 안 된다. */
+    @Test
+    void downloadAndRefundRacingEndWithOneClearWinner() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            User racer = testUsers.create("racer" + i + "@example.com", "경합" + i);
+            long orderId = paidOrder(racer);
+
+            List<MockHttpServletResponse> responses = Races.run(List.<Callable<MockHttpServletResponse>>of(
+                    () -> download(racer, product.getId(), version.getId()).andReturn().getResponse(),
+                    () -> mvc.perform(post("/api/orders/" + orderId + "/refund").with(user(testUsers.principal(racer))).with(csrf()))
+                            .andReturn().getResponse()));
+            MockHttpServletResponse download = responses.get(0);
+            MockHttpServletResponse refund = responses.get(1);
+            String downloadBody = download.getContentAsString(StandardCharsets.UTF_8);
+            String refundBody = refund.getContentAsString(StandardCharsets.UTF_8);
+
+            if (download.getStatus() == 200) {
+                assertThat(refund.getStatus()).as("round %d", i).isEqualTo(409);
+                assertThat(refundBody).contains("다운로드나 라이선스 키 확인 전에만 환불할 수 있습니다.");
+                assertThat(statusOf(orderId)).isEqualTo(OrderStatus.CONFIRMED);
+            } else {
+                assertThat(refund.getStatus()).as("round %d", i).isEqualTo(200);
+                assertThat(download.getStatus()).isEqualTo(403);
+                assertThat(downloadBody).contains("구매한 회원만 내려받을 수 있습니다.");
+                assertThat(statusOf(orderId)).isEqualTo(OrderStatus.REFUNDED);
+            }
+            assertThat(downloadBody + refundBody).doesNotContain("다른 요청과 겹쳤습니다");
+        }
     }
 }

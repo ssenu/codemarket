@@ -1,6 +1,7 @@
 package kr.ac.mjc.codemarket.order.service;
 
 import java.time.Clock;
+import java.sql.Connection;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -94,9 +95,14 @@ public class OrderService {
      * 주문 행을 잠가 같은 주문을 두 번 결제하지 않는다.
      * READ COMMITTED로 실행한다. 아래 '이미 구매했는지' 확인이 잠금 없는 일반 조회인데도, 상품 행 UPDATE를 기다린 뒤에는
      * 매번 새 스냅샷을 읽어 먼저 커밋된 다른 결제의 PAID 주문을 보기 때문이다(REPEATABLE READ는 첫 읽기 시점 스냅샷을 계속 쓴다).
+     * 바깥 트랜잭션에 합류하면 이 격리 수준이 적용되지 않아 같은 구매자의 이중 결제를 놓칠 수 있으므로, 호출하는 쪽은 트랜잭션 밖에서 불러야 한다.
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void pay(long orderId, long buyerId, boolean refundPolicyAgreed) {
+        Integer isolation = TransactionSynchronizationManager.getCurrentTransactionIsolationLevel();
+        if (isolation == null || isolation != Connection.TRANSACTION_READ_COMMITTED) {
+            throw new IllegalStateException("OrderService.pay must start its own READ COMMITTED transaction");
+        }
         if (!refundPolicyAgreed) {
             throw BusinessException.badRequest("환불 안내에 동의해 주세요.");
         }
