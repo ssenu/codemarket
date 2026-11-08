@@ -137,6 +137,19 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
 .gnb-actions { display: flex; align-items: center; gap: 6px; }
 .icon-btn { width: 38px; height: 38px; border-radius: 999px; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; position: relative; color: var(--text-2); font-size: 17px; }
 .icon-btn:hover { background: var(--bg-muted); }
+.icon-btn .icon { width: 20px; height: 20px; vertical-align: 0; }
+.icon-btn .icon-sm { width: 14px; height: 14px; }
+
+/* SVG 아이콘(static/images/icons.svg). 선 색은 글자색을 따라가서 다크 모드에도 따로 손대지 않는다. */
+.icon { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.icon-sm { width: 1em; height: 1em; }
+.icon-lg { width: 24px; height: 24px; }
+/* 큰 그림 자리: 부모의 font-size가 그림 크기를 정하고, 크게 그려도 선이 두꺼워 보이지 않게 선을 줄인다. */
+.icon-thumb { width: 1.3em; height: 1.3em; stroke-width: 1.3; vertical-align: 0; }
+.icon-cat { width: 1em; height: 1em; stroke-width: 1.35; vertical-align: 0; }
+.icon-hero { width: 1em; height: 1em; stroke-width: 1.25; vertical-align: 0; }
+.status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 999px; background: currentColor; flex: none; }
+.alert > .icon { margin-top: 2px; }
 .icon-btn .dot { position: absolute; top: 8px; right: 9px; width: 7px; height: 7px; background: var(--danger); border-radius: 999px; border: 2px solid var(--bg); }
 .dropdown { position: relative; }
 .dropdown-menu {
@@ -148,7 +161,7 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
 .dropdown-menu a:hover { background: var(--bg-muted); }
 .dropdown-menu hr { border: 0; border-top: 1px solid var(--border); margin: 6px 0; }
 .menu-toggle { display: none; }
-/* 좁은 화면에서는 상단의 ◐ 버튼을 숨기고 펼친 메뉴 맨 아래에 같은 동작의 버튼을 둔다. */
+/* 좁은 화면에서는 상단의 다크 모드 버튼을 숨기고 펼친 메뉴 맨 아래에 같은 동작의 버튼을 둔다. */
 .gnb-theme { display: none; }
 
 /* ---------- Footer ---------- */
@@ -287,7 +300,8 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
 .list-item:hover { background: var(--bg-subtle); }
 
 /* Issue */
-.issue-state { width: 18px; height: 18px; border-radius: 999px; flex-shrink: 0; margin-top: 3px; border: 2px solid currentColor; display: grid; place-items: center; font-size: 10px; }
+.issue-state { width: 20px; height: 20px; border-radius: 999px; flex-shrink: 0; margin-top: 3px; display: grid; place-items: center; }
+.issue-state .icon { width: 100%; height: 100%; vertical-align: 0; }
 .state-open { color: var(--success); }
 .state-progress { color: var(--warning); }
 .state-resolved { color: var(--ai); }
@@ -305,6 +319,7 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
 .step::before { content: ""; position: absolute; left: 17px; top: 36px; bottom: 0; width: 2px; background: var(--border); }
 .step:last-child::before { display: none; }
 .step-dot { width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--bg-muted); color: var(--text-3); border: 2px solid var(--border); }
+.step-dot .icon { width: 18px; height: 18px; stroke-width: 2; vertical-align: 0; }
 .step.done .step-dot { background: var(--success); border-color: var(--success); color: #fff; }
 .step.current .step-dot { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 0 0 4px var(--primary-50); }
 .progress { height: 8px; background: var(--bg-muted); border-radius: 999px; overflow: hidden; }
@@ -356,7 +371,7 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
 .cat-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; }
 .cat { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 8px; border-radius: var(--radius); border: 1px solid var(--border); font-size: 13px; font-weight: 600; text-align: center; }
 .cat:hover { border-color: var(--primary); color: var(--primary); }
-.cat-icon { font-size: 24px; }
+.cat-icon { font-size: 32px; line-height: 0; }
 
 /* ---------- Gallery ---------- */
 .gallery-main { aspect-ratio: 16 / 9; border-radius: var(--radius); display: grid; place-items: center; font-size: 48px; color: var(--text-3); border: 1px solid var(--border); }

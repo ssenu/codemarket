@@ -4,14 +4,19 @@
 .shot { aspect-ratio: 16 / 10; border-radius: var(--radius-sm); border: 1px solid var(--border); position: relative; overflow: hidden;
   display: grid; place-items: center; color: var(--text-3); }
 .shot img { width: 100%; height: 100%; object-fit: cover; }
+.shot .x .icon { vertical-align: 0; }
 .shot .x { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 999px; background: var(--bg);
   border: 1px solid var(--border); font-size: 11px; display: grid; place-items: center; cursor: pointer; }
 .shot-add { aspect-ratio: 16 / 10; padding: 12px; display: grid; place-items: center; cursor: pointer; }
 .tier { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
-.tag-x { border: 0; background: none; margin-left: 6px; cursor: pointer; color: var(--text-3); font-size: 11px; }
+.tag-x { border: 0; background: none; margin-left: 6px; cursor: pointer; color: var(--text-3); font-size: 11px; display: inline-grid; place-items: center; vertical-align: middle; }
 .check-chip { height: 30px; }
 .check-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .check-chip:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
-.checklist li::before { content: "○ "; color: var(--text-3); }
+/* 가상 요소에는 SVG <use>를 쓸 수 없어서, 대기는 테두리 원, 완료는 data URI 체크를 마스크로 그린다(글자색을 따른다). */
+.checklist li::before { content: ""; display: inline-block; box-sizing: border-box; width: 0.9em; height: 0.9em; margin-right: 0.5em;
+  vertical-align: -0.1em; border: 1.5px solid currentColor; border-radius: 999px; color: var(--text-3); }
 .checklist li.done { color: var(--success); }
-.checklist li.done::before { content: "✓ "; color: inherit; }
+.checklist li.done::before { border: 0; border-radius: 0; color: inherit; background: currentColor;
+  -webkit-mask: var(--check-mask) center / contain no-repeat; mask: var(--check-mask) center / contain no-repeat;
+  --check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }

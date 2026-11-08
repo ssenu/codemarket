@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 아이콘 조각. 이름 목록은 static/images/icons.svg의 id(i-이름)다. 쓰는 법: ~{layout/icons :: icon('bell')} -->
+<svg th:fragment="icon(name)" class="icon" aria-hidden="true" focusable="false"><use th:href="@{/images/icons.svg} + '#i-' + ${name}"/></svg>
+<svg th:fragment="iconc(name, cls)" th:class="'icon ' + ${cls}" aria-hidden="true" focusable="false"><use th:href="@{/images/icons.svg} + '#i-' + ${name}"/></svg>
+</body>
+</html>

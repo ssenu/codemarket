@@ -4,6 +4,20 @@
    - 칩: .chip[data-toggle], 세그먼트: .seg button
    - 갤러리: .gallery-thumbs > div (data-th="th-2" → .gallery-main 클래스 교체)
 */
+/* SVG 아이콘 도우미. 스크립트가 만드는 화면 조각에서 쓴다: window.icon("bell", "icon-sm").
+   템플릿의 layout/icons 조각과 같은 마크업이고, 이름은 static/images/icons.svg의 id(i-이름)다. */
+window.icon = function (name, cls) {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", cls ? "icon " + cls : "icon");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const use = document.createElementNS(NS, "use");
+  use.setAttribute("href", "/images/icons.svg#i-" + name);
+  svg.appendChild(use);
+  return svg;
+};
+
 (function () {
   const saved = localStorage.getItem("cm-theme");
   if (saved) document.documentElement.setAttribute("data-theme", saved);
