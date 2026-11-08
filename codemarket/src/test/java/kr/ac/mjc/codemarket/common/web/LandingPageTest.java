@@ -91,19 +91,42 @@ class LandingPageTest extends IntegrationTestBase {
     }
 
     @Test
-    void theChatSceneIsDrawnInItsFinalStateAndMarkedAsAnExample() throws Exception {
+    void theChatHasThreeExampleScenesDrawnInTheirFinalState() throws Exception {
         String page = html(get("/"));
         assertThat(page)
-                .contains("data-landing-chat", "외주 채팅 예시: 요청부터 1단계 지급까지", ">예시<")
+                .contains("data-landing-chat", "예시 대화 세 가지: 외주 맡기기, 산 뒤의 이슈 처리, AI 견적")
+                // 외주 맡기기
                 .contains("매일 받는 주문 엑셀을 거래처별 파일로 나눠 주는 프로그램이 필요해요.", "가능해요. 견적 카드 보내 드릴게요.")
                 .contains("900,000원 · 3주", "1. 요구사항 정리", "2. 기능 개발", "3. 테스트·납품", "수락함")
-                .contains("계약서가 만들어졌어요", "900,000원 보관 중", "1단계 승인, 200,000원 지급");
-        for (int step = 1; step <= 8; step++) {
-            assertThat(page).contains("data-step=\"" + step + "\"");
-        }
-        assertThat(StringUtils.countOccurrencesOf(page, "data-step=")).isEqualTo(8);
+                .contains("계약서가 만들어졌어요", "900,000원 보관 중", "1단계 승인, 200,000원 지급")
+                // 산 뒤에도
+                .contains("구매 완료, 라이선스가 발급됐어요", "거래처 이름에 괄호가 있으면 파일이 안 나뉘어요.",
+                        "확인했어요. 2.3.2 버전에서 고쳤습니다.", "이슈가 해결됨으로 바뀌었어요", "새 버전 2.3.2를 받을 수 있어요")
+                // AI 견적
+                .contains("미용실 예약을 받고 알림 문자를 보내는 웹앱이 필요해요.", "250만~380만 원 · 4~6주",
+                        "비슷한 상품 2개 · 맞는 제작자 3명", "이 내용으로 외주 요청하기");
+        assertThat(StringUtils.countOccurrencesOf(page, "data-scene>")).isEqualTo(3);
+        assertThat(StringUtils.countOccurrencesOf(page, ">예시<")).isEqualTo(3);
+        assertThat(StringUtils.countOccurrencesOf(page, "data-step=")).isEqualTo(8 + 6 + 5);
+        // 처음 보이는 장면은 첫 장면 하나다(JS 없이도).
+        assertThat(page).contains("class=\"landing-scene is-active\" id=\"landing-scene-1\"");
+        assertThat(StringUtils.countOccurrencesOf(page, "landing-scene is-active")).isEqualTo(1);
         assertThat(StringUtils.countOccurrencesOf(page, "<main")).isEqualTo(1);
         assertThat(StringUtils.countOccurrencesOf(page, "<h1")).isEqualTo(1);
+    }
+
+    @Test
+    void sceneTabsFollowTheTabsPattern() throws Exception {
+        String page = html(get("/"));
+        assertThat(page)
+                .contains("role=\"tablist\" aria-label=\"예시 장면\" data-scene-tabs")
+                .contains("id=\"landing-tab-1\" aria-controls=\"landing-scene-1\" aria-selected=\"true\">")
+                .contains("id=\"landing-tab-2\" aria-controls=\"landing-scene-2\" aria-selected=\"false\" tabindex=\"-1\">")
+                .contains("id=\"landing-tab-3\" aria-controls=\"landing-scene-3\" aria-selected=\"false\" tabindex=\"-1\">")
+                .contains("외주 맡기기</button>", "산 뒤에도</button>", "AI 견적</button>")
+                .contains("id=\"landing-scene-2\" role=\"tabpanel\" aria-labelledby=\"landing-tab-2\"");
+        assertThat(StringUtils.countOccurrencesOf(page, "role=\"tab\"")).isEqualTo(3);
+        assertThat(StringUtils.countOccurrencesOf(page, "role=\"tabpanel\"")).isEqualTo(3);
     }
 
     @Test

@@ -27,16 +27,31 @@
     radial-gradient(380px 320px at calc(89% - 192px) calc(76% - 135px), rgba(16, 185, 129, .38), transparent 70%);
 }
 
+/* ---------- 장면 이름표 (landing.js가 is-ready를 붙인다) ---------- */
+.landing-scenes { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.landing-scenes:not(.is-ready) { visibility: hidden; }
+.landing-scene-tab { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px;
+  background: rgba(255, 255, 255, .85); color: var(--text-2); font-size: 13px; font-weight: 600; cursor: pointer; }
+.landing-scene-tab:hover { color: var(--text); }
+.landing-scene-tab.is-active { background: #1e3a8a; border-color: #1e3a8a; color: #fff; }
+[data-theme="dark"] .landing-scene-tab { background: rgba(15, 23, 42, .85); border-color: #1e293b; }
+[data-theme="dark"] .landing-scene-tab.is-active { background: #1e3a8a; border-color: #1e3a8a; color: #fff; }
+
 /* ---------- 채팅 창 ---------- */
-.landing-chat { position: relative; z-index: 1; margin: 0; background: #fff; border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 18px 40px rgba(30, 58, 138, .18); overflow: hidden; font-size: 14px; }
+/* 장면 셋을 한 칸(grid-area 1/1)에 겹쳐 창 높이가 가장 긴 장면에 맞춰진다. 보이는 장면은 is-active 하나다. */
+.landing-chat { position: relative; z-index: 1; display: grid; margin: 0; background: #fff; border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 18px 40px rgba(30, 58, 138, .18); overflow: hidden; font-size: 14px; }
+.landing-scene { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; }
+.landing-scene:not(.is-active) { visibility: hidden; }
+.landing-scene .landing-chat-body { flex: 1; }
 .landing-chat-top { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #1e3a8a; color: #fff; }
 .landing-chat-avatar { width: 32px; height: 32px; flex: none; border-radius: 999px; background: #fff; color: #1e3a8a; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.landing-chat-avatar .icon { width: 18px; height: 18px; vertical-align: 0; }
 .landing-chat-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
 .landing-chat-who b { font-size: 14px; }
 .landing-chat-who span { font-size: 12px; color: #c7d6ff; }
 .landing-chat-sample { margin-left: auto; padding: 2px 10px; border-radius: 999px; background: rgba(255, 255, 255, .16); color: #fff; font-size: 12px; font-weight: 600; }
 .landing-chat-body { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--bg-subtle); }
-.landing-msg { max-width: 82%; padding: 9px 12px; background: #fff; border: 1px solid var(--border); border-radius: 14px 14px 14px 4px; }
+.landing-msg { align-self: flex-start; max-width: 82%; padding: 9px 12px; background: #fff; border: 1px solid var(--border); border-radius: 14px 14px 14px 4px; }
 .landing-msg-me { align-self: flex-end; background: #1e3a8a; border-color: #1e3a8a; color: #fff; border-radius: 14px 14px 4px 14px; }
 /* 입력 중 표시는 상대 말(step 3) 자리에 겹쳐 그려 재생 중에 창 높이가 바뀌지 않게 한다. 정적 상태에서는 보이지 않는다. */
 .landing-slot { position: relative; display: flex; flex-direction: column; }
@@ -88,16 +103,18 @@
 .landing-end .landing-cta { justify-content: center; }
 
 /* ---------- 채팅 재생 (landing.js) ---------- */
-.landing-chat.is-playing [data-step]:not(.is-shown) { visibility: hidden; opacity: 0; }
-.landing-chat.is-playing .is-shown { animation: landing-in .25s ease-out both; }
-/* 다시 시작하기 전에 대화가 사라진다. 시간은 landing.js의 FADE와 같다. 위 규칙보다 뒤에 두어 나타나는 애니메이션을 덮는다. */
-.landing-chat.is-leaving [data-step] { animation: landing-out .3s ease-in both; }
+.landing-scene.is-playing [data-step]:not(.is-shown) { visibility: hidden; opacity: 0; }
+.landing-scene.is-playing .is-shown { animation: landing-in .25s ease-out both; }
+/* 다음 장면으로 넘어가기 전에 지금 장면이 사라지고(시간은 landing.js의 FADE와 같다), 다음 장면은 창 머리부터 흐리게 나타난다. */
+.landing-scene.is-leaving { animation: landing-out .3s ease-in both; }
+.landing-scene.is-entering { animation: landing-fade .25s ease-out both; }
 .landing-typing.is-typing { display: inline-flex; }
 .landing-typing.is-typing span { animation: landing-dot 1s ease-in-out infinite; }
 .landing-typing.is-typing span:nth-child(2) { animation-delay: .15s; }
 .landing-typing.is-typing span:nth-child(3) { animation-delay: .3s; }
 @keyframes landing-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes landing-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px); } }
+@keyframes landing-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes landing-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes landing-dot { 0%, 80%, 100% { opacity: .3; transform: none; } 40% { opacity: 1; transform: translateY(-3px); } }
 
 /* ---------- 좁은 화면 ---------- */

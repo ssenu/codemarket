@@ -15,31 +15,83 @@
         </div>
       </div>
       <div class="landing-art">
+        <!-- 장면 이름표. JS가 is-ready를 붙이기 전에는 자리만 차지하고 보이지 않는다(누를 수 없는 버튼을 보이지 않게). -->
+        <div class="landing-scenes" role="tablist" aria-label="예시 장면" data-scene-tabs>
+          <button type="button" class="landing-scene-tab is-active" role="tab" id="landing-tab-1" aria-controls="landing-scene-1" aria-selected="true"><th:block th:replace="~{layout/icons :: icon('send')}"></th:block>외주 맡기기</button>
+          <button type="button" class="landing-scene-tab" role="tab" id="landing-tab-2" aria-controls="landing-scene-2" aria-selected="false" tabindex="-1"><th:block th:replace="~{layout/icons :: icon('box')}"></th:block>산 뒤에도</button>
+          <button type="button" class="landing-scene-tab" role="tab" id="landing-tab-3" aria-controls="landing-scene-3" aria-selected="false" tabindex="-1"><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block>AI 견적</button>
+        </div>
+        <!-- 세 장면을 한 칸에 겹쳐 두어 창 높이가 가장 긴 장면에 맞춰진다. 보이는 장면은 is-active 하나다. -->
         <figure class="landing-chat" data-landing-chat>
-          <figcaption class="visually-hidden">외주 채팅 예시: 요청부터 1단계 지급까지</figcaption>
-          <div class="landing-chat-top">
-            <span class="landing-chat-avatar" aria-hidden="true">지</span>
-            <div class="landing-chat-who"><b>지훈</b><span>엑셀 주문 정리 자동화</span></div>
-            <span class="landing-chat-sample">예시</span>
+          <figcaption class="visually-hidden">예시 대화 세 가지: 외주 맡기기, 산 뒤의 이슈 처리, AI 견적</figcaption>
+
+          <div class="landing-scene is-active" id="landing-scene-1" role="tabpanel" aria-labelledby="landing-tab-1" data-scene>
+            <div class="landing-chat-top">
+              <span class="landing-chat-avatar" aria-hidden="true">지</span>
+              <div class="landing-chat-who"><b>지훈</b><span>엑셀 주문 정리 자동화</span></div>
+              <span class="landing-chat-sample">예시</span>
+            </div>
+            <div class="landing-chat-body">
+              <p class="landing-msg landing-msg-me" data-step="1">매일 받는 주문 엑셀을 거래처별 파일로 나눠 주는 프로그램이 필요해요.</p>
+              <div class="landing-slot">
+                <p class="landing-typing" data-step="2" aria-hidden="true"><span></span><span></span><span></span></p>
+                <p class="landing-msg" data-step="3">가능해요. 견적 카드 보내 드릴게요.</p>
+              </div>
+              <div class="landing-quote" data-step="4">
+                <div class="landing-quote-head"><th:block th:replace="~{layout/icons :: icon('clipboard')}"></th:block><b>견적</b><span class="landing-quote-sum">900,000원 · 3주</span></div>
+                <ol>
+                  <li><span>1. 요구사항 정리</span><span>200,000원</span></li>
+                  <li><span>2. 기능 개발</span><span>500,000원</span></li>
+                  <li><span>3. 테스트·납품</span><span>200,000원</span></li>
+                </ol>
+                <p class="landing-quote-ok" data-step="5"><th:block th:replace="~{layout/icons :: icon('check')}"></th:block>수락함</p>
+              </div>
+              <p class="landing-note" data-step="6"><th:block th:replace="~{layout/icons :: icon('file-text')}"></th:block>계약서가 만들어졌어요</p>
+              <p class="landing-note landing-note-lock" data-step="7"><th:block th:replace="~{layout/icons :: icon('lock')}"></th:block>900,000원 보관 중</p>
+              <p class="landing-note landing-note-done" data-step="8"><th:block th:replace="~{layout/icons :: icon('check')}"></th:block>1단계 승인, 200,000원 지급</p>
+            </div>
           </div>
-          <div class="landing-chat-body">
-            <p class="landing-msg landing-msg-me" data-step="1">매일 받는 주문 엑셀을 거래처별 파일로 나눠 주는 프로그램이 필요해요.</p>
-            <div class="landing-slot">
-              <p class="landing-typing" data-step="2" aria-hidden="true"><span></span><span></span><span></span></p>
-              <p class="landing-msg" data-step="3">가능해요. 견적 카드 보내 드릴게요.</p>
+
+          <div class="landing-scene" id="landing-scene-2" role="tabpanel" aria-labelledby="landing-tab-2" data-scene>
+            <div class="landing-chat-top">
+              <span class="landing-chat-avatar" aria-hidden="true">E</span>
+              <div class="landing-chat-who"><b>ExcelBot Pro</b><span>이슈: 거래처 이름 괄호 오류</span></div>
+              <span class="landing-chat-sample">예시</span>
             </div>
-            <div class="landing-quote" data-step="4">
-              <div class="landing-quote-head"><th:block th:replace="~{layout/icons :: icon('clipboard')}"></th:block><b>견적</b><span class="landing-quote-sum">900,000원 · 3주</span></div>
-              <ol>
-                <li><span>1. 요구사항 정리</span><span>200,000원</span></li>
-                <li><span>2. 기능 개발</span><span>500,000원</span></li>
-                <li><span>3. 테스트·납품</span><span>200,000원</span></li>
-              </ol>
-              <p class="landing-quote-ok" data-step="5"><th:block th:replace="~{layout/icons :: icon('check')}"></th:block>수락함</p>
+            <div class="landing-chat-body">
+              <p class="landing-note" data-step="1"><th:block th:replace="~{layout/icons :: icon('cart')}"></th:block>구매 완료, 라이선스가 발급됐어요</p>
+              <p class="landing-msg landing-msg-me" data-step="2">거래처 이름에 괄호가 있으면 파일이 안 나뉘어요.</p>
+              <div class="landing-slot">
+                <p class="landing-typing" data-step="3" aria-hidden="true"><span></span><span></span><span></span></p>
+                <p class="landing-msg" data-step="4">확인했어요. 2.3.2 버전에서 고쳤습니다.</p>
+              </div>
+              <p class="landing-note landing-note-done" data-step="5"><th:block th:replace="~{layout/icons :: icon('check')}"></th:block>이슈가 해결됨으로 바뀌었어요</p>
+              <p class="landing-note landing-note-lock" data-step="6"><th:block th:replace="~{layout/icons :: icon('download')}"></th:block>새 버전 2.3.2를 받을 수 있어요</p>
             </div>
-            <p class="landing-note" data-step="6"><th:block th:replace="~{layout/icons :: icon('file-text')}"></th:block>계약서가 만들어졌어요</p>
-            <p class="landing-note landing-note-lock" data-step="7"><th:block th:replace="~{layout/icons :: icon('lock')}"></th:block>900,000원 보관 중</p>
-            <p class="landing-note landing-note-done" data-step="8"><th:block th:replace="~{layout/icons :: icon('check')}"></th:block>1단계 승인, 200,000원 지급</p>
+          </div>
+
+          <div class="landing-scene" id="landing-scene-3" role="tabpanel" aria-labelledby="landing-tab-3" data-scene>
+            <div class="landing-chat-top">
+              <span class="landing-chat-avatar" aria-hidden="true"><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block></span>
+              <div class="landing-chat-who"><b>AI 견적</b><span>만들고 싶은 것을 설명해 보세요</span></div>
+              <span class="landing-chat-sample">예시</span>
+            </div>
+            <div class="landing-chat-body">
+              <p class="landing-msg landing-msg-me" data-step="1">미용실 예약을 받고 알림 문자를 보내는 웹앱이 필요해요.</p>
+              <div class="landing-slot">
+                <p class="landing-typing" data-step="2" aria-hidden="true"><span></span><span></span><span></span></p>
+                <div class="landing-quote" data-step="3">
+                  <div class="landing-quote-head"><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block><b>예상 견적</b><span class="landing-quote-sum">250만~380만 원 · 4~6주</span></div>
+                  <ol>
+                    <li><span>예약 달력과 시간 선택</span></li>
+                    <li><span>예약 알림 문자</span></li>
+                    <li><span>관리자 예약 관리</span></li>
+                  </ol>
+                </div>
+              </div>
+              <p class="landing-note" data-step="4"><th:block th:replace="~{layout/icons :: icon('box')}"></th:block>비슷한 상품 2개 · 맞는 제작자 3명</p>
+              <p class="landing-note landing-note-lock" data-step="5"><th:block th:replace="~{layout/icons :: icon('send')}"></th:block>이 내용으로 외주 요청하기</p>
+            </div>
           </div>
         </figure>
       </div>
