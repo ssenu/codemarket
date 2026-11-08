@@ -28,7 +28,11 @@
         document.documentElement.setAttribute("data-theme", cur);
         localStorage.setItem("cm-theme", cur);
       }
-      if (t.closest("[data-menu-toggle]")) document.getElementById("gnb")?.classList.toggle("menu-open");
+      const menuToggle = t.closest("[data-menu-toggle]");
+      if (menuToggle) {
+        const open = document.getElementById("gnb")?.classList.toggle("menu-open");
+        menuToggle.setAttribute("aria-expanded", String(Boolean(open)));
+      }
       const dd = t.closest("[data-dropdown]");
       document.querySelectorAll(".dropdown.open").forEach((d) => {
         if (!dd || d !== dd.parentElement) d.classList.remove("open");

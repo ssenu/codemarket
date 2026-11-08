@@ -36,7 +36,9 @@
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+/* 어두운 테마에서는 브라우저가 그리는 스크롤바와 입력 칸도 어둡게 그린다(밝은 스크롤바가 탭 줄과 화면 오른쪽에 남지 않게). */
 [data-theme="dark"] {
+  color-scheme: dark;
   --primary: #93b4ff;
   --primary-600: #a5c0ff;
   --primary-50: #172554;
@@ -80,7 +82,8 @@ code, .mono { font-family: var(--mono); font-size: .9em; }
 
 /* ---------- Layout ---------- */
 .container { max-width: var(--container); margin: 0 auto; padding: 0 24px; }
-.page { padding: 32px 0 64px; }
+/* .page는 .container와 함께 쓰므로 위아래 여백만 정한다. 좌우까지 정하면 .container의 좌우 여백이 지워져 721~1247px에서 내용이 화면 끝에 붙는다. */
+.page { padding-top: 32px; padding-bottom: 64px; }
 .section { margin-bottom: 48px; }
 .section-head { display: flex; align-items: end; justify-content: space-between; margin-bottom: 16px; gap: 12px; }
 .section-head h2 { font-size: 20px; font-weight: 700; }
@@ -145,6 +148,8 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
 .dropdown-menu a:hover { background: var(--bg-muted); }
 .dropdown-menu hr { border: 0; border-top: 1px solid var(--border); margin: 6px 0; }
 .menu-toggle { display: none; }
+/* 좁은 화면에서는 상단의 ◐ 버튼을 숨기고 펼친 메뉴 맨 아래에 같은 동작의 버튼을 둔다. */
+.gnb-theme { display: none; }
 
 /* ---------- Footer ---------- */
 .footer { border-top: 1px solid var(--border); background: var(--bg-subtle); padding: 40px 0; font-size: 13px; color: var(--text-2); }
@@ -255,8 +260,9 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
 .dropzone { border: 2px dashed var(--border-strong); border-radius: var(--radius); padding: 28px; text-align: center; color: var(--text-2); background: var(--bg-subtle); }
 
 /* ---------- Tabs ---------- */
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 24px; overflow-x: auto; }
-.tab { padding: 12px 14px; border: 0; background: none; color: var(--text-2); font-weight: 600; font-size: 15px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+/* .tabs 아래 선은 테두리 대신 안쪽 그림자로 그린다. 탭의 2px 밑줄이 그 선을 덮으면서도 탭이 칸 밖으로 넘치지 않아, Windows Chromium에서 1px 세로 스크롤바가 생기지 않는다. */
+.tabs { display: flex; gap: 4px; box-shadow: inset 0 -1px 0 var(--border); margin-bottom: 24px; overflow-x: auto; overflow-y: hidden; }
+.tab { padding: 12px 14px; border: 0; background: none; color: var(--text-2); font-weight: 600; font-size: 15px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
 .tab:hover { color: var(--text); }
 .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
 .tab .count { font-size: 12px; background: var(--bg-muted); color: var(--text-2); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
@@ -419,7 +425,8 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
   .footer-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 720px) {
-  .container { padding: 0 16px; }
+  .container { padding-left: 16px; padding-right: 16px; }
+  .page { padding-top: 24px; padding-bottom: 48px; }
   .gnb-menu { display: none; position: absolute; top: 64px; left: 0; right: 0; background: var(--bg); border-bottom: 1px solid var(--border); flex-direction: column; padding: 8px 16px 16px; }
   .gnb.menu-open .gnb-menu { display: flex; }
   .menu-toggle { display: grid; }
@@ -428,6 +435,8 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
   .gnb-actions { gap: 0; }
   .gnb-actions .icon-btn { width: 34px; }
   .gnb-actions [data-theme-toggle] { display: none; }
+  .gnb-theme { display: block; margin-top: 8px; padding: 12px 12px 4px; border: 0; border-top: 1px solid var(--border); background: none;
+    color: var(--text-2); font-weight: 500; font-size: 15px; text-align: left; cursor: pointer; }
   .row-between { flex-wrap: wrap; }
   .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
   .hero h1 { font-size: 28px; }
