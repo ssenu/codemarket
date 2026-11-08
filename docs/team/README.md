@@ -65,6 +65,10 @@
       location.reload();
     }));
 
+## 아이콘
+
+화면에 이모지(🔔 같은)나 기호(→, ★, ✓ 같은)를 아이콘으로 쓰지 않는다. 그림은 모두 `static/images/icons.svg`의 SVG 아이콘이고, 이름은 그 파일의 `id`(`i-bell`이면 `bell`)다. 템플릿에서는 `<th:block th:replace="~{layout/icons :: icon('bell')}"></th:block>`, 크기나 클래스를 더할 때는 `~{layout/icons :: iconc('arrow-right', 'icon-sm')}`로 그린다(`th:each`와 `th:replace`를 한 요소에 같이 쓰지 않는다). 스크립트에서는 `icon("bell")`을 `window.icon("bell")`로 불러 `appendChild`로 붙인다. 아이콘은 글자색을 따르고 장식이므로(`aria-hidden`), 아이콘만 있는 버튼과 링크에는 `aria-label`을 붙인다. 필요한 그림이 목록에 없으면 직접 그리지 말고 리드에게 요청한다.
+
 ## 테스트
 
 `IntegrationTestBase`를 상속하면 실제 MySQL과 보안 필터로 시험한다. 테스트마다 DB를 비운다. 자기 부분에 정상 동작 1개, 권한 1개 이상을 쓴다. 공개 상품은 `testProducts.published(seller, "제목", 29_000)`로 만들고(승인된 버전과 등급 하나가 딸려 온다) 등급은 `testProducts.firstTier(product)`로 얻는다. 결제 완료 주문은 `orderService.create(buyerId, tierId)` 뒤에 `orderService.pay(orderId, buyerId, true)`로 만든다(결제는 가짜 `FakePaymentGateway`가 받는다). 이때 `@Autowired OrderService orderService`를 직접 주입해야 하고(`IntegrationTestBase`에는 없다), `pay`는 `@Transactional` 테스트 메서드나 `TransactionTemplate` 안에서 부르면 안 된다(자체 READ COMMITTED 트랜잭션이 필요해 `IllegalStateException`이 난다). 결제를 마친 회원만 있으면 되면 `testIssues.buyer(product, "buyer@example.com", "김민준")` 한 줄로 만든다(주문 id가 필요하면 `testIssues.pay(product, user)`). 외주 계약이 필요하면 `@Autowired TestOutsourcing testOutsourcing`을 주입하고 `testOutsourcing.startedContract(testOutsourcing.requestRoom(client, seller, "제목"))`로 결제까지 끝난 진행 중 계약(설계 600,000원, 개발 400,000원 두 단계, 첫 단계 진행 중)을 만든다. 단계를 승인하려면 `@Autowired MilestoneService milestoneService`로 `milestoneService.deliver(milestoneId, sellerId, new DeliverRequest("납품 설명", null, null))` 뒤에 `milestoneService.approve(milestoneId, clientId)`를 부른다. 단계 id는 `TransactionTemplate` 안에서 `contractRepository.findById(contractId).orElseThrow().getMilestones()`로 읽는다. `startedContract`, `deliver`, `approve`도 `pay`처럼 `@Transactional` 테스트 메서드나 `TransactionTemplate` 안에서 부르지 않는다.
