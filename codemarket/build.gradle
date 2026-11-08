@@ -17,6 +17,11 @@ repositories {
 	mavenCentral()
 }
 
+// 테스트 JVM에 Mockito를 에이전트로 미리 붙인다(아래 test 작업). 버전은 Spring Boot가 관리하는 mockito-core와 같다.
+configurations {
+	mockitoAgent
+}
+
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
@@ -34,6 +39,9 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	mockitoAgent('org.mockito:mockito-core') {
+		transitive = false
+	}
 }
 
 // plain jar를 만들지 않아 Dockerfile이 jar 하나만 복사하게 한다.
@@ -41,6 +49,9 @@ tasks.named('jar') {
 	enabled = false
 }
 
+// JDK 21은 실행 중에 붙는 에이전트에 경고를 내고 앞으로 막을 예정이다. Mockito 문서대로 -javaagent로 미리 붙인다.
+// Mockito는 그 뒤에도 부트스트랩 클래스 경로에 자기 파일을 더하므로 CDS(클래스 데이터 공유) 경고가 남는다. 테스트 JVM에서만 CDS를 끈다.
 tasks.named('test') {
 	useJUnitPlatform()
+	jvmArgs "-javaagent:${configurations.mockitoAgent.asPath}", '-Xshare:off'
 }
