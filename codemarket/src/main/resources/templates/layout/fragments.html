@@ -23,7 +23,7 @@
       <a th:href="@{/outsourcing}" th:classappend="${active == 'outsourcing'} ? 'active'">외주</a>
       <a th:href="@{/creators}" th:classappend="${active == 'creators'} ? 'active'">제작자</a>
       <a th:href="@{/ai/estimate}" class="ai" th:classappend="${active == 'ai'} ? 'active'">✦ AI 견적</a>
-      <button type="button" class="gnb-theme" data-theme-toggle>◐ 다크 모드 전환</button>
+      <button type="button" class="gnb-theme" data-theme-toggle><span aria-hidden="true">◐</span> 다크 모드 전환</button>
     </nav>
     <form class="gnb-search" role="search" th:action="@{/market}" method="get">
       <input type="search" name="q" placeholder="소프트웨어 검색" aria-label="검색">

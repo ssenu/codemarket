@@ -25,4 +25,13 @@ class CommonAssetsTest extends IntegrationTestBase {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("[hidden] { display: none !important; }")));
     }
+
+    /** .tabs가 넘치는 부분을 자르므로 탭의 초점 테두리는 안쪽으로 그린다. 테마 버튼은 현재 상태를 aria-pressed로 알린다. */
+    @Test
+    void tabFocusRingStaysInsideAndThemeButtonsExposeTheirState() throws Exception {
+        mvc.perform(get("/css/style.css"))
+                .andExpect(content().string(containsString(".tab:focus-visible { outline-offset: -2px; }")));
+        mvc.perform(get("/js/app.js"))
+                .andExpect(content().string(containsString("aria-pressed")));
+    }
 }

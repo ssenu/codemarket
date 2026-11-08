@@ -9,6 +9,12 @@
   if (saved) document.documentElement.setAttribute("data-theme", saved);
 
   document.addEventListener("DOMContentLoaded", () => {
+    const syncThemeButtons = () => {
+      const dark = document.documentElement.getAttribute("data-theme") === "dark";
+      document.querySelectorAll("[data-theme-toggle]").forEach((b) => b.setAttribute("aria-pressed", String(dark)));
+    };
+    syncThemeButtons();
+
     document.querySelectorAll("[data-tabs]").forEach((root) => {
       const tabs = root.querySelectorAll(":scope .tab[data-tab]");
       const activate = (name) => {
@@ -27,6 +33,7 @@
         const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
         document.documentElement.setAttribute("data-theme", cur);
         localStorage.setItem("cm-theme", cur);
+        syncThemeButtons();
       }
       const menuToggle = t.closest("[data-menu-toggle]");
       if (menuToggle) {

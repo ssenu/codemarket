@@ -264,6 +264,7 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
 .tabs { display: flex; gap: 4px; box-shadow: inset 0 -1px 0 var(--border); margin-bottom: 24px; overflow-x: auto; overflow-y: hidden; }
 .tab { padding: 12px 14px; border: 0; background: none; color: var(--text-2); font-weight: 600; font-size: 15px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
 .tab:hover { color: var(--text); }
+.tab:focus-visible { outline-offset: -2px; }
 .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
 .tab .count { font-size: 12px; background: var(--bg-muted); color: var(--text-2); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
 .tab-panel { display: none; }
