@@ -2,18 +2,16 @@
 document.addEventListener("DOMContentLoaded", () => {
   const $ = (id) => document.getElementById(id);
 
-  // 왼쪽 메뉴의 #purchases, #settings 링크로 탭을 바꾼다.
+  // 왼쪽 메뉴나 아바타 메뉴의 #purchases, #settings 링크로 탭을 바꾼다.
+  // 좁은 화면에서 탭 줄이 이미 위로 지나가 있으면(헤더 높이 64px 위) 탭 줄이 화면 위쪽에 오게 올려 준다.
+  // 탭을 직접 누를 때는 스크롤하지 않는다.
   window.addEventListener("hashchange", () => {
     document.querySelector(`.tab[data-tab="${CSS.escape(location.hash.slice(1))}"]`)?.click();
-  });
-
-  // 탭을 눌러 바꾸면 바뀐 패널이 화면 위쪽에 오게 한다(좁은 화면에서 긴 목록 위에 남지 않도록).
-  document.querySelectorAll(".tab[data-tab]").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const panel = document.querySelector(`.tab-panel[data-panel="${CSS.escape(tab.dataset.tab)}"]`);
+    const tabs = document.querySelector(".tabs");
+    if (tabs && window.matchMedia("(max-width: 960px)").matches && tabs.getBoundingClientRect().top < 64) {
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (panel) panel.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-    });
+      tabs.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    }
   });
 
   // 결제 직후(?paid)에는 이번 화면에만 완료 배너를 보이고, 주소에서 ?paid를 지워 새로고침하면 배너가 다시 뜨지 않게 한다.

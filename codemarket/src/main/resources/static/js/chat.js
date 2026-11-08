@@ -291,10 +291,16 @@ document.addEventListener("DOMContentLoaded", () => {
   // 입력칸 높이를 내용에 맞추고(최대 120px) 비우면 원래 높이로 돌린다.
   function fitText() {
     if (!text) return;
+    // PC는 입력칸 높이를 건드리지 않는다. 좁은 화면이나 터치 기기에서만 내용에 맞춘다.
+    if (!fitMedia.matches) { text.style.height = ""; return; }
+    if (!text.value) { text.style.height = ""; return; }
+    if (!baseHeight) baseHeight = text.offsetHeight;
     text.style.height = "auto";
-    if (text.value) text.style.height = Math.min(text.scrollHeight, 120) + "px";
-    else text.style.height = "";
+    // 테두리만큼(offsetHeight - clientHeight)을 더해야 안쪽 스크롤이 생기지 않는다.
+    text.style.height = Math.min(Math.max(text.scrollHeight + (text.offsetHeight - text.clientHeight), baseHeight), 120) + "px";
   }
+  const fitMedia = window.matchMedia("(max-width: 960px), (pointer: coarse)");
+  let baseHeight = 0;
   text?.addEventListener("input", fitText);
   // PC는 Enter로 보내고 Shift+Enter로 줄을 바꾼다. 한글을 조합하는 중의 Enter는 보내지 않는다.
   // 터치 기기는 Enter가 줄바꿈이고 보내기 버튼으로 보낸다.

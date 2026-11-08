@@ -101,6 +101,19 @@ class LayoutTest extends IntegrationTestBase {
         assertThat(narrow).isPositive();
         assertThat(css.indexOf(rule)).isGreaterThan(narrow).isEqualTo(css.lastIndexOf(rule));
         assertThat(end).isGreaterThan(css.indexOf(rule));
-        assertThat(css).contains(".input, .select, .textarea").contains("font-size: 14px");
+        // 기본 규칙(미디어 쿼리 밖)에 14px가 있어야 PC가 그대로다.
+        int base = css.indexOf(".input, .select, .textarea {");
+        assertThat(base).isNotNegative().isLessThan(css.indexOf("@media (max-width: 1100px)"));
+        assertThat(css.substring(base, css.indexOf("}", base))).contains("font-size: 14px");
+    }
+
+    /** 돋보기 버튼의 기본 숨김은 .icon-btn { display: grid } 뒤에 와야 PC에서 진다. */
+    @Test
+    void searchButtonIsHiddenOnDesktopBecauseItComesAfterIconBtn() throws Exception {
+        String css = page(get("/css/style.css"));
+        int hide = css.indexOf(".gnb-search-btn { display: none; }");
+        assertThat(hide).isNotNegative().isGreaterThan(css.indexOf(".icon-btn {"));
+        assertThat(hide).isLessThan(css.indexOf("@media (max-width: 1100px)"));
+        assertThat(css.indexOf(".gnb-search-btn { display: grid; }")).isGreaterThan(hide);
     }
 }

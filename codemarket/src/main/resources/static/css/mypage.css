@@ -9,6 +9,9 @@
   .layout-sidebar > aside .side-nav .side-title, .layout-sidebar > aside .side-nav a[href^="#"] { display: none; }
   .layout-sidebar > aside .card { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 0; }
   .layout-sidebar > aside .card .mt-16 { margin-top: 0; }
+  /* 판매자가 아니면 남는 링크가 없어 빈 상자(4px)만 남으니 통째로 숨긴다. */
+  .layout-sidebar > aside .side-nav:not(:has(a:not([href^="#"]))) { display: none; }
+  .tabs { scroll-margin-top: 72px; }
 }
 @media (max-width: 720px) {
   [data-action="save-profile"], [data-action="save-seller"] { width: 100%; }
