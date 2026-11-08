@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('내려받지 못했습니다', null)}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('home')}"></header>
+
+<!-- 다운로드 링크가 실패했을 때(DownloadFailurePage). 메시지는 서버가 정한 문장이다. -->
+<main class="container page">
+  <section class="card card-pad" style="max-width:560px;margin:40px auto;text-align:center">
+    <div style="font-size:40px" aria-hidden="true">⚠</div>
+    <h1 class="page-title">내려받지 못했습니다</h1>
+    <p class="muted mb-24" th:text="${message}">파일을 찾을 수 없습니다.</p>
+    <div class="row wrap" style="justify-content:center">
+      <a th:href="@{${backUrl}}" class="btn btn-primary" th:text="${backLabel}">구매 내역으로</a>
+      <a th:href="@{/}" class="btn btn-outline">홈으로</a>
+    </div>
+  </section>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+</body>
+</html>

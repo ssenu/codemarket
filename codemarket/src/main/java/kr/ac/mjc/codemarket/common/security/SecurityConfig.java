@@ -2,6 +2,7 @@ package kr.ac.mjc.codemarket.common.security;
 
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
+import kr.ac.mjc.codemarket.common.file.DownloadFailurePage;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -23,6 +24,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
@@ -67,12 +69,18 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http, LoginSuccessHandler loginSuccess, LoginFailureHandler loginFailure,
             SessionRegistry sessionRegistry, SecurityContextRepository contextRepository) throws Exception {
         RequestMatcher api = PathPatternRequestMatcher.withDefaults().matcher("/api/**");
+        RequestMatcher downloads = new OrRequestMatcher(
+                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/products/*/versions/*/download"),
+                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/files/*/download"));
+        // 다운로드 링크는 브라우저가 /api/ 주소를 여는 것이라, 로그인이 끊긴 채 누르면 JSON 대신 로그인 화면으로 보낸다.
+        // 로그인한 뒤에는 저장된 /api/ 주소를 따라가지 않고 홈으로 간다(LoginSuccessHandler).
+        RequestMatcher jsonApi = request -> api.matches(request) && !(downloads.matches(request) && DownloadFailurePage.wantsPage(request));
         AuthenticationEntryPoint loginPage = new LoginUrlAuthenticationEntryPoint("/login");
         AccessDeniedHandler errorPage = new AccessDeniedHandlerImpl();
 
-        // Accept 헤더와 관계없이 경로로만 나눈다. API는 JSON, 페이지는 로그인 화면이나 오류 페이지로 보낸다.
+        // 경로로 나눈다. API는 JSON, 페이지는 로그인 화면이나 오류 페이지로 보낸다. 브라우저가 연 다운로드 주소(Accept에 text/html)만 페이지로 본다.
         AuthenticationEntryPoint unauthorized = (request, response, e) -> {
-            if (api.matches(request)) {
+            if (jsonApi.matches(request)) {
                 ApiSecurityResponses.write(response, HttpServletResponse.SC_UNAUTHORIZED, "로그인이 필요합니다.");
             } else {
                 loginPage.commence(request, response, e);
@@ -92,7 +100,7 @@ public class SecurityConfig {
         // 만료되거나 종료된 세션: API는 JSON 401, 페이지는 만료 안내가 붙은 로그인 화면.
         SessionInformationExpiredStrategy pageExpired = new SimpleRedirectSessionInformationExpiredStrategy("/login?expired");
         SessionInformationExpiredStrategy expired = event -> {
-            if (api.matches(event.getRequest())) {
+            if (jsonApi.matches(event.getRequest())) {
                 ApiSecurityResponses.write(event.getResponse(), HttpServletResponse.SC_UNAUTHORIZED, "로그인이 필요합니다.");
             } else {
                 pageExpired.onExpiredSessionDetected(event);
