@@ -75,6 +75,22 @@ class MarkdownRendererTest {
         assertThat(renderer.render("  \n ")).isEmpty();
     }
 
+    /** 사용자가 붙여 넣은 U+200B는 파싱 전에 지운다. 그 글자만 있는 입력은 빈 문단이 아니라 빈 결과다. */
+    @Test
+    void zeroWidthSpacesTypedByTheUserAreStrippedBeforeParsing() {
+        assertThat(renderer.render("\u200B")).isEmpty();
+        assertThat(renderer.render("\u200B\u200B \n")).isEmpty();
+        assertThat(renderer.render("**40%**\u200B에서")).isEqualTo("<p><strong>40%</strong>에서</p>\n");
+        assertThat(renderer.render("[a](/\u200B/x)")).isEqualTo(renderer.render("[a](//x)"));
+        assertThat(renderer.render("`a\u200Bb`")).isEqualTo("<p><code>ab</code></p>\n");
+    }
+
+    @Test
+    void linkUrlsContainingTheTriggerPatternAreEmittedUnchangedAndStillChecked() {
+        assertThat(renderer.render("[a](https://x.com/%**가)")).contains("href=\"https://x.com/%**가\"");
+        assertThat(renderer.render("![x](/files/1%**가)")).contains("src=\"\"");
+    }
+
     /** CommonMark만으로는 닫는 **가 문장 부호 뒤에 있고 바로 한글이 이어지면 강조가 되지 않는다. */
     @Test
     void koreanTextRightAfterEmphasisEndingInPunctuationStillGetsEmphasis() {

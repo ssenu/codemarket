@@ -7,6 +7,7 @@ import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.DefaultUrlSanitizer;
 import org.commonmark.renderer.html.HtmlRenderer;
 import org.commonmark.renderer.html.UrlSanitizer;
+import org.commonmark.text.Characters;
 import org.springframework.stereotype.Component;
 
 /**
@@ -17,7 +18,7 @@ import org.springframework.stereotype.Component;
  * <p>
  * 한국어 강조: CommonMark는 "**40%**에서"처럼 닫는 **가 문장 부호 뒤에 있고 바로 한글이 이어지면 강조로 보지 않는다(조사를 띄어 쓰지 않는
  * 한국어에서 흔하다). 그래서 파싱 전에 문장 부호와 한글·한자·가나 사이에 놓인 * 묶음 옆에만 폭 없는 공백(U+200B)을 넣어 강조가 닫히게 하고,
- * 그린 HTML에서 U+200B를 모두 지운다. 넣는 것은 그 글자 하나뿐이라 HTML 이스케이프와 주소 검사는 그대로이고, 코드 안에 들어간 것도
+ * 그린 HTML에서 U+200B를 모두 지운다. 사용자가 쓴 U+200B는 파싱 전에 먼저 지우므로 남는 것은 넣은 것뿐이다. 넣는 것은 그 글자 하나뿐이라 HTML 이스케이프와 주소 검사는 그대로이고, 코드 안에 들어간 것도
  * 지울 때 사라져 원문과 같아진다. 백슬래시로 이스케이프한 \*는 건드리지 않는다.
  */
 @Component
@@ -40,10 +41,15 @@ public class MarkdownRenderer {
             .build();
 
     public String render(String markdown) {
-        if (markdown == null || markdown.isBlank()) {
+        if (markdown == null) {
             return "";
         }
-        return renderer.render(parser.parse(joinCjkEmphasis(markdown))).replace(String.valueOf(JOINER), "");
+        // 사용자가 쓴 U+200B는 먼저 지운다. 그래야 닫는 ** 바로 뒤의 것이 한국어 강조를 막지 못하고, 그 글자만 있는 입력이 빈 문단이 되지 않으며, 남는 것은 아래에서 넣은 것뿐이다.
+        String text = markdown.replace(String.valueOf(JOINER), "");
+        if (text.isBlank()) {
+            return "";
+        }
+        return renderer.render(parser.parse(joinCjkEmphasis(text))).replace(String.valueOf(JOINER), "");
     }
 
     /**
@@ -70,26 +76,16 @@ public class MarkdownRenderer {
             int before = i > 0 ? markdown.codePointBefore(i) : -1;
             int after = end < markdown.length() ? markdown.codePointAt(end) : -1;
             boolean candidate = !escaped && before >= 0 && after >= 0;
-            if (candidate && isPunctuation(before) && isCjk(after)) {
+            if (candidate && Characters.isPunctuationCodePoint(before) && isCjk(after)) {
                 out.append(JOINER);
             }
             out.append(markdown, i, end);
-            if (candidate && isCjk(before) && isPunctuation(after)) {
+            if (candidate && isCjk(before) && Characters.isPunctuationCodePoint(after)) {
                 out.append(JOINER);
             }
             i = end;
         }
         return out.toString();
-    }
-
-    /** CommonMark의 문장 부호: 유니코드 P(문장 부호)와 S(기호) 분류. */
-    private static boolean isPunctuation(int codePoint) {
-        return switch (Character.getType(codePoint)) {
-            case Character.CONNECTOR_PUNCTUATION, Character.DASH_PUNCTUATION, Character.START_PUNCTUATION, Character.END_PUNCTUATION,
-                 Character.INITIAL_QUOTE_PUNCTUATION, Character.FINAL_QUOTE_PUNCTUATION, Character.OTHER_PUNCTUATION,
-                 Character.MATH_SYMBOL, Character.CURRENCY_SYMBOL, Character.MODIFIER_SYMBOL, Character.OTHER_SYMBOL -> true;
-            default -> false;
-        };
     }
 
     private static boolean isCjk(int codePoint) {
