@@ -43,6 +43,11 @@ class LoginReturnTest extends IntegrationTestBase {
                 .andExpect(authenticated());
     }
 
+    @Test
+    void landingSellerButtonReturnsToSettingsAfterLogin() throws Exception {
+        login(TestUsers.PASSWORD, "/me#settings").andExpect(redirectedUrl("/me#settings"));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"https://evil.example.com/", "//evil.example.com/", "/\\evil.example.com/", "javascript:alert(1)", "products/5"})
     void nextOutsideThisSiteIsIgnored(String next) throws Exception {

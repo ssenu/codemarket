@@ -76,7 +76,7 @@ class LandingPageTest extends IntegrationTestBase {
                         "<a href=\"/ai/estimate\" class=\"landing-link\">AI 견적 받기")
                 .contains("id=\"safety\"", "이런 걱정, 이렇게 막습니다", "돈부터 보냈는데 연락이 끊기면?", "얼마가 적당한지 모르겠다면?",
                         "산 뒤에 버그가 나면?", "밖에서 거래하자고 하면?")
-                .contains("파는 사람과 제작자에게도", "등급별로 팔기", "외주 받기", "산 사람 돕기", "정산 확인", "href=\"/me#settings\"")
+                .contains("파는 사람과 제작자에게도", "등급별로 팔기", "외주 받기", "산 사람 돕기", "정산 확인", "href=\"/login?next=/me%23settings\"")
                 .contains("필요한 소프트웨어, 여기서 찾아보세요", "<a href=\"/join\" class=\"btn btn-outline btn-lg\">회원가입</a>");
         assertThat(StringUtils.countOccurrencesOf(page, "<a href=\"/home\" class=\"btn btn-primary btn-lg\">둘러보기</a>")).isEqualTo(2);
     }

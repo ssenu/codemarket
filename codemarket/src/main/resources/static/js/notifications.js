@@ -2,9 +2,9 @@
 function internalPath(link) {
   try {
     const url = new URL(link, location.origin);
-    return url.origin === location.origin ? url.pathname + url.search + url.hash : "/";
+    return url.origin === location.origin ? url.pathname + url.search + url.hash : "/home";
   } catch (e) {
-    return "/";
+    return "/home";
   }
 }
 

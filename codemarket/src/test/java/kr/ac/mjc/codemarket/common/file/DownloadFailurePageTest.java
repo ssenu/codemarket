@@ -83,7 +83,7 @@ class DownloadFailurePageTest extends IntegrationTestBase {
                 .andReturn().getResponse();
 
         assertThat(html(response)).contains("<title>내려받지 못했습니다 — ", "<h1 class=\"page-title\">내려받지 못했습니다</h1>",
-                        "파일을 찾을 수 없습니다.", "href=\"/me#purchases\"", "구매 내역으로", "김민준", "<main")
+                        "파일을 찾을 수 없습니다.", "href=\"/me#purchases\"", "구매 내역으로", "<a href=\"/home\" class=\"btn btn-outline\">홈으로</a>", "김민준", "<main")
                 .doesNotContain("\"success\"");
         assertThat(orders.findById(orderId).orElseThrow().getStatus()).isEqualTo(OrderStatus.PAID);
     }
