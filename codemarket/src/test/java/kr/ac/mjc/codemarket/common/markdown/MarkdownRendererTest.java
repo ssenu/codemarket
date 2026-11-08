@@ -74,4 +74,48 @@ class MarkdownRendererTest {
         assertThat(renderer.render(null)).isEmpty();
         assertThat(renderer.render("  \n ")).isEmpty();
     }
+
+    /** CommonMark만으로는 닫는 **가 문장 부호 뒤에 있고 바로 한글이 이어지면 강조가 되지 않는다. */
+    @Test
+    void koreanTextRightAfterEmphasisEndingInPunctuationStillGetsEmphasis() {
+        assertThat(renderer.render("매출이 **40%**에서 50%로 늘었습니다")).isEqualTo("<p>매출이 <strong>40%</strong>에서 50%로 늘었습니다</p>\n");
+        assertThat(renderer.render("이건**\"인용\"**입니다")).isEqualTo("<p>이건<strong>&quot;인용&quot;</strong>입니다</p>\n");
+        assertThat(renderer.render("*\"강조\"*이다")).isEqualTo("<p><em>&quot;강조&quot;</em>이다</p>\n");
+        assertThat(renderer.render("**(필수)**항목과 **v2.3.1**에서")).isEqualTo("<p><strong>(필수)</strong>항목과 <strong>v2.3.1</strong>에서</p>\n");
+        assertThat(renderer.render("日本**「語」**です")).isEqualTo("<p>日本<strong>「語」</strong>です</p>\n");
+    }
+
+    @Test
+    void emphasisThatAlreadyWorkedAndLiteralAsterisksAreUnchanged() {
+        assertThat(renderer.render("**굵게**입니다")).isEqualTo("<p><strong>굵게</strong>입니다</p>\n");
+        assertThat(renderer.render("2**10 and 3**4")).isEqualTo("<p>2<strong>10 and 3</strong>4</p>\n");
+        assertThat(renderer.render("**a** \"**b**\"")).isEqualTo("<p><strong>a</strong> &quot;<strong>b</strong>&quot;</p>\n");
+        assertThat(renderer.render("함수(*args, **kwargs)를 씁니다")).isEqualTo("<p>함수(*args, **kwargs)를 씁니다</p>\n");
+        assertThat(renderer.render("별표(*)를 누르세요")).isEqualTo("<p>별표(*)를 누르세요</p>\n");
+    }
+
+    /** 이스케이프한 별표는 글자 그대로, 코드 안은 원문 그대로다. 넣었던 폭 없는 공백은 결과 어디에도 남지 않는다. */
+    @Test
+    void escapedAsterisksAndCodeStayExactlyAsWritten() {
+        assertThat(renderer.render("\\*\\*40%\\*\\*에서")).isEqualTo("<p>**40%**에서</p>\n");
+        assertThat(renderer.render("`**40%**에서`")).isEqualTo("<p><code>**40%**에서</code></p>\n");
+        assertThat(renderer.render("```\n합계 **40%**에서\n```")).isEqualTo("<pre><code>합계 **40%**에서\n</code></pre>\n");
+        assertThat(renderer.render("**40%**에서 `a%**b`와 **\"c\"**다")).doesNotContain("\u200B");
+    }
+
+    /** 강조가 닫히게 된 뒤에도 그 안의 HTML, 위험한 링크와 이미지는 그대로 무력하다. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "**<script>alert(1)</script>**에서",
+            "**<img src=x onerror=alert(1)>%**에서",
+            "**[링크](javascript:alert(1))**에서",
+            "**[링크](data:text/html;base64,PHNjcmlwdD4=)**에서",
+            "**![x](/api/products/1/versions/2/download)**에서",
+            "**<javascript:alert(1)>**에서",
+            "**\"><svg onload=alert(1)>**에서"})
+    void dangerousInputInsideKoreanEmphasisStaysHarmless(String markdown) {
+        String html = renderer.render(markdown);
+        assertThat(html).contains("<strong>").doesNotContain("<script", "<img src=\"x\"", "<svg", "\u200B", "/api/")
+                .doesNotContainIgnoringCase("href=\"javascript", "href=\"data:");
+    }
 }
