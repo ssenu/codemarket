@@ -102,7 +102,7 @@ function productForm(form) {
     remove.type = "button";
     remove.className = "x";
     remove.setAttribute("aria-label", "스크린샷 빼기");
-    remove.textContent = "✕";
+    remove.appendChild(window.icon("x", "icon-sm"));
     shot.append(img, remove);
     $("shot-add").before(shot);
   }
@@ -146,7 +146,7 @@ function productForm(form) {
     remove.type = "button";
     remove.className = "tag-x";
     remove.setAttribute("aria-label", "빼기");
-    remove.textContent = "✕";
+    remove.appendChild(window.icon("x", "icon-sm"));
     tag.append(text, remove);
     $("tech-tags").append(tag);
   }

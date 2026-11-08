@@ -62,7 +62,7 @@ class NotificationPageTest extends IntegrationTestBase {
 
         String html = page(get("/notifications").with(user(testUsers.principal(client))));
 
-        assertThat(html).contains("/css/notifications.css", "/js/notifications.js", "data-read-all", "🐞", "📦", "📋",
+        assertThat(html).contains("/css/notifications.css", "/js/notifications.js", "data-read-all", "#i-bug", "#i-box", "#i-clipboard",
                         "href=\"/contracts/1\"", "방금 전", "30분 전", "3시간 전")
                 .doesNotContain("판매자에게만 가는 알림");
         assertThat(html.indexOf("새 댓글이 달렸습니다.")).isLessThan(html.indexOf("단계를 납품했습니다."));

@@ -11,7 +11,7 @@
       <p class="page-desc board-desc">공개 요청으로 여러 제작자의 제안을 받거나, 원하는 제작자에게 직접 맡기세요.</p>
     </div>
     <div class="row wrap">
-      <a th:href="@{/ai/estimate}" class="btn btn-outline"><span class="ai-mark">✦</span> 먼저 AI로 예상 견적 보기</a>
+      <a th:href="@{/ai/estimate}" class="btn btn-outline"><span class="ai-mark"><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block></span> 먼저 AI로 예상 견적 보기</a>
       <a th:href="@{/outsourcing/new}" class="btn btn-primary">요청 작성</a>
     </div>
   </div>
@@ -54,14 +54,14 @@
             <div class="row wrap mb-8">
               <span class="badge" th:classappend="${r.statusBadge}" th:text="${r.statusLabel}">모집 중</span>
               <span class="badge badge-gray" th:text="${r.platform}">모바일 앱</span>
-              <span th:if="${r.ai}" class="badge badge-ai">✦ 의뢰인이 AI 견적을 썼어요</span>
+              <span th:if="${r.ai}" class="badge badge-ai"><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block> 의뢰인이 AI 견적을 썼어요</span>
             </div>
             <div class="bold board-title" th:classappend="${!r.open} ? 'muted'" th:text="${r.title}">동네 헬스장 회원 출석·PT 예약 앱</div>
             <p class="small muted mt-8 board-excerpt" th:text="${r.excerpt}">요구사항</p>
             <div class="row wrap small muted mt-8">
-              <span th:text="'💰 ' + ${r.budget}">💰 ₩4,000,000 ~ ₩6,000,000</span>
-              <span th:if="${r.due != null}" th:text="'· 📅 ' + ${r.due}">· 📅 2027.01.31 마감</span>
-              <span th:text="'· 🙋 제안 ' + ${r.proposals}">· 🙋 제안 7</span>
+              <span><th:block th:replace="~{layout/icons :: icon('coins')}"></th:block> <span th:text="${r.budget}">₩4,000,000 ~ ₩6,000,000</span></span>
+              <span th:if="${r.due != null}">· <th:block th:replace="~{layout/icons :: icon('calendar')}"></th:block> <span th:text="${r.due}">2027.01.31 마감</span></span>
+              <span>· <th:block th:replace="~{layout/icons :: icon('send')}"></th:block> <span th:text="'제안 ' + ${r.proposals}">제안 7</span></span>
               <span th:text="'· ' + ${r.ago}">· 2시간 전</span>
             </div>
           </div>

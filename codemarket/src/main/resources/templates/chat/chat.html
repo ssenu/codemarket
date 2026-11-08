@@ -28,7 +28,7 @@
 
   <section class="chat-room" th:if="${page.room != null}" th:with="room=${page.room}" id="chat-room" th:data-room-id="${room.id}">
     <div class="chat-room-head">
-      <a th:href="@{/chat}" class="icon-btn chat-back" aria-label="대화 목록으로">←</a>
+      <a th:href="@{/chat}" class="icon-btn chat-back" aria-label="대화 목록으로"><th:block th:replace="~{layout/icons :: icon('arrow-left')}"></th:block></a>
       <span class="avatar avatar-sm" th:text="${room.initial}" aria-hidden="true">이</span>
       <div class="chat-room-title">
         <a th:if="${room.profileUserId != null}" th:href="@{/creators/{id}(id=${room.profileUserId})}" class="bold" th:text="${room.counterpart}">이서연</a>
@@ -36,24 +36,24 @@
         <div class="xs muted chat-subtitle" th:text="${room.subtitle}">요청 · 미용실 예약 관리 앱</div>
       </div>
       <a th:if="${room.contract != null}" th:href="@{${room.contract.url}}" class="btn btn-outline btn-sm">계약 보기</a>
-      <button th:if="${room.canQuote}" type="button" class="btn btn-primary btn-sm" data-modal-open="quote-modal">📋 견적 보내기</button>
+      <button th:if="${room.canQuote}" type="button" class="btn btn-primary btn-sm" data-modal-open="quote-modal"><th:block th:replace="~{layout/icons :: icon('clipboard')}"></th:block> 견적 보내기</button>
     </div>
 
     <div class="chat-thread" id="chat-thread">
       <div th:if="${room.request != null}" class="system-card request-card" th:with="q=${room.request}">
-        <div class="system-card-head quote">📄 외주 요청서</div>
+        <div class="system-card-head quote"><th:block th:replace="~{layout/icons :: icon('file-text')}"></th:block> 외주 요청서</div>
         <div class="system-card-body">
           <b class="chat-wrap" th:text="${q.title}">미용실 예약 관리 앱</b>
           <p class="small mt-8 request-body" th:text="${q.body}">요구사항</p>
           <div class="xs muted mt-8" th:text="${q.platform} + ' · 예산 ' + ${q.budget} + (${q.dueDate != null} ? ' · 희망 마감 ' + ${q.dueDate} : '') + ' · ' + ${q.statusLabel}">모바일 앱 · 예산 협의 · 모집 중</div>
         </div>
       </div>
-      <div th:if="${room.masking}" class="system-note">⚠ 계약 결제 전에는 전화번호, 이메일, 계좌번호, 메신저 ID가 자동으로 가려집니다.</div>
+      <div th:if="${room.masking}" class="system-note"><th:block th:replace="~{layout/icons :: icon('alert')}"></th:block> 계약 결제 전에는 전화번호, 이메일, 계좌번호, 메신저 ID가 자동으로 가려집니다.</div>
       <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
     </div>
 
     <form class="chat-input" id="chat-form" th:if="${room.counterpartActive}">
-      <label class="icon-btn chat-attach" title="파일 첨부 (최대 100MB)">📎<input type="file" id="chat-file" class="visually-hidden" aria-label="파일 첨부"></label>
+      <label class="icon-btn chat-attach" title="파일 첨부 (최대 100MB)"><th:block th:replace="~{layout/icons :: icon('paperclip')}"></th:block><input type="file" id="chat-file" class="visually-hidden" aria-label="파일 첨부"></label>
       <textarea id="chat-text" class="input chat-text" rows="1" maxlength="2000" placeholder="메시지를 입력하세요" aria-label="메시지"></textarea>
       <button type="submit" class="btn btn-primary" id="chat-send">전송</button>
     </form>
@@ -78,7 +78,7 @@
         <dl class="kv small chat-kv">
           <dt>보관 중</dt><dd class="price" th:text="'₩' + ${#numbers.formatInteger(c.held, 1, 'COMMA')}">₩3,200,000</dd>
         </dl>
-        <a th:href="@{${c.url}}" class="btn btn-primary btn-block btn-sm mt-16">계약 진행 페이지 →</a>
+        <a th:href="@{${c.url}}" class="btn btn-primary btn-block btn-sm mt-16">계약 진행 페이지 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
       </div>
     </th:block>
     <div th:if="${room.contract == null}" class="card card-pad mb-16 small muted">
@@ -90,7 +90,7 @@
 </main>
 <div th:if="${page.room != null and page.room.canQuote}" class="modal-backdrop" id="quote-modal">
   <div class="modal quote-modal" role="dialog" aria-modal="true" aria-labelledby="quote-title">
-    <div class="modal-head"><h3 id="quote-title">견적 보내기</h3><button type="button" class="icon-btn" data-modal-close aria-label="닫기">✕</button></div>
+    <div class="modal-head"><h3 id="quote-title">견적 보내기</h3><button type="button" class="icon-btn" data-modal-close aria-label="닫기"><th:block th:replace="~{layout/icons :: icon('x')}"></th:block></button></div>
     <form id="quote-form" novalidate>
       <div class="modal-body">
         <p class="small muted mb-16">단계(마일스톤)별 금액의 합이 총액이 됩니다. 의뢰인이 수락하면 이 내용으로 계약서가 만들어지고, 새 견적을 보내면 검토 중인 이전 견적은 쓸 수 없게 됩니다.</p>
@@ -115,7 +115,7 @@
       <input class="input" data-field="title" maxlength="100" placeholder="단계 이름 (예: 기획·화면 설계)" aria-label="단계 이름">
       <input class="input" data-field="amount" type="number" min="1000" step="1000" placeholder="금액(원)" aria-label="금액(원)">
       <input class="input" data-field="dueDate" type="date" aria-label="기한">
-      <button type="button" class="icon-btn" data-remove aria-label="이 단계 빼기">✕</button>
+      <button type="button" class="icon-btn" data-remove aria-label="이 단계 빼기"><th:block th:replace="~{layout/icons :: icon('x')}"></th:block></button>
     </div>
     <input class="input mt-8" data-field="description" maxlength="1000" placeholder="설명 (선택)" aria-label="단계 설명">
   </div>

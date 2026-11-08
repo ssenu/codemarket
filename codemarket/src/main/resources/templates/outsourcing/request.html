@@ -16,7 +16,7 @@
       <div class="small muted" th:text="${r.clientName} + ' · ' + ${r.createdDate} + ' 등록' + (${r.targetSellerName != null} ? ' · 받는 제작자 ' + ${r.targetSellerName} : '')">김민준 · 2026.11.16 등록</div>
     </div>
     <div class="row wrap">
-      <a th:if="${r.roomId != null}" th:href="@{/chat/{id}(id=${r.roomId})}" class="btn btn-outline">💬 채팅</a>
+      <a th:if="${r.roomId != null}" th:href="@{/chat/{id}(id=${r.roomId})}" class="btn btn-outline"><th:block th:replace="~{layout/icons :: icon('chat')}"></th:block> 채팅</a>
       <button th:if="${r.canClose}" type="button" class="btn btn-ghost" data-close-request>요청 마감</button>
     </div>
   </div>
@@ -30,7 +30,7 @@
           <dt>플랫폼</dt><dd th:text="${r.platform}">PC 프로그램</dd>
           <dt>예산</dt><dd th:text="${r.budget}">₩800,000 ~ ₩1,500,000</dd>
           <dt>희망 마감일</dt><dd th:text="${r.dueDate} ?: '협의'">2026.11.20</dd>
-          <dt th:if="${r.aiRange != null}">AI 예상 견적</dt><dd th:if="${r.aiRange != null}"><span class="badge badge-ai" th:text="'✦ ' + ${r.aiRange}">✦ ₩5,700,000 ~ ₩10,100,000</span>
+          <dt th:if="${r.aiRange != null}">AI 예상 견적</dt><dd th:if="${r.aiRange != null}"><span class="badge badge-ai"><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block> <span th:text="${r.aiRange}">₩5,700,000 ~ ₩10,100,000</span></span>
             <a th:if="${r.aiUrl != null}" th:href="@{${r.aiUrl}}" class="underline xs">견적 다시 보기</a> <span class="xs subtle">나에게만 보입니다</span></dd>
         </dl>
       </section>
@@ -89,7 +89,7 @@
         <h3 class="request-subhead">지정 요청</h3>
         <p class="small muted">이 요청은 <b th:text="${r.targetSellerName}">이서연</b>님에게만 보낸 요청입니다. 채팅에서 요구사항을 맞추고 견적을 주고받으세요.</p>
       </div>
-      <div class="alert alert-info small"><span>🔒</span><div>결제한 대금은 사이트가 보관하고, 승인한 단계만큼만 제작자에게 정산됩니다.</div></div>
+      <div class="alert alert-info small"><span><th:block th:replace="~{layout/icons :: icon('lock')}"></th:block></span><div>결제한 대금은 사이트가 보관하고, 승인한 단계만큼만 제작자에게 정산됩니다.</div></div>
     </aside>
   </div>
 </main>

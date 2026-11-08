@@ -161,9 +161,9 @@ class MarketPageTest extends IntegrationTestBase {
                 .andExpect(content().string(allOf(
                         containsString("id=\"market-filters\""),
                         containsString("name=\"category\" value=\"AUTOMATION\" checked"),
-                        containsString("업무 자동화 ✕"),
+                        containsString("<span>업무 자동화</span>"),
                         containsString("href=\"/market?q=%EB%8F%84%EA%B5%AC\""),
-                        containsString("검색: 도구 ✕"),
+                        containsString("<span>검색: 도구</span>"), containsString("#i-x"),
                         containsString("/js/market.js"))));
     }
 

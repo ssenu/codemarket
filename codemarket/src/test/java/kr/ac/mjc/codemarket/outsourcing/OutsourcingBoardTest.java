@@ -75,7 +75,7 @@ class OutsourcingBoardTest extends IntegrationTestBase {
         String html = page(get("/outsourcing"));
 
         assertThat(html).contains("모집 중 <b>2</b>건", "이 조건 <b>2</b>건", "href=\"/outsourcing/" + newer + "\"", "엑셀 자동화 요구사항입니다.",
-                        "💰 ₩800,000 ~ ₩1,500,000", "· 🙋 제안 1", "· 🙋 제안 0", "마감 임박", "· 📅 D-2", "2시간 전", "방금 전", "/css/outsourcing.css",
+                        "#i-coins", "<span>₩800,000 ~ ₩1,500,000</span>", "#i-send", "<span>제안 1</span>", "<span>제안 0</span>", "마감 임박", "#i-calendar", "<span>D-2</span>", "2시간 전", "방금 전", "/css/outsourcing.css",
                         "href=\"/outsourcing/new\"")
                 .doesNotContain("지정 요청</div>", "이미 끝난 외주", "비슷한 경험이 있습니다.");
         assertThat(html.indexOf("학원 출결 웹앱")).isLessThan(html.indexOf("엑셀 자동화"));
@@ -214,7 +214,7 @@ class OutsourcingBoardTest extends IntegrationTestBase {
     void aDesignatedRequestIsVisibleToItsPartiesOnly() throws Exception {
         long id = request("지정 외주", Platform.WEB, null, null, null, seller.getId());
 
-        assertThat(page(get("/outsourcing/" + id).with(user(testUsers.principal(seller))))).contains("지정 외주 요구사항입니다.", "지정 요청", "💬 채팅");
+        assertThat(page(get("/outsourcing/" + id).with(user(testUsers.principal(seller))))).contains("지정 외주 요구사항입니다.", "지정 요청", "#i-chat", "</svg> 채팅</a>");
         assertThat(page(get("/outsourcing/" + id).with(user(testUsers.principal(client))))).contains("받는 제작자 박지훈", "data-close-request");
         mvc.perform(get("/outsourcing/" + id).with(user(testUsers.principal(testUsers.create("outsider@example.com", "윤서준")))))
                 .andExpect(status().isNotFound());

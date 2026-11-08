@@ -16,7 +16,7 @@
   <div class="card" th:if="${!#lists.isEmpty(items)}">
     <a th:each="n : ${items}" th:href="@{${n.link}}" class="list-item notification-item" th:classappend="${n.unread} ? 'is-unread'"
        th:data-notification-id="${n.id}">
-      <span class="notification-icon" aria-hidden="true" th:text="${n.icon}">📦</span>
+      <span class="notification-icon" aria-hidden="true"><th:block th:replace="~{layout/icons :: iconc(${n.icon}, 'icon-lg')}"></th:block></span>
       <div class="notification-body">
         <div th:text="${n.message}">이서연님이 '화면 개발' 단계를 납품했습니다.</div>
         <div class="xs subtle mt-8" th:text="${n.time}">방금 전</div>

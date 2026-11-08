@@ -13,7 +13,7 @@
   <div class="layout-aside">
     <form class="card card-pad" id="request-form" novalidate
           th:data-target-seller-id="${f.target?.userId}" th:data-estimate-id="${f.estimate?.id}">
-      <div th:if="${f.estimate != null}" class="alert alert-ai mb-24"><span>✦</span>
+      <div th:if="${f.estimate != null}" class="alert alert-ai mb-24"><span><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block></span>
         <div><b>AI 견적에서 가져온 내용</b>이 미리 채워졌어요. 예상 견적
           <b th:text="'₩' + ${#numbers.formatInteger(f.estimate.minPrice, 1, 'COMMA')} + ' ~ ₩' + ${#numbers.formatInteger(f.estimate.maxPrice, 1, 'COMMA')}">₩5,700,000 ~ ₩10,100,000</b>도
           요청서에 기록되지만 나에게만 보입니다. <a th:href="@{${f.estimate.url}}" class="underline">견적 다시 보기</a></div>
@@ -85,7 +85,7 @@
           <div class="step"><div class="step-dot">4</div><div><b class="small">결제 · 단계별 승인</b><div class="xs muted">승인한 단계만큼 정산</div></div></div>
         </div>
       </div>
-      <div class="alert alert-info small"><span>🔒</span><div>결제한 대금은 사이트가 보관하고, 승인한 단계만큼만 제작자에게 정산됩니다. 테스트 결제라 실제 돈은 움직이지 않습니다.</div></div>
+      <div class="alert alert-info small"><span><th:block th:replace="~{layout/icons :: icon('lock')}"></th:block></span><div>결제한 대금은 사이트가 보관하고, 승인한 단계만큼만 제작자에게 정산됩니다. 테스트 결제라 실제 돈은 움직이지 않습니다.</div></div>
     </aside>
   </div>
 </main>

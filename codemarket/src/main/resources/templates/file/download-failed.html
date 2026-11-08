@@ -7,7 +7,7 @@
 <!-- 다운로드 링크가 실패했을 때(DownloadFailurePage). 메시지는 서버가 정한 문장이다. -->
 <main class="container page">
   <section class="card card-pad" style="max-width:560px;margin:40px auto;text-align:center">
-    <div style="font-size:40px" aria-hidden="true">⚠</div>
+    <div style="font-size:44px" aria-hidden="true"><th:block th:replace="~{layout/icons :: iconc('alert', 'icon-hero')}"></th:block></div>
     <h1 class="page-title">내려받지 못했습니다</h1>
     <p class="muted mb-24" th:text="${message}">파일을 찾을 수 없습니다.</p>
     <div class="row wrap" style="justify-content:center">

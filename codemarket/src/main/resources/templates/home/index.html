@@ -6,7 +6,7 @@
 <main>
   <section class="hero">
     <div class="container">
-      <span class="badge badge-primary mb-16">🔒 구매 확정 전까지 대금 보관</span>
+      <span class="badge badge-primary mb-16"><th:block th:replace="~{layout/icons :: icon('lock')}"></th:block> 구매 확정 전까지 대금 보관</span>
       <h1>필요한 소프트웨어,<br>사거나 맡기거나.</h1>
       <p>검증된 개발자의 프로그램을 바로 구매하고, 없으면 안전하게 외주를 맡기세요.</p>
       <form class="hero-search" th:action="@{/market}" method="get" role="search">
@@ -27,7 +27,7 @@
     <section class="section">
       <div class="cat-grid">
         <a th:each="c : ${categories}" th:href="@{/market(category=${c.value})}" class="cat">
-          <span class="cat-icon" th:text="${c.icon}">⚙️</span><span th:text="${c.label}">업무 자동화</span>
+          <span class="cat-icon"><th:block th:replace="~{layout/icons :: iconc(${c.icon}, 'icon-cat')}"></th:block></span><span th:text="${c.label}">업무 자동화</span>
         </a>
       </div>
     </section>
@@ -35,7 +35,7 @@
     <section class="section">
       <div class="section-head">
         <h2>이번 주 인기 소프트웨어</h2>
-        <a th:href="@{/market}">전체 보기 →</a>
+        <a th:href="@{/market}">전체 보기 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
       </div>
       <div class="grid grid-4" th:if="${!#lists.isEmpty(popularProducts)}">
         <th:block th:each="card : ${popularProducts}"><a th:replace="~{market/fragments :: productCard(${card})}"></a></th:block>
@@ -46,18 +46,18 @@
     <section class="section">
       <div class="ai-banner">
         <div>
-          <span class="badge badge-ai mb-8">✦ AI 견적</span>
+          <span class="badge badge-ai mb-8"><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block> AI 견적</span>
           <h2 style="font-size:22px;margin-bottom:6px">개발을 몰라도, 얼마 드는지 바로 알 수 있어요</h2>
           <p class="muted">만들고 싶은 프로그램을 설명하면 예상 금액·기간과 비슷한 상품, 맞는 제작자를 추천해 드려요.</p>
         </div>
-        <a th:href="@{/ai/estimate}" class="btn btn-ai btn-lg">무료로 견적 받기 →</a>
+        <a th:href="@{/ai/estimate}" class="btn btn-ai btn-lg">무료로 견적 받기 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
       </div>
     </section>
 
     <section class="section">
       <div class="section-head">
         <h2>외주 가능한 인기 제작자</h2>
-        <a th:href="@{/creators}">제작자 찾기 →</a>
+        <a th:href="@{/creators}">제작자 찾기 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
       </div>
       <div class="grid grid-3" th:if="${!#lists.isEmpty(popularSellers)}">
         <a th:each="s : ${popularSellers}" th:href="@{/creators/{id}(id=${s.userId})}" class="card card-hover creator-card">
@@ -67,19 +67,19 @@
           </div>
           <div class="row wrap"><span class="tag" th:each="tech : ${s.techStack}" th:text="${tech}">Python</span></div>
           <div class="stat-row">
-            <span th:if="${s.ratingAvg != null}">★ <b th:text="${s.ratingAvg}">4.9</b></span>
+            <span th:if="${s.ratingAvg != null}"><th:block th:replace="~{layout/icons :: icon('star')}"></th:block> <b th:text="${s.ratingAvg}">4.9</b></span>
             <span>상품 <b th:text="${s.productCount}">6</b>개</span>
             <span>판매 <b th:text="${#numbers.formatInteger(s.salesCount, 1, 'COMMA')}">2,140</b>건</span>
             <span th:if="${sellerResponseRates[s.userId] != null}">이슈 응답 <b th:text="${sellerResponseRates[s.userId]} + '%'">98%</b></span>
           </div>
-          <div class="row-between"><span class="badge badge-success">● 외주 가능</span></div>
+          <div class="row-between"><span class="badge badge-success"><span class="status-dot" aria-hidden="true"></span>외주 가능</span></div>
         </a>
       </div>
       <div class="card card-pad muted" th:if="${#lists.isEmpty(popularSellers)}">외주를 받는 제작자가 아직 없습니다.</div>
     </section>
 
     <section class="section">
-      <div class="section-head"><h2>안전한 외주, 이렇게 진행돼요</h2><a th:href="@{/outsourcing}">외주 요청하기 →</a></div>
+      <div class="section-head"><h2>안전한 외주, 이렇게 진행돼요</h2><a th:href="@{/outsourcing}">외주 요청하기 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a></div>
       <div class="grid grid-4">
         <div class="card card-pad"><div class="badge badge-primary mb-8">STEP 1</div><div class="bold mb-8">요청 &amp; 채팅</div><p class="small muted">원하는 제작자에게 직접 요청하거나 공개 요청으로 제안을 받아요.</p></div>
         <div class="card card-pad"><div class="badge badge-primary mb-8">STEP 2</div><div class="bold mb-8">견적 카드 수락</div><p class="small muted">금액과 단계별 일정이 담긴 견적을 수락하면 계약서가 만들어져요.</p></div>

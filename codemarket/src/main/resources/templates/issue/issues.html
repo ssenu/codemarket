@@ -9,7 +9,7 @@
     <div class="row" style="min-width:0">
       <div class="issue-thumb" th:classappend="${p.thumbUrl == null} ? ${p.thumbClass}">
         <img th:if="${p.thumbUrl != null}" th:src="@{${p.thumbUrl}}" alt="">
-        <th:block th:if="${p.thumbUrl == null}" th:text="${p.icon}">📊</th:block>
+        <th:block th:if="${p.thumbUrl == null}"><th:block th:replace="~{layout/icons :: iconc(${p.icon}, 'icon-thumb')}"></th:block></th:block>
       </div>
       <div style="min-width:0">
         <div class="row wrap">
@@ -49,19 +49,19 @@
         <span th:if="${page.writeState == 'BUYERS_ONLY'}" class="xs subtle">이 상품을 구매한 회원만 이슈를 남길 수 있어요</span>
       </div>
       <div class="row wrap mb-16">
-        <a th:each="f : ${page.types}" th:href="@{${f.url}}" class="chip issue-chip" th:classappend="${f.active} ? 'active'" th:attr="aria-current=${f.active} ? 'true' : null" th:text="${f.label}">🐞 버그</a>
+        <a th:each="f : ${page.types}" th:href="@{${f.url}}" class="chip issue-chip" th:classappend="${f.active} ? 'active'" th:attr="aria-current=${f.active} ? 'true' : null"><th:block th:replace="~{layout/icons :: icon(${f.icon})}"></th:block> <span th:text="${f.label}">버그</span></a>
       </div>
 
       <div class="card">
         <th:block th:each="r : ${page.rows}">
           <div class="list-item" th:classappend="${r.selected} ? 'selected'">
-            <span class="issue-state" th:classappend="${r.stateClass}" th:text="${r.stateIcon}" aria-hidden="true">○</span>
+            <span class="issue-state" th:classappend="${r.stateClass}" aria-hidden="true"><th:block th:replace="~{layout/icons :: icon(${r.stateIcon})}"></th:block></span>
             <div style="flex:1;min-width:0">
               <a th:href="@{${r.url}}" class="issue-title" th:text="${r.title}" th:attr="aria-current=${r.selected} ? 'true' : null">제목</a>
               <div class="issue-meta">
                 <span th:text="'#' + ${r.id}">#42</span> ·
                 <span class="badge" th:classappend="${r.typeBadge}" th:text="${r.typeLabel}">버그</span>
-                <span th:if="${r.privateIssue}" class="badge badge-gray">🔒 비공개</span>
+                <span th:if="${r.privateIssue}" class="badge badge-gray"><th:block th:replace="~{layout/icons :: icon('lock')}"></th:block> 비공개</span>
                 <span th:if="${r.verifiedBuyer}" class="badge badge-success">구매 인증</span>
                 <span th:text="${r.authorName}">윤**</span> · <span th:text="${r.date}">2026-10-15</span> ·
                 <span th:if="${r.resolvedVersion != null}" class="badge badge-ai" th:text="'v' + ${r.resolvedVersion} + '에서 해결'">v2.3.1에서 해결</span>
@@ -69,7 +69,7 @@
                 <span th:if="${r.rejectReason != null}" class="issue-reason" th:text="${r.rejectReason}">반려 사유</span>
               </div>
             </div>
-            <span class="issue-comments" th:text="'💬 ' + ${r.commentCount}" th:attr="aria-label='댓글 ' + ${r.commentCount} + '개'">💬 6</span>
+            <span class="issue-comments" th:attr="aria-label='댓글 ' + ${r.commentCount} + '개'"><th:block th:replace="~{layout/icons :: icon('chat')}"></th:block> <span th:text="${r.commentCount}">6</span></span>
           </div>
         </th:block>
         <p th:if="${#lists.isEmpty(page.rows)}" class="card-pad muted small" style="text-align:center" th:text="${page.emptyMessage}">아직 올라온 이슈가 없습니다.</p>
@@ -89,10 +89,10 @@
     <section th:if="${issue != null}" class="card issue-detail" th:attr="data-issue-id=${issue.id}" aria-label="이슈 내용">
       <div class="card-body">
         <div class="row wrap mb-8">
-          <span th:if="${issue.resolvedVersion != null}" class="badge badge-ai" th:text="'✓ 해결됨 · v' + ${issue.resolvedVersion}">✓ 해결됨 · v2.3.1</span>
+          <span th:if="${issue.resolvedVersion != null}" class="badge badge-ai" ><th:block th:replace="~{layout/icons :: icon('check')}"></th:block> <span th:text="'해결됨 · v' + ${issue.resolvedVersion}">해결됨 · v2.3.1</span></span>
           <span th:if="${issue.resolvedVersion == null}" class="badge" th:classappend="${issue.statusBadge}" th:text="${issue.statusLabel}">열림</span>
-          <span class="badge" th:classappend="${issue.typeBadge}" th:text="${issue.typeIcon} + ' ' + ${issue.typeLabel}">🐞 버그</span>
-          <span th:if="${issue.privateIssue}" class="badge badge-gray">🔒 비공개 · 작성자·판매자·관리자만 봅니다</span>
+          <span class="badge" th:classappend="${issue.typeBadge}" ><th:block th:replace="~{layout/icons :: icon(${issue.typeIcon})}"></th:block> <span th:text="${issue.typeLabel}">버그</span></span>
+          <span th:if="${issue.privateIssue}" class="badge badge-gray"><th:block th:replace="~{layout/icons :: icon('lock')}"></th:block> 비공개 · 작성자·판매자·관리자만 봅니다</span>
         </div>
         <h2 class="issue-detail-title"><span th:text="${issue.title}">제목</span> <span class="subtle" th:text="'#' + ${issue.id}">#42</span></h2>
         <dl class="kv small mt-16 mb-16">
@@ -104,7 +104,7 @@
         <div class="stack" style="gap:16px">
           <div th:replace="~{issue/fragments :: comment(${issue.opening})}"></div>
           <th:block th:each="e : ${issue.timeline}">
-            <div th:if="${e.kind == 'STATUS_CHANGE'}" class="timeline-event">🏷️ <b th:text="${e.authorName}">박지훈</b>님이 <span th:text="${e.text}">상태를 확인됨으로 바꿨습니다.</span> · <span th:text="${e.date}">2026-10-15</span></div>
+            <div th:if="${e.kind == 'STATUS_CHANGE'}" class="timeline-event"><th:block th:replace="~{layout/icons :: icon('tag')}"></th:block> <b th:text="${e.authorName}">박지훈</b>님이 <span th:text="${e.text}">상태를 확인됨으로 바꿨습니다.</span> · <span th:text="${e.date}">2026-10-15</span></div>
             <th:block th:if="${e.kind == 'COMMENT'}"><div th:replace="~{issue/fragments :: comment(${e})}"></div></th:block>
           </th:block>
         </div>
@@ -160,15 +160,15 @@
 
 <div th:if="${page.writeState == 'WRITE'}" class="modal-backdrop" id="new-issue" th:attr="data-product-id=${page.product.id}">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ni-title" style="max-width:600px">
-    <div class="modal-head"><h3 id="ni-title">새 이슈 작성</h3><button type="button" class="icon-btn" data-modal-close aria-label="닫기">✕</button></div>
+    <div class="modal-head"><h3 id="ni-title">새 이슈 작성</h3><button type="button" class="icon-btn" data-modal-close aria-label="닫기"><th:block th:replace="~{layout/icons :: icon('x')}"></th:block></button></div>
     <div class="modal-body">
-      <div class="alert alert-info small mb-16"><span>ℹ️</span><div>이슈는 <b>이 상품을 구매한 회원</b>만 작성할 수 있어요. 작성한 이슈에는 "구매 인증" 배지가 표시됩니다.</div></div>
+      <div class="alert alert-info small mb-16"><div>이슈는 <b>이 상품을 구매한 회원</b>만 작성할 수 있어요. 작성한 이슈에는 "구매 인증" 배지가 표시됩니다.</div></div>
       <div class="field">
         <span class="label" id="ni-type-label">유형<span class="req">*</span></span>
         <div class="seg" role="radiogroup" aria-labelledby="ni-type-label">
-          <label><input type="radio" name="issue-type" value="BUG" checked> 🐞 버그</label>
-          <label><input type="radio" name="issue-type" value="ENHANCEMENT"> 💡 개선 제안</label>
-          <label><input type="radio" name="issue-type" value="QUESTION"> ❓ 질문</label>
+          <label><input type="radio" name="issue-type" value="BUG" checked> <th:block th:replace="~{layout/icons :: icon('bug')}"></th:block> 버그</label>
+          <label><input type="radio" name="issue-type" value="ENHANCEMENT"> <th:block th:replace="~{layout/icons :: icon('bulb')}"></th:block> 개선 제안</label>
+          <label><input type="radio" name="issue-type" value="QUESTION"> <th:block th:replace="~{layout/icons :: icon('help')}"></th:block> 질문</label>
         </div>
       </div>
       <div class="field"><label class="label" for="ni-t">제목<span class="req">*</span></label>

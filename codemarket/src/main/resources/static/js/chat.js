@@ -50,7 +50,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function fileBox(file) {
     const box = el("div", "file-msg");
-    box.appendChild(el("span", "file-icon", "📄"));
+    const fileIcon = el("span", "file-icon");
+    fileIcon.appendChild(window.icon("file-text"));
+    box.appendChild(fileIcon);
     const info = el("div", "file-info");
     info.appendChild(el("b", "chat-wrap", file.name));
     info.appendChild(el("div", "xs subtle", file.size));
@@ -61,16 +63,18 @@ document.addEventListener("DOMContentLoaded", () => {
     return box;
   }
 
-  function card(kind, title) {
+  function card(kind, iconName, title) {
     const node = el("div", "system-card");
-    node.appendChild(el("div", "system-card-head " + kind, title));
+    const head = el("div", "system-card-head " + kind);
+    head.append(window.icon(iconName), title);
+    node.appendChild(head);
     const body = el("div", "system-card-body");
     node.appendChild(body);
     return [node, body];
   }
 
   function quoteCard(quote) {
-    const [node, body] = card("quote", "📋 견적 카드");
+    const [node, body] = card("quote", "clipboard", "견적 카드");
     const table = el("table", "mini-table");
     quote.milestones.forEach((item, i) => {
       const row = el("tr");
@@ -105,7 +109,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function contractCard(contract) {
-    const [node, body] = card("quote", "📄 계약서");
+    const [node, body] = card("quote", "file-text", "계약서");
     body.appendChild(el("b", "chat-wrap", contract.title));
     const row = el("div", "row-between mt-8");
     row.appendChild(el("span", "badge " + contract.statusBadge, contract.statusLabel));
@@ -117,14 +121,15 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function deliveryCard(delivery) {
-    const [node, body] = card("delivery", `📦 납품 · 마일스톤 ${delivery.seq}`);
+    const [node, body] = card("delivery", "box", `납품 · 마일스톤 ${delivery.seq}`);
     const head = el("div", "row-between");
     head.appendChild(el("b", "chat-wrap", delivery.milestoneTitle));
     head.appendChild(el("span", "price", won(delivery.amount)));
     body.appendChild(head);
     if (delivery.note) body.appendChild(el("p", "small mt-8 chat-pre", delivery.note));
     if (delivery.link && /^https?:\/\//i.test(delivery.link)) {
-      const link = el("a", "small mt-8 chat-link", "🔗 " + delivery.link);
+      const link = el("a", "small mt-8 chat-link");
+      link.append(window.icon("link"), " " + delivery.link);
       link.href = delivery.link;
       link.target = "_blank";
       link.rel = "noopener noreferrer nofollow";

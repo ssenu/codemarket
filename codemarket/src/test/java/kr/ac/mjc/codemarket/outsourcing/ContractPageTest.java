@@ -66,7 +66,7 @@ class ContractPageTest extends IntegrationTestBase {
                 .doesNotContain("pay-modal", "data-modal-open=\"pay-modal\"");
     }
 
-    /** 단계 이름에 번호("1. 설계")가 붙으므로 타임라인의 점은 번호를 되풀이하지 않는다(승인한 단계만 ✓). */
+    /** 단계 이름에 번호("1. 설계")가 붙으므로 타임라인의 점은 번호를 되풀이하지 않는다(승인한 단계만 체크 아이콘). */
     @Test
     void eachMilestoneIsNumberedOnceInItsRow() throws Exception {
         long contractId = outsourcing.draftContract(roomId);
@@ -112,7 +112,7 @@ class ContractPageTest extends IntegrationTestBase {
         String html = page(contractId, client);
 
         assertThat(html).contains("마일스톤 1 승인 대기 중 · D-5", "2026년 11월 23일 (월) 오전 10:00까지 승인하거나 수정을 요청하지 않으면",
-                "납품됨 · 승인 대기", "기한 11.30 · 납품 11.16", "📦 납품 11.16 10:00", "설계 문서를 올렸습니다.\n확인 부탁드려요.",
+                "납품됨 · 승인 대기", "기한 11.30 · 납품 11.16", "#i-box", "<span>납품 11.16 10:00</span>", "설계 문서를 올렸습니다.\n확인 부탁드려요.",
                 "href=\"https://example.com/plan\"", "rel=\"noopener noreferrer nofollow\"");
     }
 

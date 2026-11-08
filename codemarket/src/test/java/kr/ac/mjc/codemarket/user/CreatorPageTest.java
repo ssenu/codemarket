@@ -132,8 +132,8 @@ class CreatorPageTest extends IntegrationTestBase {
                 .andExpect(content().string(allOf(
                         containsString("<title>박지훈 — 제작자 프로필"),
                         containsString("업무 자동화 · 데스크톱 앱 개발 8년"),
-                        containsString("개인 판매자"), containsString("● 외주 가능"), containsString("가입 2026.11"),
-                        containsString("★ 4.8"), containsString("리뷰 40개"),
+                        containsString("개인 판매자"), containsString("status-dot"), containsString("</span>외주 가능"), containsString("가입 2026.11"),
+                        containsString("#i-star"), containsString("</svg> 4.8"), containsString("리뷰 40개"),
                         containsString("ExcelBot Pro"), containsString("파일 정리 도우미"), not(containsString("숨긴 상품")),
                         containsString("<h2>이런 작업을 잘해요</h2>"), containsString("<strong>엑셀</strong>"),
                         containsString("&lt;script&gt;"), not(containsString("<script>alert")), not(containsString("javascript:")),

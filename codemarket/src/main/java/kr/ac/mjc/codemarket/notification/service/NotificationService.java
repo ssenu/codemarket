@@ -84,15 +84,15 @@ public class NotificationService {
 
     private static String icon(NotificationType type) {
         return switch (type) {
-            case ORDER_RECEIVED -> "🛒";
-            case REQUEST_RECEIVED -> "📨";
-            case PROPOSAL_RECEIVED, PROPOSAL_SELECTED -> "🙋";
-            case QUOTE_RECEIVED, QUOTE_ACCEPTED -> "📋";
-            case CONTRACT_AGREED, CONTRACT_PAID, CONTRACT_CANCELLED -> "📄";
-            case DELIVERY_SUBMITTED, DELIVERY_APPROVED -> "📦";
-            case REVISION_REQUESTED -> "🔁";
-            case ISSUE_OPENED, ISSUE_STATUS_CHANGED, ISSUE_COMMENTED -> "🐞";
-            case PRODUCT_APPROVED, PRODUCT_REJECTED -> "🏷";
+            case ORDER_RECEIVED -> "cart";
+            case REQUEST_RECEIVED -> "inbox";
+            case PROPOSAL_RECEIVED, PROPOSAL_SELECTED -> "send";
+            case QUOTE_RECEIVED, QUOTE_ACCEPTED -> "clipboard";
+            case CONTRACT_AGREED, CONTRACT_PAID, CONTRACT_CANCELLED -> "file-text";
+            case DELIVERY_SUBMITTED, DELIVERY_APPROVED -> "box";
+            case REVISION_REQUESTED -> "refresh";
+            case ISSUE_OPENED, ISSUE_STATUS_CHANGED, ISSUE_COMMENTED -> "bug";
+            case PRODUCT_APPROVED, PRODUCT_REJECTED -> "tag";
         };
     }
 }

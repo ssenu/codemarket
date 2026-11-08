@@ -15,7 +15,7 @@
           <p class="muted mb-8" style="overflow-wrap:anywhere" th:text="${c.headline}">업무 자동화 · 데스크톱 앱 개발 8년</p>
           <div class="row wrap">
             <span class="badge badge-gray" th:text="${c.sellerTypeLabel}">개인 판매자</span>
-            <span th:if="${c.outsourcingAvailable}" class="badge badge-success">● 외주 가능</span>
+            <span th:if="${c.outsourcingAvailable}" class="badge badge-success"><span class="status-dot" aria-hidden="true"></span>외주 가능</span>
             <span th:unless="${c.outsourcingAvailable}" class="badge badge-gray">외주 받지 않음</span>
             <span class="small subtle" th:text="'가입 ' + ${c.joinedMonth}">가입 2023.03</span>
           </div>
@@ -25,14 +25,14 @@
         <a th:href="@{/me#settings}" class="btn btn-outline">프로필 수정</a>
       </div>
       <div class="row wrap" th:unless="${c.own}">
-        <button type="button" class="btn btn-outline" data-inquiry th:data-seller-id="${c.userId}">💬 문의하기</button>
+        <button type="button" class="btn btn-outline" data-inquiry th:data-seller-id="${c.userId}"><th:block th:replace="~{layout/icons :: icon('chat')}"></th:block> 문의하기</button>
         <a th:if="${c.outsourcingAvailable}" th:href="@{/outsourcing/new(sellerId=${c.userId})}" class="btn btn-primary btn-lg">외주 요청</a>
       </div>
     </div>
     <div class="divider"></div>
     <div class="grid grid-4">
       <div><div class="stat-label">평균 별점</div>
-        <div class="stat-value" th:text="${c.ratingAvg != null} ? '★ ' + ${#numbers.formatDecimal(c.ratingAvg, 1, 1)} : '-'">★ 4.9</div>
+        <div class="stat-value"><th:block th:if="${c.ratingAvg != null}"><th:block th:replace="~{layout/icons :: icon('star')}"></th:block> <th:block th:text="${#numbers.formatDecimal(c.ratingAvg, 1, 1)}">4.9</th:block></th:block><th:block th:if="${c.ratingAvg == null}">-</th:block></div>
         <div class="xs subtle" th:text="${c.ratingCount > 0} ? '리뷰 ' + ${#numbers.formatInteger(c.ratingCount, 1, 'COMMA')} + '개' : '아직 리뷰가 없습니다'">리뷰 412개</div></div>
       <div><div class="stat-label">외주 완료</div>
         <div class="stat-value" th:text="${c.completedCount} + '건'">48건</div>
@@ -62,7 +62,7 @@
         <p class="card card-pad muted" th:if="${#lists.isEmpty(c.products)}">지금 판매 중인 상품이 없습니다.</p>
         <p class="xs subtle mt-8" th:if="${c.productCount > #lists.size(c.products)}">
           <span th:text="'판매량 순으로 ' + ${#lists.size(c.products)} + '개만 보입니다.'">판매량 순으로 20개만 보입니다.</span>
-          <a th:href="@{/market}" class="bold">마켓에서 더 찾아보기 →</a></p>
+          <a th:href="@{/market}" class="bold">마켓에서 더 찾아보기 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a></p>
       </div>
 
       <div class="tab-panel" data-panel="history">
@@ -95,7 +95,7 @@
         <h3 class="bold mb-16" style="font-size:16px">외주 정보</h3>
         <dl class="kv">
           <dt>상태</dt>
-          <dd><span th:if="${c.outsourcingAvailable}" class="badge badge-success">● 외주 가능</span>
+          <dd><span th:if="${c.outsourcingAvailable}" class="badge badge-success"><span class="status-dot" aria-hidden="true"></span>외주 가능</span>
             <span th:unless="${c.outsourcingAvailable}" class="badge badge-gray">외주 받지 않음</span></dd>
           <dt>희망 단가</dt><dd th:text="${c.priceRange}">₩1,000,000 ~ ₩8,000,000</dd>
           <dt>진행 중</dt><dd th:text="${c.inProgressCount} + '건'">1건</dd>
@@ -119,7 +119,7 @@
         <div class="small row-between mt-8"><span class="muted">열린 이슈</span><b th:text="${s.openCount} + '개'">3개</b></div>
       </div>
       <div class="card card-pad small muted" th:if="${c.portfolioUrl != null}">
-        <a th:href="${c.portfolioUrl}" target="_blank" rel="nofollow noopener noreferrer" class="row" style="overflow-wrap:anywhere">🔗 <span th:text="${c.portfolioUrl}">github.com/jihoon-park</span></a>
+        <a th:href="${c.portfolioUrl}" target="_blank" rel="nofollow noopener noreferrer" class="row" style="overflow-wrap:anywhere"><th:block th:replace="~{layout/icons :: icon('link')}"></th:block> <span th:text="${c.portfolioUrl}">github.com/jihoon-park</span></a>
       </div>
     </aside>
   </div>

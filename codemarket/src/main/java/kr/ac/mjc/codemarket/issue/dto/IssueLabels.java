@@ -35,13 +35,13 @@ public final class IssueLabels {
         };
     }
 
-    /** 목록 왼쪽의 동그란 상태 표시(style.css의 .issue-state). */
+    /** 목록 왼쪽 상태 표시에 쓰는 아이콘 이름(icons.svg의 i-이름, style.css의 .issue-state). */
     public static String stateIcon(IssueStatus status) {
         return switch (status) {
-            case OPEN, ACKNOWLEDGED -> "○";
-            case IN_PROGRESS -> "●";
-            case RESOLVED -> "✓";
-            case REJECTED -> "✕";
+            case OPEN, ACKNOWLEDGED -> "state-open";
+            case IN_PROGRESS -> "state-progress";
+            case RESOLVED -> "state-done";
+            case REJECTED -> "state-rejected";
         };
     }
 
@@ -70,11 +70,12 @@ public final class IssueLabels {
         };
     }
 
+    /** 유형 아이콘 이름(icons.svg의 i-이름). */
     public static String typeIcon(IssueType type) {
         return switch (type) {
-            case BUG -> "🐞";
-            case ENHANCEMENT -> "💡";
-            case QUESTION -> "❓";
+            case BUG -> "bug";
+            case ENHANCEMENT -> "bulb";
+            case QUESTION -> "help";
         };
     }
 }

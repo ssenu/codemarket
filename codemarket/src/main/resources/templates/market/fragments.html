@@ -8,13 +8,13 @@
     <img th:if="${card.thumbUrl != null}" th:src="@{${card.thumbUrl}}" alt="" loading="lazy"
          style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
     <span class="badge" th:classappend="${card.executable} ? 'badge-exe' : 'badge-src'" th:text="${card.typeLabel}" style="z-index:1">실행파일</span>
-    <th:block th:if="${card.thumbUrl == null}" th:text="${card.icon}">📊</th:block>
+    <th:block th:if="${card.thumbUrl == null}"><th:block th:replace="~{layout/icons :: iconc(${card.icon}, 'icon-thumb')}"></th:block></th:block>
   </div>
   <div class="product-info">
     <div class="product-title" th:text="${card.title}">ExcelBot Pro</div>
     <div class="product-meta" th:text="${card.meta}">박지훈 · v2.3.1</div>
     <div class="product-foot">
-      <span class="rating" th:if="${card.ratingCount > 0}">★ <th:block th:text="${#numbers.formatDecimal(card.ratingAvg, 1, 1)}">4.8</th:block>
+      <span class="rating" th:if="${card.ratingCount > 0}"><th:block th:replace="~{layout/icons :: icon('star')}"></th:block> <th:block th:text="${#numbers.formatDecimal(card.ratingAvg, 1, 1)}">4.8</th:block>
         <span th:text="'(' + ${card.ratingCount} + ')'">(312)</span></span>
       <span class="rating" th:if="${card.ratingCount == 0}"><span>리뷰 없음</span></span>
       <span class="price" th:text="'₩' + ${#numbers.formatInteger(card.minPrice, 1, 'COMMA')} + (${card.priceFrom} ? '~' : '')">₩29,000</span>

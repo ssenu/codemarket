@@ -83,7 +83,7 @@ class MyIssuesTest extends IntegrationTestBase {
                 containsString("시트 이름에 공백이 있으면 멈춤"),
                 containsString("v1.0.0에서 해결됨"),
                 containsString("댓글 1"),
-                containsString("🔒 비공개"),
+                containsString("#i-lock"), containsString("</svg> 비공개"),
                 containsString("href=\"/products/" + product.getId() + "/issues/" + resolved + "\""),
                 not(containsString("다른 사람의 이슈")))));
     }

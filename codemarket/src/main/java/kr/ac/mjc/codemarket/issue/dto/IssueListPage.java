@@ -25,7 +25,10 @@ public record IssueListPage(Header product, IssueQuery query, List<Row> rows, St
             boolean verifiedBuyer, String date, String resolvedVersion, String rejectReason, long commentCount) {
     }
 
-    public record Filter(String label, String url, boolean active) {
+    public record Filter(String label, String url, boolean active, String icon) {
+        public Filter(String label, String url, boolean active) {
+            this(label, url, active, null);
+        }
     }
 
     public record PageLink(int number, String url, boolean active) {

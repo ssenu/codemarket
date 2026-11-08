@@ -22,14 +22,14 @@
         <a href="#issues">내 이슈 <span class="badge badge-gray" th:text="${#lists.size(myIssues)}">3</span></a>
         <div class="side-title">계정</div>
         <a href="#settings">설정</a>
-        <a th:if="${me.sellerForm != null}" th:href="@{/seller/products}">내 상품 관리 →</a>
+        <a th:if="${me.sellerForm != null}" th:href="@{/seller/products}">내 상품 관리 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
       </nav>
     </aside>
 
     <section>
       <h1 class="page-title">내 정보</h1>
       <p class="page-desc">구매한 소프트웨어와 라이선스, 외주, 내가 남긴 이슈, 계정 설정을 한곳에서 관리하세요.</p>
-      <div th:if="${param.paid != null}" class="alert alert-success mb-16" role="status">✓ <div>결제를 마쳤습니다. 아래에서 내려받거나 라이선스 키를 확인할 수 있어요.</div></div>
+      <div th:if="${param.paid != null}" class="alert alert-success mb-16" role="status"><th:block th:replace="~{layout/icons :: icon('check')}"></th:block> <div>결제를 마쳤습니다. 아래에서 내려받거나 라이선스 키를 확인할 수 있어요.</div></div>
 
       <div class="tabs" role="tablist">
         <button class="tab active" data-tab="purchases">구매 내역<span class="count" th:text="${#lists.size(purchases)}">3</span></button>
@@ -46,7 +46,7 @@
                 <div class="row">
                   <div class="product-thumb" th:classappend="${p.thumbUrl == null} ? ${p.thumbClass}" style="width:72px;aspect-ratio:1;border-radius:8px;font-size:22px;overflow:hidden">
                     <img th:if="${p.thumbUrl != null}" th:src="@{${p.thumbUrl}}" alt="" style="width:100%;height:100%;object-fit:cover">
-                    <th:block th:if="${p.thumbUrl == null}" th:text="${p.icon}">📊</th:block>
+                    <th:block th:if="${p.thumbUrl == null}"><th:block th:replace="~{layout/icons :: iconc(${p.icon}, 'icon-thumb')}"></th:block></th:block>
                   </div>
                   <div>
                     <div class="row wrap">
@@ -63,7 +63,7 @@
                 <div class="row wrap">
                   <a th:if="${p.downloadVersionId != null}" class="btn btn-primary btn-sm" data-download
                      th:href="@{/api/products/{pid}/versions/{vid}/download(pid=${p.productId},vid=${p.downloadVersionId})}"
-                     th:attr="data-confirm-download=${p.refundable}" th:text="'⬇ 다운로드 v' + ${p.downloadVersion}">⬇ 다운로드</a>
+                     th:attr="data-confirm-download=${p.refundable}" ><th:block th:replace="~{layout/icons :: icon('download')}"></th:block> <span th:text="'다운로드 v' + ${p.downloadVersion}">다운로드</span></a>
                   <button th:if="${p.refundable}" type="button" class="btn btn-danger btn-sm" data-refund>환불 요청</button>
                 </div>
               </div>
@@ -78,10 +78,10 @@
                 </div>
                 <div class="row wrap" style="align-items:flex-end;justify-content:flex-end">
                   <a th:href="@{/products/{id}/issues(id=${p.productId})} + '#new'" class="btn btn-ghost btn-sm">이슈 남기기</a>
-                  <a th:if="${p.productVisible}" th:href="@{/products/{id}(id=${p.productId})} + '#reviews'" class="btn btn-ghost btn-sm">★ 리뷰 쓰기</a>
+                  <a th:if="${p.productVisible}" th:href="@{/products/{id}(id=${p.productId})} + '#reviews'" class="btn btn-ghost btn-sm"><th:block th:replace="~{layout/icons :: icon('star')}"></th:block> 리뷰 쓰기</a>
                 </div>
               </div>
-              <div th:if="${p.status == 'PAID'}" class="alert alert-info mt-16 small" data-paid-note>ℹ
+              <div th:if="${p.status == 'PAID'}" class="alert alert-info mt-16 small" data-paid-note>
                 <div th:if="${p.refundable}">아직 다운로드·라이선스 키 확인 전이라 <b>전액 환불</b>할 수 있어요. 내려받거나 키를 보거나
                   <b th:text="${p.confirmByDate}">2026-11-10</b>이 지나면 자동으로 구매가 확정됩니다.</div>
                 <div th:if="${!p.refundable}">결제 후 7일이 지나 구매가 확정되었습니다.</div>
@@ -114,7 +114,7 @@
               <div class="progress"><span th:style="'width:' + ${k.percent} + '%'"></span></div>
               <div class="row wrap mt-16">
                 <a th:href="@{/contracts/{id}(id=${k.id})}" class="btn btn-primary btn-sm">계약 보기</a>
-                <a th:href="@{/chat/{id}(id=${k.roomId})}" class="btn btn-outline btn-sm">💬 채팅</a>
+                <a th:href="@{/chat/{id}(id=${k.roomId})}" class="btn btn-outline btn-sm"><th:block th:replace="~{layout/icons :: icon('chat')}"></th:block> 채팅</a>
               </div>
             </div>
           </div>
@@ -157,7 +157,7 @@
       <div class="tab-panel" data-panel="issues">
         <div class="card" th:if="${!#lists.isEmpty(myIssues)}">
           <a th:each="i : ${myIssues}" th:href="${i.canOpen} ? @{${i.url}} : null" class="list-item">
-            <span class="issue-state" th:classappend="${i.stateClass}" th:text="${i.stateIcon}" aria-hidden="true">✓</span>
+            <span class="issue-state" th:classappend="${i.stateClass}" aria-hidden="true"><th:block th:replace="~{layout/icons :: icon(${i.stateIcon})}"></th:block></span>
             <div style="flex:1;min-width:0">
               <div class="bold" style="overflow-wrap:anywhere"><span th:text="${i.title}">시트 이름에 공백이 있으면 매크로가 멈춤</span>
                 <span class="subtle" th:text="'#' + ${i.id}">#42</span></div>
@@ -165,7 +165,7 @@
                 <span th:text="${i.productTitle}">ExcelBot Pro</span> ·
                 <span class="badge" th:classappend="${i.typeBadge}" th:text="${i.typeLabel}">버그</span>
                 <th:block th:if="${i.resolvedVersion != null}"> · <span th:text="'v' + ${i.resolvedVersion} + '에서 해결됨'">v2.4.0에서 해결됨</span></th:block>
-                <th:block th:if="${i.privateIssue}"> · 🔒 비공개</th:block>
+                <th:block th:if="${i.privateIssue}"> · <th:block th:replace="~{layout/icons :: icon('lock')}"></th:block> 비공개</th:block>
                 · <span th:text="'댓글 ' + ${i.commentCount}">댓글 4</span> · <span th:text="${i.date}">2026-11-01</span>
                 <th:block th:if="${!i.canOpen}"> · 상품이 내려가 더는 볼 수 없습니다</th:block>
               </div>

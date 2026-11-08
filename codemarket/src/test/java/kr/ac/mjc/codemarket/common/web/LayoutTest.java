@@ -46,7 +46,7 @@ class LayoutTest extends IntegrationTestBase {
                 .contains("<link rel=\"icon\" type=\"image/svg+xml\" href=\"/images/favicon.svg\">")
                 .doesNotContain("href=\"data:,\"")
                 .contains("aria-controls=\"gnb-menu\" aria-expanded=\"false\" data-menu-toggle", "<nav class=\"gnb-menu\" id=\"gnb-menu\"")
-                .contains("<button type=\"button\" class=\"gnb-theme\" data-theme-toggle><span aria-hidden=\"true\">◐</span> 다크 모드 전환</button>");
+                .contains("<button type=\"button\" class=\"gnb-theme\" data-theme-toggle><span aria-hidden=\"true\"><svg class=\"icon\" aria-hidden=\"true\" focusable=\"false\"><use href=\"/images/icons.svg#i-theme\"/></svg></span> 다크 모드 전환</button>");
     }
 
     @Test

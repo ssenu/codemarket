@@ -76,17 +76,17 @@ public final class ProductOptions {
         };
     }
 
-    /** 스크린샷이 없을 때 카드에 보여 줄 그림. 홈의 카테고리 아이콘과 같다. */
+    /** 스크린샷이 없을 때 카드에 보여 줄 그림의 아이콘 이름(icons.svg의 i-이름). 홈의 카테고리 아이콘과 같다. */
     public static String categoryIcon(ProductCategory category) {
         return switch (category) {
-            case AUTOMATION -> "⚙️";
-            case WEB_TEMPLATE -> "🌐";
-            case GAME -> "🎮";
-            case UTILITY -> "🧰";
-            case PLUGIN -> "🧩";
-            case MOBILE -> "📱";
-            case AI_DATA -> "🤖";
-            case ETC -> "📦";
+            case AUTOMATION -> "cat-automation";
+            case WEB_TEMPLATE -> "cat-web";
+            case GAME -> "cat-game";
+            case UTILITY -> "cat-utility";
+            case PLUGIN -> "cat-plugin";
+            case MOBILE -> "cat-mobile";
+            case AI_DATA -> "cat-ai";
+            case ETC -> "cat-etc";
         };
     }
 }

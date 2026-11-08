@@ -96,8 +96,8 @@ public class IssueQueryService {
                 new Filter("전체 " + (open + closed), query.urlForState("all"), "all".equals(query.state())));
         List<Filter> typeFilters = new ArrayList<>();
         for (IssueType type : IssueType.values()) {
-            typeFilters.add(new Filter(IssueLabels.typeIcon(type) + " " + IssueLabels.typeLabel(type), query.urlToggling(type),
-                    query.types().contains(type)));
+            typeFilters.add(new Filter(IssueLabels.typeLabel(type), query.urlToggling(type),
+                    query.types().contains(type), IssueLabels.typeIcon(type)));
         }
         String empty = open + closed == 0 && query.types().isEmpty() ? "아직 올라온 이슈가 없습니다." : "조건에 맞는 이슈가 없습니다.";
 

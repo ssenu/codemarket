@@ -209,7 +209,7 @@ class IssuePageTest extends IntegrationTestBase {
         IssueListPage questions = page(get(list()).param("state", "all").param("type", "QUESTION"));
         assertThat(questions.rows()).isEmpty();
         assertThat(questions.states()).extracting(IssueListPage.Filter::label).containsExactly("열림 0", "닫힘 0", "전체 0");
-        mvc.perform(get(list())).andExpect(content().string(allOf(not(containsString("🔒")), not(containsString("#" + questionId)),
+        mvc.perform(get(list())).andExpect(content().string(allOf(not(containsString("#i-lock")), not(containsString("#" + questionId)),
                 not(containsString("맥에서도 쓸 수 있나요")))));
         mvc.perform(get("/products/" + product.getId())).andExpect(content().string(containsString("<span class=\"count\">1 열림</span>")));
         mvc.perform(as(get("/products/" + product.getId()), otherBuyer)).andExpect(content().string(containsString("<span class=\"count\">1 열림</span>")));
@@ -235,7 +235,7 @@ class IssuePageTest extends IntegrationTestBase {
         mvc.perform(as(get(detail(questionId)), otherBuyer)).andExpect(status().isNotFound());
         for (User allowed : List.of(author, seller, admin)) {
             mvc.perform(as(get(detail(questionId)), allowed)).andExpect(status().isOk())
-                    .andExpect(content().string(allOf(containsString("맥에서도 쓸 수 있나요"), containsString("🔒 비공개"))));
+                    .andExpect(content().string(allOf(containsString("맥에서도 쓸 수 있나요"), containsString("#i-lock"), containsString("</svg> 비공개"))));
         }
     }
 

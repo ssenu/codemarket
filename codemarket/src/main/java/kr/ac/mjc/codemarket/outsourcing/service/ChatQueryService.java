@@ -136,10 +136,10 @@ public class ChatQueryService {
         }
         return switch (latest.getType()) {
             case TEXT, SYSTEM -> latest.getBody();
-            case FILE -> "📎 " + latest.getBody();
-            case QUOTE -> "📋 견적을 보냈습니다.";
-            case CONTRACT -> "📄 계약서가 만들어졌습니다.";
-            case DELIVERY -> "📦 납품했습니다.";
+            case FILE -> "파일: " + latest.getBody();
+            case QUOTE -> "견적을 보냈습니다.";
+            case CONTRACT -> "계약서가 만들어졌습니다.";
+            case DELIVERY -> "납품했습니다.";
         };
     }
 

@@ -7,7 +7,7 @@
 <main>
   <section class="hero ai-hero">
     <div class="container ai-narrow">
-      <span class="badge badge-ai mb-16">✦ AI 견적 · 무료</span>
+      <span class="badge badge-ai mb-16"><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block> AI 견적 · 무료</span>
       <h1>만들고 싶은 프로그램,<br>얼마나 들까요?</h1>
       <p>개발을 몰라도 괜찮아요. 평소 말하듯 설명하면 예상 금액과 기간, 비슷한 상품과 맞는 제작자를 알려 드려요.</p>
 
@@ -34,7 +34,7 @@
         </div>
         <div class="row-between wrap">
           <span class="xs subtle" th:text="'비회원 하루 ' + ${limits.guest} + '회 · 회원 하루 ' + ${limits.member} + '회 무료 (오늘 ' + ${usage.remaining} + '회 남음)'">비회원 하루 3회 · 회원 하루 20회 무료 (오늘 2회 남음)</span>
-          <button type="submit" class="btn btn-ai btn-lg">✦ 예상 견적 받기</button>
+          <button type="submit" class="btn btn-ai btn-lg"><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block> 예상 견적 받기</button>
         </div>
         <div id="estimate-loading" class="ai-loading mt-16" role="status" aria-live="polite" hidden>
           <span class="ai-spinner" aria-hidden="true"></span>
@@ -53,7 +53,7 @@
       <div><b>AI 연결에 실패해 예시를 보여 드립니다.</b> 아래는 미용실 예약 앱을 예로 든 결과예요. 저장되지 않고 오늘 횟수에도 들어가지 않아요. 잠시 뒤 다시 시도해 주세요.</div>
     </div>
     <div class="alert alert-ai mb-24">
-      <span>✦</span>
+      <span><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block></span>
       <div>AI가 설명을 분석해 <b th:text="'기능 ' + ${#lists.size(result.features)} + '개'">기능 5개</b>로 나눠 봤어요. 아래 결과는 마켓 기준 단가로 계산한 <b>참고용 예상치</b>입니다.</div>
     </div>
 
@@ -108,8 +108,8 @@
 
     <section class="section">
       <div class="section-head">
-        <h2>💡 이미 비슷한 상품이 있어요</h2>
-        <a th:href="@{/market(category=${result.category})}">마켓에서 더 보기 →</a>
+        <h2><th:block th:replace="~{layout/icons :: icon('bulb')}"></th:block> 이미 비슷한 상품이 있어요</h2>
+        <a th:href="@{/market(category=${result.category})}">마켓에서 더 보기 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
       </div>
       <p class="small muted mb-16">기성품을 사서 고쳐 쓰면 비용과 기간을 크게 줄일 수 있어요.</p>
       <div class="grid grid-3" th:if="${!#lists.isEmpty(result.recommendations.products)}">
@@ -126,7 +126,7 @@
     <section class="section">
       <div class="section-head">
         <h2>이 프로젝트에 맞는 제작자</h2>
-        <a th:href="@{/creators}">제작자 더 찾기 →</a>
+        <a th:href="@{/creators}">제작자 더 찾기 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
       </div>
       <div class="grid grid-3" th:if="${!#lists.isEmpty(result.recommendations.creators)}">
         <div class="card creator-card" th:each="pick : ${result.recommendations.creators}" th:with="s=${pick.card}">
@@ -136,7 +136,7 @@
           </div>
           <div class="row wrap"><span class="tag" th:each="tech : ${s.techStack}" th:text="${tech}">Flutter</span></div>
           <div class="stat-row">
-            <span th:if="${s.ratingAvg != null}">★ <b th:text="${s.ratingAvg}">4.8</b></span>
+            <span th:if="${s.ratingAvg != null}"><th:block th:replace="~{layout/icons :: icon('star')}"></th:block> <b th:text="${s.ratingAvg}">4.8</b></span>
             <span>상품 <b th:text="${s.productCount}">3</b>개</span>
           </div>
           <div class="xs ai-reason" th:text="${pick.reason}">태그 일치: Flutter</div>
