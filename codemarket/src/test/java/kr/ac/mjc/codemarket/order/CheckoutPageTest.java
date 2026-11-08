@@ -78,6 +78,11 @@ class CheckoutPageTest extends IntegrationTestBase {
         open(buyer).andExpect(content().string(allOf(
                 containsString("data-bottom-bar"),
                 containsString("data-target=\"#pay-box\""),
+                containsString("data-scroll=\"#pay-agree\""),
+                containsString("data-watch=\"[data-pay]\""),
+                containsString("data-bar-focus=\"#refund-agree\""),
+                containsString("id=\"pay-agree\""),
+                containsString("href=\"#pay-agree\""),
                 containsString("id=\"pay-box\""),
                 containsString("<b>₩29,000</b>"))));
     }

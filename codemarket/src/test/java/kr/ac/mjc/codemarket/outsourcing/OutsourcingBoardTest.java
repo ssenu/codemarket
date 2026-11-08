@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.util.List;
 import kr.ac.mjc.codemarket.ai.model.AiEstimate;
 import kr.ac.mjc.codemarket.ai.repository.AiEstimateRepository;
+import kr.ac.mjc.codemarket.outsourcing.dto.BoardQuery;
 import kr.ac.mjc.codemarket.outsourcing.dto.OutsourcingRequests.CreateRequest;
 import kr.ac.mjc.codemarket.outsourcing.model.OutsourcingRequest;
 import kr.ac.mjc.codemarket.outsourcing.model.Platform;
@@ -228,5 +229,14 @@ class OutsourcingBoardTest extends IntegrationTestBase {
         assertThat(html).contains("data-sheet-toggle=\"board-filters\"", "aria-controls=\"board-filters\"", "aria-expanded=\"false\"",
                 "조건<span class=\"filter-count\">3</span>", "class=\"sheet-head\"", "aria-label=\"닫기\"", "class=\"sheet-foot\"", "결과 보기");
         assertThat(page(get("/outsourcing"))).doesNotContain("filter-count");
+    }
+
+    /** 조건 버튼의 개수: 플랫폼 + 예산 + 마감 요청 포함(status=all). 정렬은 세지 않는다. */
+    @Test
+    void filterCountCountsPlatformBudgetAndClosedButNotSort() {
+        assertThat(BoardQuery.from(null, null, null, null, null).filterCount()).isZero();
+        assertThat(BoardQuery.from(null, null, null, "budget", null).filterCount()).isZero();
+        assertThat(BoardQuery.from(null, null, "all", null, null).filterCount()).isEqualTo(1);
+        assertThat(BoardQuery.from(List.of("WEB", "MOBILE"), null, "all", null, null).filterCount()).isEqualTo(3);
     }
 }

@@ -108,6 +108,8 @@ class ProductPageTest extends IntegrationTestBase {
                 .andExpect(content().string(allOf(
                         containsString("data-bottom-bar"),
                         containsString("data-target=\"#buy-box\""),
+                        containsString("data-watch=\"#buy-box [data-cta]\""),
+                        containsString("data-bar-focus=\"#buy-box [data-cta]\""),
                         containsString("<b>₩29,000</b>"),
                         containsString("id=\"buy-box\""))));
         assertThat(detail(get(path())).minPrice()).isEqualTo(29_000L);
@@ -134,6 +136,8 @@ class ProductPageTest extends IntegrationTestBase {
         long orderId = orderService.create(buyer.getId(), testProducts.firstTier(product).getId());
         orderService.pay(orderId, buyer.getId(), true);
         assertThat(detail(get(path()).with(user(testUsers.principal(buyer)))).buyState()).isEqualTo("PURCHASED");
+        mvc.perform(get(path()).with(user(testUsers.principal(buyer))))
+                .andExpect(content().string(not(containsString("data-bottom-bar"))));
     }
 
     @Test

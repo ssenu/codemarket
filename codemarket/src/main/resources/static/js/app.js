@@ -40,7 +40,8 @@ window.icon = function (name, cls) {
     opener.setAttribute("aria-expanded", "true");
     sheet.querySelector("[data-sheet-close]")?.focus();
   }
-  function closeSheets() {
+  // restoreFocus가 false면 연 버튼으로 초점을 돌려주지 않는다(화면이 넓어지거나 되돌아오기로 닫을 때).
+  function closeSheets(restoreFocus = true) {
     const open = document.querySelectorAll(".sheet.sheet-open");
     open.forEach((sheet) => {
       sheet.classList.remove("sheet-open");
@@ -48,8 +49,20 @@ window.icon = function (name, cls) {
       sheet.removeAttribute("aria-modal");
     });
     document.querySelectorAll("[data-sheet-toggle]").forEach((b) => b.setAttribute("aria-expanded", "false"));
-    if (open.length && sheetOpener) sheetOpener.focus();
+    if (restoreFocus && open.length && sheetOpener) sheetOpener.focus();
     sheetOpener = null;
+  }
+  // PC로 넓어지면 열린 시트를 닫아 대화상자 표시를 정리하고, 뒤로 가기로 돌아온 화면(bfcache)에서도 닫힌 채로 보인다.
+  window.matchMedia("(max-width: 960px)").addEventListener("change", (e) => { if (!e.matches) closeSheets(false); });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) closeSheets(false); });
+
+  // 헤더 검색 줄을 닫는다. 열려 있었으면 true.
+  function closeSearch() {
+    const gnb = document.getElementById("gnb");
+    const was = Boolean(gnb?.classList.contains("search-open"));
+    gnb?.classList.remove("search-open");
+    document.querySelector("[data-search-toggle]")?.setAttribute("aria-expanded", "false");
+    return was;
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -100,19 +113,23 @@ window.icon = function (name, cls) {
 
     // 하단 고정 바(style.css "하단 고정 바"): 대상 상자가 화면에 보이면 바를 숨기고, 바의 링크는 상자로 스크롤한다.
     // 바는 PC에서 display:none이라 hidden을 붙여도 달라지는 것이 없다. IntersectionObserver가 없으면 바를 그대로 둔다.
+    // data-watch: 보이면 바를 숨길 요소(기본 data-target). data-scroll: 스크롤할 곳(기본 data-target). data-bar-focus: 초점을 줄 요소.
     document.querySelectorAll("[data-bottom-bar]").forEach((bar) => {
-      const target = document.querySelector(bar.dataset.target || "");
+      const watch = document.querySelector(bar.dataset.watch || bar.dataset.target || "");
+      const target = document.querySelector(bar.dataset.scroll || bar.dataset.target || "");
       if (!target) return;
-      if ("IntersectionObserver" in window) {
+      if (watch && "IntersectionObserver" in window) {
         new IntersectionObserver((entries) => {
           bar.hidden = entries[entries.length - 1].isIntersecting;
-        }).observe(target);
+        }).observe(watch);
       }
       bar.querySelector("a")?.addEventListener("click", (e) => {
         e.preventDefault();
         const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         target.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-        target.querySelector("input:not([type=hidden]), select, textarea, button, a[href]")?.focus({ preventScroll: true });
+        const focus = (bar.dataset.barFocus && document.querySelector(bar.dataset.barFocus))
+          || target.querySelector("input:not([type=hidden]), select, textarea, button, a[href]");
+        focus?.focus({ preventScroll: true });
       });
     });
 
@@ -144,8 +161,8 @@ window.icon = function (name, cls) {
         menuToggle.setAttribute("aria-expanded", String(Boolean(open)));
         menuToggle.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
       } else if (document.getElementById("gnb")?.classList.contains("menu-open")
-          && (!t.closest("#gnb") || t.closest(".gnb-menu a"))) {
-        // 헤더 밖이나 메뉴 안 링크를 누르면 메뉴를 닫는다.
+          && (!t.closest("#gnb") || t.closest(".gnb-menu a, [data-dropdown]"))) {
+        // 헤더 밖, 메뉴 안 링크, 아바타 메뉴 버튼을 누르면 메뉴를 닫는다.
         closeMenu();
       }
       const searchToggle = t.closest("[data-search-toggle]");
@@ -155,6 +172,8 @@ window.icon = function (name, cls) {
         closeMenu();
         searchToggle.setAttribute("aria-expanded", String(Boolean(open)));
         if (open) gnb.querySelector(".gnb-search input")?.focus();
+      } else if (!t.closest(".gnb-search")) {
+        closeSearch(); // 검색 줄 밖을 누르면 닫는다.
       }
       const dd = t.closest("[data-dropdown]");
       document.querySelectorAll(".dropdown.open").forEach((d) => {
@@ -190,6 +209,20 @@ window.icon = function (name, cls) {
       if (e.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
       if (e.key === "Escape") closeSheets();
       if (e.key === "Escape" && closeMenu()) document.querySelector("[data-menu-toggle]")?.focus();
+      if (e.key === "Escape" && closeSearch()) document.querySelector("[data-search-toggle]")?.focus();
+      // 열린 시트 안에서 Tab이 시트 밖으로 나가지 않게 돌린다.
+      if (e.key === "Tab") {
+        const sheet = document.querySelector(".sheet.sheet-open");
+        if (!sheet) return;
+        const items = Array.from(sheet.querySelectorAll("a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"))
+          .filter((el) => el.getClientRects().length > 0);
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (!sheet.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
     });
   });
 })();

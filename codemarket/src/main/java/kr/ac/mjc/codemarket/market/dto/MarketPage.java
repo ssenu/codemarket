@@ -5,6 +5,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import kr.ac.mjc.codemarket.market.model.ProductCategory;
 import kr.ac.mjc.codemarket.market.model.ProductType;
 
@@ -25,7 +26,7 @@ public record MarketPage(MarketQuery query, List<ProductCard> products, long tot
 
     /** 좁은 화면 필터 버튼에 붙는 적용 개수: 체크한 카테고리·유형·OS·기술 스택 수 + 가격 조건(최소·최대 합쳐 1). 검색어와 정렬은 세지 않는다. */
     public int filterCount() {
-        long checked = java.util.stream.Stream.of(categories, types, operatingSystems, techStack)
+        long checked = Stream.of(categories, types, operatingSystems, techStack)
                 .flatMap(List::stream).filter(FacetOption::checked).count();
         return (int) checked + (query.minPrice() != null || query.maxPrice() != null ? 1 : 0);
     }

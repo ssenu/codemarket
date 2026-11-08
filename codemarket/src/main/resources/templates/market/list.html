@@ -10,11 +10,11 @@
 
   <div class="layout-sidebar">
     <aside class="sticky market-filters sheet" id="market-filter-sheet" aria-label="필터">
-      <div class="sheet-head"><b>필터</b><button type="button" class="icon-btn" data-sheet-close aria-label="닫기"><th:block th:replace="~{layout/icons :: icon('x')}"></th:block></button></div>
+      <div class="sheet-head"><b>필터</b><a th:href="@{/market}" class="small muted sheet-reset">초기화</a><button type="button" class="icon-btn" data-sheet-close aria-label="닫기"><th:block th:replace="~{layout/icons :: icon('x')}"></th:block></button></div>
       <form id="market-filters" th:action="@{/market}" method="get">
         <input th:if="${market.query.q != null}" type="hidden" name="q" th:value="${market.query.q}">
         <input type="hidden" name="sort" th:value="${market.query.sort.param}">
-        <div class="row-between mb-16"><b>필터</b><a th:href="@{/market}" class="small muted">초기화</a></div>
+        <div class="row-between mb-16 filter-title"><b>필터</b><a th:href="@{/market}" class="small muted">초기화</a></div>
 
         <div class="filter-group">
           <h4>카테고리</h4>

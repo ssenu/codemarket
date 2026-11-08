@@ -102,10 +102,10 @@
         <p th:if="${#lists.isEmpty(detail.tiers)}" class="small muted mb-16">지금 판매 중인 라이선스가 없습니다.</p>
 
         <a th:if="${detail.buyState == 'OWNER'}" th:href="@{/seller/products/{id}/edit(id=${detail.id})}" class="btn btn-outline btn-lg btn-block">내 상품 수정하기</a>
-        <a th:if="${detail.buyState == 'LOGIN'}" th:href="@{/login(next=${'/products/' + detail.id})}" class="btn btn-primary btn-lg btn-block">로그인하고 구매하기</a>
+        <a th:if="${detail.buyState == 'LOGIN'}" th:href="@{/login(next=${'/products/' + detail.id})}" class="btn btn-primary btn-lg btn-block" data-cta>로그인하고 구매하기</a>
         <a th:if="${detail.buyState == 'PURCHASED'}" th:href="@{/me}" class="btn btn-outline btn-lg btn-block">구매한 상품 · 내 정보에서 받기</a>
         <button th:if="${detail.buyState == 'UNAVAILABLE'}" type="button" class="btn btn-primary btn-lg btn-block" disabled>지금은 구매할 수 없습니다</button>
-        <button th:if="${detail.buyState == 'BUY'}" type="button" class="btn btn-primary btn-lg btn-block" data-buy>구매하기</button>
+        <button th:if="${detail.buyState == 'BUY'}" type="button" class="btn btn-primary btn-lg btn-block" data-buy data-cta>구매하기</button>
         <div class="alert alert-info mt-16 xs" style="padding:10px 12px"><span><th:block th:replace="~{layout/icons :: icon('lock')}"></th:block></span>
           <div>다운로드나 라이선스 키 확인 전, 결제 후 7일 안에는 전액 환불됩니다.</div></div>
       </div>
@@ -140,8 +140,8 @@
     </div>
   </section>
 
-  <!-- 모바일 하단 고정 바. 구매 상자가 화면에 보이면 app.js가 숨긴다. 내 상품이나 이미 산 상품에는 구매 상자에 살 방법이 없어 두지 않는다. -->
-  <div class="bottom-bar" data-bottom-bar data-target="#buy-box" th:if="${!#lists.isEmpty(detail.tiers) && (detail.buyState == 'BUY' || detail.buyState == 'LOGIN')}">
+  <!-- 모바일 하단 고정 바. 구매 버튼(또는 로그인 링크)이 화면에 보이면 app.js가 숨긴다. 내 상품이나 이미 산 상품에는 구매 상자에 살 방법이 없어 두지 않는다. -->
+  <div class="bottom-bar" data-bottom-bar data-target="#buy-box" data-watch="#buy-box [data-cta]" data-bar-focus="#buy-box [data-cta]" th:if="${!#lists.isEmpty(detail.tiers) && (detail.buyState == 'BUY' || detail.buyState == 'LOGIN')}">
     <div class="bottom-bar-sum"><b th:text="'₩' + ${#numbers.formatInteger(detail.minPrice, 1, 'COMMA')}">₩29,000</b><span class="small muted">부터</span></div>
     <a href="#buy-box" class="btn btn-primary btn-lg">구매하기</a>
   </div>
