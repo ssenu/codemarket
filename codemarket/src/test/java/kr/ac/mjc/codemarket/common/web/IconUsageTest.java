@@ -74,7 +74,7 @@ class IconUsageTest extends IntegrationTestBase {
         long roomId = outsourcing.requestRoom(client, seller, "미용실 예약 앱");
         long contractId = outsourcing.draftContract(roomId);
 
-        for (String path : List.of("/", "/market", "/products/" + product.getId(), "/products/" + product.getId() + "/issues", "/outsourcing", "/creators/" + seller.getId(), "/ai/estimate", "/ai/estimate?sample")) {
+        for (String path : List.of("/", "/home", "/market", "/products/" + product.getId(), "/products/" + product.getId() + "/issues", "/outsourcing", "/creators/" + seller.getId(), "/ai/estimate", "/ai/estimate?sample")) {
             String page = html(get(path));
             assertNoSymbols(path, page);
             assertThat(page).contains("/images/icons.svg#i-");

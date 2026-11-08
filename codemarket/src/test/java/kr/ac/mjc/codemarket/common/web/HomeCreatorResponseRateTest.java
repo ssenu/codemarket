@@ -40,7 +40,7 @@ class HomeCreatorResponseRateTest extends IntegrationTestBase {
         testIssues.open(silentProduct, buyer, IssueType.QUESTION, "답이 없는 이슈");
         clock.advance(Duration.ofHours(73));
 
-        MvcResult result = mvc.perform(get("/")).andExpect(status().isOk()).andReturn();
+        MvcResult result = mvc.perform(get("/home")).andExpect(status().isOk()).andReturn();
 
         @SuppressWarnings("unchecked")
         Map<Long, Integer> rates = (Map<Long, Integer>) result.getModelAndView().getModel().get("sellerResponseRates");

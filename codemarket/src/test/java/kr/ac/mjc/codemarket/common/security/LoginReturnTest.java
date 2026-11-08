@@ -46,27 +46,27 @@ class LoginReturnTest extends IntegrationTestBase {
     @ParameterizedTest
     @ValueSource(strings = {"https://evil.example.com/", "//evil.example.com/", "/\\evil.example.com/", "javascript:alert(1)", "products/5"})
     void nextOutsideThisSiteIsIgnored(String next) throws Exception {
-        login(TestUsers.PASSWORD, next).andExpect(redirectedUrl("/")).andExpect(authenticated());
+        login(TestUsers.PASSWORD, next).andExpect(redirectedUrl("/home")).andExpect(authenticated());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"/api/products/1/versions/2/download", "/api", "/%2e/api/x", "/./api/x", "/../api/x", "/x?a={b}", "/x{y}",
             "/x\u0001y", "/x\ny", "/a b", "/a.b"})
     void apiControlAndTemplateLikePathsAreIgnored(String next) throws Exception {
-        login(TestUsers.PASSWORD, next).andExpect(redirectedUrl("/")).andExpect(authenticated());
+        login(TestUsers.PASSWORD, next).andExpect(redirectedUrl("/home")).andExpect(authenticated());
     }
 
     @Test
     void queryAndHashAreKeptButTooLongNextIsIgnored() throws Exception {
         login(TestUsers.PASSWORD, "/market?q=a&page=2#top").andExpect(redirectedUrl("/market?q=a&page=2#top"));
         login(TestUsers.PASSWORD, "/" + "a".repeat(499)).andExpect(redirectedUrl("/" + "a".repeat(499)));
-        login(TestUsers.PASSWORD, "/" + "a".repeat(500)).andExpect(redirectedUrl("/"));
+        login(TestUsers.PASSWORD, "/" + "a".repeat(500)).andExpect(redirectedUrl("/home"));
     }
 
     @Test
     void loggedInUserWithBracesInNextGetsHomeNotServerError() throws Exception {
         User user = testUsers.create("other@example.com", "회원");
-        mvc.perform(get("/login").param("next", "/x?a={b}").with(user(testUsers.principal(user)))).andExpect(redirectedUrl("/"));
+        mvc.perform(get("/login").param("next", "/x?a={b}").with(user(testUsers.principal(user)))).andExpect(redirectedUrl("/home"));
     }
 
     @Test
@@ -89,7 +89,7 @@ class LoginReturnTest extends IntegrationTestBase {
     void loggedInUserIsSentToNext() throws Exception {
         User user = testUsers.create("other@example.com", "회원");
         mvc.perform(get("/login").param("next", "/market").with(user(testUsers.principal(user)))).andExpect(redirectedUrl("/market"));
-        mvc.perform(get("/login").param("next", "//evil.example.com").with(user(testUsers.principal(user)))).andExpect(redirectedUrl("/"));
+        mvc.perform(get("/login").param("next", "//evil.example.com").with(user(testUsers.principal(user)))).andExpect(redirectedUrl("/home"));
     }
 
     @Test
@@ -107,7 +107,7 @@ class LoginReturnTest extends IntegrationTestBase {
         MockHttpSession session = new MockHttpSession();
         mvc.perform(get("/api/products/1/versions/2/download").session(session)).andExpect(status().isUnauthorized());
         mvc.perform(post("/login").session(session).param("email", EMAIL).param("password", TestUsers.PASSWORD).with(csrf()))
-                .andExpect(redirectedUrl("/"))
+                .andExpect(redirectedUrl("/home"))
                 .andExpect(authenticated());
     }
 

@@ -22,7 +22,7 @@ public class AuthPageController {
     public String login(@RequestParam(required = false) String next, @AuthenticationPrincipal UserPrincipal principal, Model model) {
         String safeNext = ReturnPath.sanitize(next);
         if (principal != null) {
-            return "redirect:" + (safeNext != null ? safeNext : "/");
+            return "redirect:" + (safeNext != null ? safeNext : "/home");
         }
         model.addAttribute("next", safeNext);
         return "auth/login";
@@ -31,7 +31,7 @@ public class AuthPageController {
     @GetMapping("/join")
     public String join(@AuthenticationPrincipal UserPrincipal principal, Model model) {
         if (principal != null) {
-            return "redirect:/";
+            return "redirect:/home";
         }
         model.addAttribute("emailVerificationRequired", properties.auth().emailVerificationRequired());
         return "auth/join";

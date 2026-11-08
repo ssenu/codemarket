@@ -17,7 +17,7 @@
 <header th:fragment="gnb(active)" id="gnb" class="gnb">
   <div class="container gnb-inner">
     <button type="button" class="icon-btn menu-toggle" aria-label="메뉴 열기" aria-controls="gnb-menu" aria-expanded="false" data-menu-toggle><th:block th:replace="~{layout/icons :: icon('menu')}"></th:block></button>
-    <a th:href="@{/}" class="logo"><span class="logo-mark">&lt;/&gt;</span><span th:text="${appName}">Codemarket</span></a>
+    <a th:href="@{/home}" class="logo"><span class="logo-mark">&lt;/&gt;</span><span th:text="${appName}">Codemarket</span></a>
     <nav class="gnb-menu" id="gnb-menu" aria-label="주 메뉴">
       <a th:href="@{/market}" th:classappend="${active == 'market'} ? 'active'">마켓</a>
       <a th:href="@{/outsourcing}" th:classappend="${active == 'outsourcing'} ? 'active'">외주</a>
@@ -79,10 +79,10 @@
   <div class="container">
     <div class="footer-grid">
       <div>
-        <a th:href="@{/}" class="logo mb-8"><span class="logo-mark">&lt;/&gt;</span><span th:text="${appName}">Codemarket</span></a>
+        <a th:href="@{/home}" class="logo mb-8"><span class="logo-mark">&lt;/&gt;</span><span th:text="${appName}">Codemarket</span></a>
         <p class="mt-8">소프트웨어를 사고, 팔고, 맡기는 가장 안전한 방법.</p>
       </div>
-      <div><h4>서비스</h4><ul><li><a th:href="@{/market}">마켓</a></li><li><a th:href="@{/outsourcing}">외주</a></li><li><a th:href="@{/ai/estimate}">AI 견적</a></li></ul></div>
+      <div><h4>서비스</h4><ul><li th:if="${currentUser == null}"><a th:href="@{/}">서비스 소개</a></li><li><a th:href="@{/market}">마켓</a></li><li><a th:href="@{/outsourcing}">외주</a></li><li><a th:href="@{/ai/estimate}">AI 견적</a></li></ul></div>
       <div><h4>판매자</h4><ul><li><a th:href="@{/seller}">판매자 센터</a></li><li><a th:href="@{/seller/products/new}">상품 등록</a></li><li><a th:href="@{/seller/settlements}">정산</a></li></ul></div>
       <div><h4>고객지원</h4><ul><li><a th:href="@{/policies/terms}">이용약관</a></li><li><a th:href="@{/policies/privacy}"><b>개인정보처리방침</b></a></li><li><a th:href="@{/policies/safe-trade}">안전거래 정책</a></li><li><a th:href="@{/policies/refund}">환불 정책</a></li></ul></div>
     </div>

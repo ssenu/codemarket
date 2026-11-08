@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class SecurityRulesTest extends IntegrationTestBase {
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/market", "/products/1", "/products/1/issues", "/products/1/issues/2",
+    @ValueSource(strings = {"/", "/home", "/market", "/products/1", "/products/1/issues", "/products/1/issues/2",
             "/ai/estimate", "/creators", "/creators/1", "/outsourcing", "/outsourcing/12", "/policies/terms",
             "/login", "/join", "/password/forgot", "/password/reset", "/files/1", "/css/style.css"})
     void anonymousCanOpenPublicPages(String path) throws Exception {
@@ -30,7 +30,7 @@ class SecurityRulesTest extends IntegrationTestBase {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/market"})
+    @ValueSource(strings = {"/", "/home", "/market"})
     void headOnPublicPagesIsNotRedirectedToLogin(String path) throws Exception {
         int status = mvc.perform(head(path)).andReturn().getResponse().getStatus();
         assertThat(status).isNotIn(301, 302, 401, 403);

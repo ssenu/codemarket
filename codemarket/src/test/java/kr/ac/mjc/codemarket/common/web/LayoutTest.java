@@ -57,7 +57,7 @@ class LayoutTest extends IntegrationTestBase {
         long roomId = outsourcing.requestRoom(client, seller, "미용실 예약 앱");
         long contractId = outsourcing.draftContract(roomId);
 
-        List<String> publicPages = List.of("/", "/market", "/products/" + product.getId(), "/products/" + product.getId() + "/issues",
+        List<String> publicPages = List.of("/", "/home", "/market", "/products/" + product.getId(), "/products/" + product.getId() + "/issues",
                 "/ai/estimate", "/creators/" + seller.getId(), "/outsourcing", "/login", "/join", "/password/forgot");
         for (String path : publicPages) {
             assertThat(StringUtils.countOccurrencesOf(page(get(path)), "<main")).as(path).isEqualTo(1);

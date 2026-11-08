@@ -12,7 +12,7 @@ import org.springframework.security.web.savedrequest.SavedRequest;
 import org.springframework.stereotype.Component;
 
 /**
- * 로그인 폼이 next(이 사이트의 경로)를 보내면 그곳으로, 아니면 로그인 전에 열려던 페이지나 홈으로 보낸다.
+ * 로그인 폼이 next(이 사이트의 경로)를 보내면 그곳으로, 아니면 로그인 전에 열려던 페이지나 홈(/home)으로 보낸다.
  * next는 공개 페이지에서 로그인이 필요한 버튼을 눌렀을 때 api.js가 붙인다.
  */
 @Component
@@ -23,14 +23,14 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
 
     public LoginSuccessHandler(LoginAttemptService loginAttempts) {
         this.loginAttempts = loginAttempts;
-        setDefaultTargetUrl("/");
+        setDefaultTargetUrl("/home");
         setRequestCache(requestCache);
     }
 
     /**
      * 필터 체인은 로그인 전에 열려던 GET을 /api/** 까지 모두 세션에 저장한다.
      * 그대로 따라가면 다른 사이트의 링크나 이미지가 낸 API 주소(다운로드 등)를 로그인 직후 사용자가 연 것처럼 실행하게 된다.
-     * 저장된 주소가 next와 같은 기준(ReturnPath)을 통과하지 못하면 지우고 기본 주소(/)로 보낸다.
+     * 저장된 주소가 next와 같은 기준(ReturnPath)을 통과하지 못하면 지우고 기본 주소(/home)로 보낸다.
      */
     private void dropUnsafeSavedRequest(HttpServletRequest request, HttpServletResponse response) {
         SavedRequest saved = requestCache.getRequest(request, response);

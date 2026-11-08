@@ -55,7 +55,7 @@ class AuthPagesTest extends IntegrationTestBase {
 
     @Test
     void homeShowsLoginLinksToAnonymous() throws Exception {
-        mvc.perform(get("/"))
+        mvc.perform(get("/home"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
                         containsString("name=\"_csrf\""),
@@ -68,7 +68,7 @@ class AuthPagesTest extends IntegrationTestBase {
     @Test
     void headerFollowsRoles() throws Exception {
         User buyer = testUsers.create("buyer@example.com", "구매회원");
-        mvc.perform(get("/").with(user(testUsers.principal(buyer))))
+        mvc.perform(get("/home").with(user(testUsers.principal(buyer))))
                 .andExpect(content().string(allOf(
                         containsString("구매회원"),
                         containsString("action=\"/logout\""),
@@ -76,17 +76,17 @@ class AuthPagesTest extends IntegrationTestBase {
                         not(containsString("href=\"/admin\"")))));
 
         User seller = testUsers.createSeller("seller@example.com", "판매회원");
-        mvc.perform(get("/").with(user(testUsers.principal(seller)))).andExpect(content().string(containsString("<b>판매자 센터</b>")));
+        mvc.perform(get("/home").with(user(testUsers.principal(seller)))).andExpect(content().string(containsString("<b>판매자 센터</b>")));
 
         User admin = testUsers.createAdmin("admin@example.com", "운영자");
-        mvc.perform(get("/").with(user(testUsers.principal(admin)))).andExpect(content().string(containsString("href=\"/admin\"")));
+        mvc.perform(get("/home").with(user(testUsers.principal(admin)))).andExpect(content().string(containsString("href=\"/admin\"")));
     }
 
     @Test
     void loggedInUserSkipsLoginAndJoin() throws Exception {
         User user = testUsers.create("user@example.com", "회원");
-        mvc.perform(get("/login").with(user(testUsers.principal(user)))).andExpect(redirectedUrl("/"));
-        mvc.perform(get("/join").with(user(testUsers.principal(user)))).andExpect(redirectedUrl("/"));
+        mvc.perform(get("/login").with(user(testUsers.principal(user)))).andExpect(redirectedUrl("/home"));
+        mvc.perform(get("/join").with(user(testUsers.principal(user)))).andExpect(redirectedUrl("/home"));
     }
 
     @Test

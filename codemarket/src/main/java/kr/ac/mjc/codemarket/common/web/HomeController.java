@@ -9,6 +9,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
+/** 홈(S01). 랜딩(/)의 "둘러보기"와 로고가 여기로 온다. */
 @Controller
 public class HomeController {
 
@@ -22,7 +23,7 @@ public class HomeController {
         this.issueStats = issueStats;
     }
 
-    @GetMapping("/")
+    @GetMapping("/home")
     public String home(Model model) {
         model.addAttribute("categories", market.categories());
         model.addAttribute("popularProducts", market.popularThisWeek(4));

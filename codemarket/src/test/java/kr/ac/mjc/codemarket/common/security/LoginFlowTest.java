@@ -44,7 +44,7 @@ class LoginFlowTest extends IntegrationTestBase {
     @Test
     void correctPasswordLogsIn() throws Exception {
         login(EMAIL, TestUsers.PASSWORD)
-                .andExpect(redirectedUrl("/"))
+                .andExpect(redirectedUrl("/home"))
                 .andExpect(authenticated().withUsername(EMAIL));
     }
 

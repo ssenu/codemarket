@@ -35,7 +35,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 public class SecurityConfig {
 
     private static final String[] PUBLIC_PAGES = {
-            "/", "/market", "/products/**", "/ai/estimate", "/creators", "/creators/*",
+            "/", "/home", "/market", "/products/**", "/ai/estimate", "/creators", "/creators/*",
             "/outsourcing", "/outsourcing/{id:\\d+}", "/policies/**",
             "/login", "/join", "/password/**", "/files/*",
             "/css/**", "/js/**", "/images/**", "/favicon.ico", "/error", "/error/**"

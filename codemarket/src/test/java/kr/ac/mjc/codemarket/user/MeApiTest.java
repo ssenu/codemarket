@@ -81,7 +81,7 @@ class MeApiTest extends IntegrationTestBase {
                         .content(json(Map.of("nickname", "민준이", "bio", "안녕하세요"))))
                 .andExpect(status().isOk());
 
-        mvc.perform(get("/").session(session)).andExpect(content().string(containsString("민준이")));
+        mvc.perform(get("/home").session(session)).andExpect(content().string(containsString("민준이")));
     }
 
     @Test

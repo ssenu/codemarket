@@ -39,7 +39,7 @@ class HomePageTest extends IntegrationTestBase {
     private TransactionTemplate tx;
 
     private Map<String, Object> model() throws Exception {
-        return mvc.perform(get("/")).andExpect(status().isOk()).andReturn().getModelAndView().getModel();
+        return mvc.perform(get("/home")).andExpect(status().isOk()).andReturn().getModelAndView().getModel();
     }
 
     @SuppressWarnings("unchecked")
@@ -113,7 +113,7 @@ class HomePageTest extends IntegrationTestBase {
         User seller = testUsers.createSeller("seller@example.com", "박지훈");
         Product product = testProducts.published(seller, "ExcelBot Pro", 29_000);
 
-        mvc.perform(get("/"))
+        mvc.perform(get("/home"))
                 .andExpect(content().string(allOf(
                         containsString("action=\"/market\""),
                         containsString("href=\"/market?category=AUTOMATION\""),
@@ -125,7 +125,7 @@ class HomePageTest extends IntegrationTestBase {
 
     @Test
     void emptySiteShowsFriendlyMessages() throws Exception {
-        mvc.perform(get("/"))
+        mvc.perform(get("/home"))
                 .andExpect(content().string(allOf(
                         containsString("아직 공개된 상품이 없습니다."),
                         containsString("외주를 받는 제작자가 아직 없습니다."))));

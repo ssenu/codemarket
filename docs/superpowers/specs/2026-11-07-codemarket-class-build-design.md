@@ -445,7 +445,8 @@ P01은 조회 전용이다.
 
 | 화면 | URL | 권한 | 담당 |
 |---|---|---|---|
-| S01 홈 | `/` | 공개 | 본인 |
+| S00 랜딩 (신규) | `/` | 공개. 로그인하면 `/home`으로 | 본인 |
+| S01 홈 | `/home` | 공개 | 본인 |
 | S02 로그인·가입 | `/login`, `/join` | 공개 | 본인 |
 | 비밀번호 찾기 (신규) | `/password/forgot`, `/password/reset?token=` | 공개 | 본인 |
 | M01 마켓 | `/market` | 공개 | 본인 |
@@ -469,6 +470,8 @@ P01은 조회 전용이다.
 | P03 정산 | `/seller/settlements` | 판매자 | 팀원 2 |
 | X01 관리자 | `/admin` | 관리자 | 팀원 3 |
 | 정책 안내 | `/policies/{terms,privacy,refund,safe-trade}` | 공개 | 팀원 1 |
+
+랜딩 설계는 docs/superpowers/specs/2026-11-08-landing-page-design.md.
 
 ### 8.2 API
 
@@ -494,7 +497,7 @@ P01은 조회 전용이다.
 ### 8.3 권한 구조
 
 1. **URL 규칙(`SecurityConfig`):** 아래 공개 목록만 열어 두고 나머지는 로그인을 요구한다. `/seller/**`와 `/api/seller/**`는 판매자, `/admin/**`와 `/api/admin/**`는 관리자만 접근한다. 팀원이 새 URL을 만들어도 로그인 없이는 열리지 않는다.
-   - 공개 페이지(GET, HEAD): `/`, `/market`, `/products/**`, `/ai/estimate`, `/creators`, `/creators/{id}`, `/outsourcing`, `/outsourcing/{숫자}`, `/policies/**`, `/login`, `/join`, `/password/**`, `/files/{id}`, `/css/**`, `/js/**`, `/images/**`, `/favicon.ico`, `/error/**`
+   - 공개 페이지(GET, HEAD): `/`, `/home`, `/market`, `/products/**`, `/ai/estimate`, `/creators`, `/creators/{id}`, `/outsourcing`, `/outsourcing/{숫자}`, `/policies/**`, `/login`, `/join`, `/password/**`, `/files/{id}`, `/css/**`, `/js/**`, `/images/**`, `/favicon.ico`, `/error/**`
    - 공개 API: `POST /api/auth/**`, `POST /api/ai/estimates`, `GET /api/products/{id}/reviews`, `GET /api/sellers/{id}/reviews`
 2. **당사자 확인(서비스):** `contractService.getForParty(id, me)`처럼 조회 단계에서 확인한다. 남의 비공개 자원은 존재 여부를 숨기도록 404로 응답한다.
 

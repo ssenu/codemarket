@@ -143,7 +143,7 @@ class DownloadFailurePageTest extends IntegrationTestBase {
         assertThat(session.getAttribute("SPRING_SECURITY_SAVED_REQUEST")).isNotNull();
 
         mvc.perform(post("/login").session(session).param("email", "buyer@example.com").param("password", TestUsers.PASSWORD).with(csrf()))
-                .andExpect(redirectedUrl("/"));
+                .andExpect(redirectedUrl("/home"));
         assertThat(orders.findById(orderId).orElseThrow().getStatus()).isEqualTo(OrderStatus.PAID);
     }
 

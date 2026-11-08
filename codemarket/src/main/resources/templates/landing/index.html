@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('소개', null)}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('landing')}"></header>
+<main class="landing">
+  <section class="landing-hero">
+    <div class="container landing-hero-inner">
+      <div class="landing-copy">
+        <h1>소프트웨어를 사고, 맡기는<br>가장 안전한 방법</h1>
+        <p class="landing-lede">만들어진 프로그램은 바로 사고, 없으면 개발자에게 맡기세요. 대금은 결과를 확인하고 승인할 때마다 넘어갑니다.</p>
+        <div class="landing-cta">
+          <a th:href="@{/home}" class="btn btn-primary btn-lg">둘러보기</a>
+          <a href="#safety" class="btn btn-outline btn-lg">안전한 이유 보기</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+</body>
+</html>
