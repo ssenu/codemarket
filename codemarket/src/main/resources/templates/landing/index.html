@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout/fragments :: head('소개', null)}"></head>
+<head th:replace="~{layout/fragments :: head('소개', '/css/landing.css')}"></head>
 <body>
 <header th:replace="~{layout/fragments :: gnb('landing')}"></header>
 <main class="landing">
@@ -13,6 +13,119 @@
           <a th:href="@{/home}" class="btn btn-primary btn-lg">둘러보기</a>
           <a href="#safety" class="btn btn-outline btn-lg">안전한 이유 보기</a>
         </div>
+      </div>
+      <div class="landing-art">
+        <figure class="landing-chat" data-landing-chat>
+          <figcaption class="visually-hidden">외주 채팅 예시: 요청부터 1단계 지급까지</figcaption>
+          <div class="landing-chat-top">
+            <span class="landing-chat-avatar" aria-hidden="true">지</span>
+            <div class="landing-chat-who"><b>지훈</b><span>엑셀 주문 정리 자동화</span></div>
+            <span class="landing-chat-sample">예시</span>
+          </div>
+          <div class="landing-chat-body">
+            <p class="landing-msg landing-msg-me" data-step="1">매일 받는 주문 엑셀을 거래처별 파일로 나눠 주는 프로그램이 필요해요.</p>
+            <div class="landing-slot">
+              <p class="landing-typing" data-step="2" aria-hidden="true"><span></span><span></span><span></span></p>
+              <p class="landing-msg" data-step="3">가능해요. 견적 카드 보내 드릴게요.</p>
+            </div>
+            <div class="landing-quote" data-step="4">
+              <div class="landing-quote-head"><th:block th:replace="~{layout/icons :: icon('clipboard')}"></th:block><b>견적</b><span class="landing-quote-sum">900,000원 · 3주</span></div>
+              <ol>
+                <li><span>1. 요구사항 정리</span><span>200,000원</span></li>
+                <li><span>2. 기능 개발</span><span>500,000원</span></li>
+                <li><span>3. 테스트·납품</span><span>200,000원</span></li>
+              </ol>
+              <p class="landing-quote-ok" data-step="5"><th:block th:replace="~{layout/icons :: icon('check')}"></th:block>수락함</p>
+            </div>
+            <p class="landing-note" data-step="6"><th:block th:replace="~{layout/icons :: icon('file-text')}"></th:block>계약서가 만들어졌어요</p>
+            <p class="landing-note landing-note-lock" data-step="7"><th:block th:replace="~{layout/icons :: icon('lock')}"></th:block>900,000원 보관 중</p>
+            <p class="landing-note landing-note-done" data-step="8"><th:block th:replace="~{layout/icons :: icon('check')}"></th:block>1단계 승인, 200,000원 지급</p>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="container landing-section">
+    <h2 class="landing-h2">사거나, 맡기거나, 먼저 알아보거나</h2>
+    <div class="landing-ways">
+      <article class="card landing-way">
+        <th:block th:replace="~{layout/icons :: iconc('cart', 'icon-lg')}"></th:block>
+        <h3>만들어진 프로그램 사기</h3>
+        <p>소스코드나 실행 파일을 바로 내려받고, 새 버전이 나오면 계속 받습니다.</p>
+        <a th:href="@{/market}" class="landing-link">마켓 보기 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
+      </article>
+      <article class="card landing-way">
+        <th:block th:replace="~{layout/icons :: iconc('send', 'icon-lg')}"></th:block>
+        <h3>없는 프로그램 맡기기</h3>
+        <p>요청서를 올리면 제작자들이 제안합니다. 채팅으로 조율하고 견적 카드를 수락하면 계약서가 만들어집니다.</p>
+        <a th:href="@{/outsourcing}" class="landing-link">외주 게시판 보기 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
+      </article>
+      <article class="card landing-way">
+        <th:block th:replace="~{layout/icons :: iconc('ai', 'icon-lg')}"></th:block>
+        <h3>얼마 드는지 먼저 알아보기</h3>
+        <p>만들고 싶은 것을 설명하면 예상 금액과 기간, 비슷한 상품, 맞는 제작자를 알려 줍니다.</p>
+        <a th:href="@{/ai/estimate}" class="landing-link">AI 견적 받기 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
+      </article>
+    </div>
+  </section>
+
+  <section class="container landing-section" id="safety">
+    <h2 class="landing-h2">이런 걱정, 이렇게 막습니다</h2>
+    <div class="landing-worries">
+      <div class="landing-worry">
+        <th:block th:replace="~{layout/icons :: iconc('lock', 'icon-lg')}"></th:block>
+        <div><h3>돈부터 보냈는데 연락이 끊기면?</h3><p>대금은 사이트가 보관합니다. 단계마다 결과를 확인하고 승인해야 그 단계 금액만 제작자에게 넘어갑니다.</p></div>
+      </div>
+      <div class="landing-worry">
+        <th:block th:replace="~{layout/icons :: iconc('coins', 'icon-lg')}"></th:block>
+        <div><h3>얼마가 적당한지 모르겠다면?</h3><p>AI 견적으로 예상 금액과 기간을 먼저 보고, 제작자의 견적 카드에서 단계별 금액을 비교하세요.</p></div>
+      </div>
+      <div class="landing-worry">
+        <th:block th:replace="~{layout/icons :: iconc('bug', 'icon-lg')}"></th:block>
+        <div><h3>산 뒤에 버그가 나면?</h3><p>상품마다 이슈 게시판이 있습니다. 버그와 질문을 남기면 판매자가 답하고, 판매자의 이슈 응답률이 공개됩니다.</p></div>
+      </div>
+      <div class="landing-worry">
+        <th:block th:replace="~{layout/icons :: iconc('chat', 'icon-lg')}"></th:block>
+        <div><h3>밖에서 거래하자고 하면?</h3><p>채팅에 적힌 전화번호, 이메일, 오픈채팅 링크는 자동으로 가려집니다. 보호받는 거래는 사이트 안에서만 이뤄집니다.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container landing-section">
+    <h2 class="landing-h2">파는 사람과 제작자에게도</h2>
+    <p class="landing-sub">만든 프로그램을 팔고, 외주를 받고, 산 사람을 끝까지 돕는 데 필요한 도구가 있습니다.</p>
+    <ul class="landing-tools">
+      <li>
+        <th:block th:replace="~{layout/icons :: iconc('tag', 'icon-lg')}"></th:block>
+        <h3>등급별로 팔기</h3>
+        <p>개인용·상업용·확장처럼 라이선스 등급마다 가격을 정하고, 새 버전을 올리면 산 사람이 바로 받습니다.</p>
+      </li>
+      <li>
+        <th:block th:replace="~{layout/icons :: iconc('file-text', 'icon-lg')}"></th:block>
+        <h3>외주 받기</h3>
+        <p>요청 게시판에서 제안하고, 단계마다 납품해 승인된 만큼 받습니다. 의뢰자가 7일 안에 답하지 않으면 자동으로 승인됩니다.</p>
+      </li>
+      <li>
+        <th:block th:replace="~{layout/icons :: iconc('inbox', 'icon-lg')}"></th:block>
+        <h3>산 사람 돕기</h3>
+        <p>버그와 질문을 이슈로 한곳에서 관리합니다.</p>
+      </li>
+      <li>
+        <th:block th:replace="~{layout/icons :: iconc('coins', 'icon-lg')}"></th:block>
+        <h3>정산 확인</h3>
+        <p>판매와 외주 수입을 판매자 센터에서 확인합니다.</p>
+      </li>
+    </ul>
+    <a th:href="@{/me#settings}" class="btn btn-outline">판매자로 시작하기</a>
+  </section>
+
+  <section class="landing-end">
+    <div class="container">
+      <h2 class="landing-h2">필요한 소프트웨어, 여기서 찾아보세요</h2>
+      <div class="landing-cta">
+        <a th:href="@{/home}" class="btn btn-primary btn-lg">둘러보기</a>
+        <a th:href="@{/join}" class="btn btn-outline btn-lg">회원가입</a>
       </div>
     </div>
   </section>

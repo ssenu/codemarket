@@ -14,6 +14,7 @@ import kr.ac.mjc.codemarket.support.IntegrationTestBase;
 import kr.ac.mjc.codemarket.user.model.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.util.StringUtils;
 
 /** 랜딩(/)과 홈(/home)의 주소와 이동. */
 class LandingPageTest extends IntegrationTestBase {
@@ -63,5 +64,39 @@ class LandingPageTest extends IntegrationTestBase {
         User member = testUsers.create("member@example.com", "회원");
         mvc.perform(post("/logout").with(csrf()).with(user(testUsers.principal(member))))
                 .andExpect(redirectedUrl("/"));
+    }
+
+    @Test
+    void landingExplainsTheServiceAndLinksIntoIt() throws Exception {
+        String page = html(get("/"));
+        assertThat(page)
+                .contains("/css/landing.css")
+                .contains("사거나, 맡기거나, 먼저 알아보거나", "만들어진 프로그램 사기", "없는 프로그램 맡기기", "얼마 드는지 먼저 알아보기")
+                .contains("href=\"/market\"", "href=\"/outsourcing\"", "href=\"/ai/estimate\"")
+                .contains("id=\"safety\"", "이런 걱정, 이렇게 막습니다", "돈부터 보냈는데 연락이 끊기면?", "얼마가 적당한지 모르겠다면?",
+                        "산 뒤에 버그가 나면?", "밖에서 거래하자고 하면?")
+                .contains("파는 사람과 제작자에게도", "등급별로 팔기", "외주 받기", "산 사람 돕기", "정산 확인", "href=\"/me#settings\"")
+                .contains("필요한 소프트웨어, 여기서 찾아보세요", "<a href=\"/join\" class=\"btn btn-outline btn-lg\">회원가입</a>");
+    }
+
+    @Test
+    void theChatSceneIsDrawnInItsFinalStateAndMarkedAsAnExample() throws Exception {
+        String page = html(get("/"));
+        assertThat(page)
+                .contains("data-landing-chat", "외주 채팅 예시: 요청부터 1단계 지급까지", ">예시<")
+                .contains("매일 받는 주문 엑셀을 거래처별 파일로 나눠 주는 프로그램이 필요해요.", "가능해요. 견적 카드 보내 드릴게요.")
+                .contains("900,000원 · 3주", "1. 요구사항 정리", "2. 기능 개발", "3. 테스트·납품", "수락함")
+                .contains("계약서가 만들어졌어요", "900,000원 보관 중", "1단계 승인, 200,000원 지급");
+        for (int step = 1; step <= 8; step++) {
+            assertThat(page).contains("data-step=\"" + step + "\"");
+        }
+        assertThat(StringUtils.countOccurrencesOf(page, "data-step=")).isEqualTo(8);
+        assertThat(StringUtils.countOccurrencesOf(page, "<main")).isEqualTo(1);
+        assertThat(StringUtils.countOccurrencesOf(page, "<h1")).isEqualTo(1);
+    }
+
+    @Test
+    void landingStylesAreServedToEveryone() throws Exception {
+        mvc.perform(get("/css/landing.css")).andExpect(status().isOk());
     }
 }

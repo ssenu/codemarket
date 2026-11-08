@@ -1,0 +1,100 @@
+/* 랜딩(/) 전용. 색·글꼴·모서리는 style.css 변수를 쓴다. 기준 시안: 밝은 배경 + 채팅 창 뒤 빛 번짐("강하게") + 남색 창 머리. */
+
+/* ---------- 첫 화면 ---------- */
+.landing-hero { position: relative; overflow: hidden; background: #f8faff; border-bottom: 1px solid var(--border); }
+[data-theme="dark"] .landing-hero { background: var(--bg); }
+.landing-hero-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; padding-top: 72px; padding-bottom: 80px; }
+.landing-copy { position: relative; z-index: 1; }
+.landing-hero h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.25; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 16px; }
+.landing-lede { font-size: 17px; color: var(--text-2); max-width: 30em; margin-bottom: 28px; }
+.landing-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* 빛 번짐: 채팅 열 뒤에 깔고 창을 따라 움직인다. 글(.landing-copy)과 창은 z-index 1로 빛 위에 둔다. */
+.landing-art { position: relative; }
+.landing-art::before {
+  content: ""; position: absolute; inset: -140px -160px -140px -200px; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(480px 380px at 63% 18%, rgba(99, 102, 241, .70), transparent 70%),
+    radial-gradient(460px 360px at 29% 73%, rgba(59, 130, 246, .58), transparent 70%),
+    radial-gradient(380px 320px at 89% 76%, rgba(16, 185, 129, .52), transparent 70%);
+}
+[data-theme="dark"] .landing-art::before {
+  background:
+    radial-gradient(480px 380px at 63% 18%, rgba(99, 102, 241, .55), transparent 70%),
+    radial-gradient(460px 360px at 29% 73%, rgba(59, 130, 246, .44), transparent 70%),
+    radial-gradient(380px 320px at 89% 76%, rgba(16, 185, 129, .38), transparent 70%);
+}
+
+/* ---------- 채팅 창 ---------- */
+.landing-chat { position: relative; z-index: 1; margin: 0; background: #fff; border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 18px 40px rgba(30, 58, 138, .18); overflow: hidden; font-size: 14px; }
+.landing-chat-top { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #1e3a8a; color: #fff; }
+.landing-chat-avatar { width: 32px; height: 32px; flex: none; border-radius: 999px; background: #fff; color: #1e3a8a; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.landing-chat-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.landing-chat-who b { font-size: 14px; }
+.landing-chat-who span { font-size: 12px; color: #c7d6ff; }
+.landing-chat-sample { margin-left: auto; padding: 2px 10px; border-radius: 999px; background: rgba(255, 255, 255, .16); color: #fff; font-size: 12px; font-weight: 600; }
+.landing-chat-body { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--bg-subtle); }
+.landing-msg { max-width: 82%; padding: 9px 12px; background: #fff; border: 1px solid var(--border); border-radius: 14px 14px 14px 4px; }
+.landing-msg-me { align-self: flex-end; background: #1e3a8a; border-color: #1e3a8a; color: #fff; border-radius: 14px 14px 4px 14px; }
+/* 입력 중 표시는 상대 말(step 3) 자리에 겹쳐 그려 재생 중에 창 높이가 바뀌지 않게 한다. 정적 상태에서는 보이지 않는다. */
+.landing-slot { position: relative; display: flex; flex-direction: column; }
+.landing-typing { display: none; position: absolute; top: 0; left: 0; gap: 4px; padding: 13px 14px; background: #fff; border: 1px solid var(--border); border-radius: 14px 14px 14px 4px; }
+.landing-typing span { width: 6px; height: 6px; border-radius: 999px; background: var(--text-3); }
+.landing-quote { max-width: 88%; padding: 12px 14px; background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+.landing-quote-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.landing-quote-sum { margin-left: auto; font-weight: 700; color: #1e3a8a; }
+.landing-quote ol { list-style: none; display: grid; gap: 4px; font-size: 13px; color: var(--text-2); }
+.landing-quote li { display: flex; justify-content: space-between; gap: 12px; }
+.landing-quote-ok { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--success); }
+.landing-note { align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: #fff; border: 1px solid var(--border); border-radius: 999px; font-size: 13px; color: var(--text-2); }
+.landing-note-lock { color: #1e3a8a; background: var(--primary-50); border-color: #c7d6ff; font-weight: 600; }
+.landing-note-done { color: var(--success); background: #ecfdf5; border-color: #a7f3d0; font-weight: 600; }
+
+[data-theme="dark"] .landing-chat { background: #0f172a; border-color: #1e293b; box-shadow: 0 18px 40px rgba(0, 0, 0, .45); }
+[data-theme="dark"] .landing-chat-body { background: #0f172a; }
+[data-theme="dark"] .landing-msg,
+[data-theme="dark"] .landing-typing,
+[data-theme="dark"] .landing-quote,
+[data-theme="dark"] .landing-note { background: #111c33; border-color: #1e293b; }
+[data-theme="dark"] .landing-msg-me { background: #1d4ed8; border-color: #1d4ed8; }
+[data-theme="dark"] .landing-quote-sum { color: #93b4ff; }
+[data-theme="dark"] .landing-quote-ok { color: #34d399; }
+[data-theme="dark"] .landing-note-lock { color: #93b4ff; background: #172554; border-color: #1e3a8a; }
+[data-theme="dark"] .landing-note-done { color: #34d399; background: #052e22; border-color: #065f46; }
+
+/* ---------- 아래 섹션 ---------- */
+.landing-section { padding-top: 72px; }
+.landing-h2 { font-size: 26px; font-weight: 800; line-height: 1.35; letter-spacing: -0.02em; margin-bottom: 24px; }
+.landing-sub { max-width: 40em; margin: -12px 0 24px; color: var(--text-2); }
+.landing-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.landing-way { display: flex; flex-direction: column; gap: 10px; padding: 24px; }
+.landing-way h3, .landing-worry h3 { font-size: 17px; font-weight: 700; }
+.landing-way p { flex: 1; font-size: 14px; color: var(--text-2); }
+.landing-way > .icon-lg, .landing-worry > .icon-lg, .landing-tools .icon-lg { color: var(--primary); }
+.landing-link { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--primary); }
+.landing-link:hover { text-decoration: underline; }
+#safety { scroll-margin-top: 88px; }
+.landing-worries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+.landing-worry { display: flex; gap: 16px; padding: 24px 0; border-top: 1px solid var(--border); }
+.landing-worry h3 { margin-bottom: 6px; }
+.landing-worry p { color: var(--text-2); }
+.landing-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin-bottom: 28px; }
+.landing-tools li { display: flex; flex-direction: column; gap: 8px; }
+.landing-tools h3 { font-size: 16px; font-weight: 700; }
+.landing-tools p { font-size: 14px; color: var(--text-2); }
+.landing-end { margin-top: 80px; padding: 64px 0; background: var(--bg-subtle); border-top: 1px solid var(--border); text-align: center; }
+.landing-end .landing-cta { justify-content: center; }
+
+/* ---------- 좁은 화면 ---------- */
+@media (max-width: 960px) {
+  .landing-hero-inner { grid-template-columns: minmax(0, 1fr); padding-top: 48px; padding-bottom: 56px; }
+  .landing-art { width: 100%; max-width: 520px; margin: 0 auto; }
+  .landing-ways { grid-template-columns: minmax(0, 1fr); }
+  .landing-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .landing-worries, .landing-tools { grid-template-columns: minmax(0, 1fr); }
+  .landing-section { padding-top: 48px; }
+  .landing-h2 { font-size: 22px; }
+  .landing-end { margin-top: 56px; padding: 48px 0; }
+}
