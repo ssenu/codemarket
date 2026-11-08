@@ -274,7 +274,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!body || sendButton.disabled) return;
     await api.busy(sendButton, async () => {
       await api.post(`/api/chat/rooms/${roomId}/messages`, { body });
-      if (text.value === raw) text.value = ""; // 보내는 동안 더 쓴 글은 지우지 않는다
+      if (text.value === raw) {
+        text.value = ""; // 보내는 동안 더 쓴 글은 지우지 않는다
+        fitText();
+      }
       await afterSend();
     });
     // 보낸 뒤 가져오기(afterSend)에서 멈췄으면 busy의 finally가 버튼을 다시 켰으므로 다시 막는다.
@@ -285,9 +288,19 @@ document.addEventListener("DOMContentLoaded", () => {
     e.preventDefault();
     sendText();
   });
-  // Enter로 보내고 Shift+Enter로 줄을 바꾼다. 한글을 조합하는 중의 Enter는 보내지 않는다.
+  // 입력칸 높이를 내용에 맞추고(최대 120px) 비우면 원래 높이로 돌린다.
+  function fitText() {
+    if (!text) return;
+    text.style.height = "auto";
+    if (text.value) text.style.height = Math.min(text.scrollHeight, 120) + "px";
+    else text.style.height = "";
+  }
+  text?.addEventListener("input", fitText);
+  // PC는 Enter로 보내고 Shift+Enter로 줄을 바꾼다. 한글을 조합하는 중의 Enter는 보내지 않는다.
+  // 터치 기기는 Enter가 줄바꿈이고 보내기 버튼으로 보낸다.
+  const touch = window.matchMedia("(pointer: coarse)");
   text?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+    if (e.key === "Enter" && !touch.matches && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
       sendText();
     }

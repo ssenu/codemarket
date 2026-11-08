@@ -54,7 +54,7 @@
 
     <form class="chat-input" id="chat-form" th:if="${room.counterpartActive}">
       <label class="icon-btn chat-attach" title="파일 첨부 (최대 100MB)"><th:block th:replace="~{layout/icons :: icon('paperclip')}"></th:block><input type="file" id="chat-file" class="visually-hidden" aria-label="파일 첨부"></label>
-      <textarea id="chat-text" class="input chat-text" rows="1" maxlength="2000" placeholder="메시지를 입력하세요" aria-label="메시지"></textarea>
+      <textarea id="chat-text" class="input chat-text" rows="1" enterkeyhint="enter" maxlength="2000" placeholder="메시지를 입력하세요" aria-label="메시지"></textarea>
       <button type="submit" class="btn btn-primary" id="chat-send">전송</button>
     </form>
     <div class="chat-input chat-closed small muted" th:unless="${room.counterpartActive}">탈퇴한 회원에게는 메시지를 보낼 수 없습니다.</div>

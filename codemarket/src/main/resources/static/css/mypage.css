@@ -5,7 +5,8 @@
 
 /* 좁은 화면: 위 탭이 같은 메뉴라 옆 메뉴는 숨기고, 프로필 카드는 한 줄로 줄인다. */
 @media (max-width: 960px) {
-  .layout-sidebar > aside .side-nav { display: none; }
+  /* 위 탭과 겹치는 링크만 숨기고, 탭에 없는 "내 상품 관리" 링크(판매자)는 남긴다. */
+  .layout-sidebar > aside .side-nav .side-title, .layout-sidebar > aside .side-nav a[href^="#"] { display: none; }
   .layout-sidebar > aside .card { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 0; }
   .layout-sidebar > aside .card .mt-16 { margin-top: 0; }
 }

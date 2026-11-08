@@ -116,6 +116,17 @@ window.icon = function (name, cls) {
       });
     });
 
+    // 모바일 메뉴를 닫는다. 열려 있었으면 true.
+    function closeMenu() {
+      const gnb = document.getElementById("gnb");
+      const toggle = document.querySelector("[data-menu-toggle]");
+      const was = Boolean(gnb?.classList.contains("menu-open"));
+      gnb?.classList.remove("menu-open");
+      toggle?.setAttribute("aria-expanded", "false");
+      toggle?.setAttribute("aria-label", "메뉴 열기");
+      return was;
+    }
+
     document.addEventListener("click", (e) => {
       const t = e.target;
       if (t.closest("[data-theme-toggle]")) {
@@ -131,13 +142,17 @@ window.icon = function (name, cls) {
         gnb?.classList.remove("search-open");
         document.querySelector("[data-search-toggle]")?.setAttribute("aria-expanded", "false");
         menuToggle.setAttribute("aria-expanded", String(Boolean(open)));
+        menuToggle.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
+      } else if (document.getElementById("gnb")?.classList.contains("menu-open")
+          && (!t.closest("#gnb") || t.closest(".gnb-menu a"))) {
+        // 헤더 밖이나 메뉴 안 링크를 누르면 메뉴를 닫는다.
+        closeMenu();
       }
       const searchToggle = t.closest("[data-search-toggle]");
       if (searchToggle) {
         const gnb = document.getElementById("gnb");
         const open = gnb?.classList.toggle("search-open");
-        gnb?.classList.remove("menu-open");
-        document.querySelector("[data-menu-toggle]")?.setAttribute("aria-expanded", "false");
+        closeMenu();
         searchToggle.setAttribute("aria-expanded", String(Boolean(open)));
         if (open) gnb.querySelector(".gnb-search input")?.focus();
       }
@@ -174,6 +189,7 @@ window.icon = function (name, cls) {
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
       if (e.key === "Escape") closeSheets();
+      if (e.key === "Escape" && closeMenu()) document.querySelector("[data-menu-toggle]")?.focus();
     });
   });
 })();

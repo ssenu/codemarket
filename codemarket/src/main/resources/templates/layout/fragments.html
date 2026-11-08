@@ -16,7 +16,7 @@
 
 <header th:fragment="gnb(active)" id="gnb" class="gnb">
   <div class="container gnb-inner">
-    <button type="button" class="icon-btn menu-toggle" aria-label="메뉴 열기" aria-controls="gnb-menu" aria-expanded="false" data-menu-toggle><th:block th:replace="~{layout/icons :: icon('menu')}"></th:block></button>
+    <button type="button" class="icon-btn menu-toggle" aria-label="메뉴 열기" aria-controls="gnb-menu" aria-expanded="false" data-menu-toggle><th:block th:replace="~{layout/icons :: iconc('menu', 'menu-icon-open')}"></th:block><th:block th:replace="~{layout/icons :: iconc('x', 'menu-icon-close')}"></th:block></button>
     <a th:href="@{/home}" class="logo"><span class="logo-mark">&lt;/&gt;</span><span th:text="${appName}">Codemarket</span></a>
     <nav class="gnb-menu" id="gnb-menu" aria-label="주 메뉴">
       <a th:href="@{/market}" th:classappend="${active == 'market'} ? 'active'">마켓</a>

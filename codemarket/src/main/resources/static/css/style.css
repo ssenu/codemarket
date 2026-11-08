@@ -483,6 +483,11 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
   .gnb-menu { display: none; position: absolute; top: 64px; left: 0; right: 0; background: var(--bg); border-bottom: 1px solid var(--border); flex-direction: column; padding: 8px 16px 16px; }
   .gnb.menu-open .gnb-menu { display: flex; }
   .menu-toggle { display: grid; }
+  .menu-toggle .menu-icon-close, .gnb.menu-open .menu-toggle .menu-icon-open { display: none; }
+  .gnb.menu-open .menu-toggle .menu-icon-close { display: block; }
+  /* 메뉴가 열리면 헤더 아래를 어둡게 한다. .gnb의 backdrop-filter가 fixed 자손의 기준이 되므로 body에 둔다. */
+  body:has(.gnb.menu-open)::after { content: ""; position: fixed; inset: 64px 0 0; background: rgba(15, 23, 42, .4); z-index: 49; }
+  body:has(.gnb.menu-open) { overflow: hidden; }
   .gnb-inner { gap: 6px; }
   .logo { font-size: 17px; margin-right: auto; }
   .gnb-actions { gap: 0; }

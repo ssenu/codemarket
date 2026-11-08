@@ -69,7 +69,7 @@ class ChatPageTest extends IntegrationTestBase {
 
         assertThat(html).contains("data-room-id=\"" + roomId + "\"", "/js/chat.js", "/css/chat.css", "이서연", "요청 · 미용실 예약 앱",
                         "#i-file-text", "</svg> 외주 요청서", "미용실 예약 앱 요구사항", "웹 · 예산 ₩1,000,000 ~ ₩2,000,000 · 모집 중",
-                        "계약 결제 전에는 전화번호, 이메일, 계좌번호, 메신저 ID가 자동으로 가려집니다.", "id=\"chat-form\"", "maxlength=\"2000\"",
+                        "계약 결제 전에는 전화번호, 이메일, 계좌번호, 메신저 ID가 자동으로 가려집니다.", "id=\"chat-form\"", "maxlength=\"2000\"", "enterkeyhint=\"enter\"",
                         "href=\"/chat/" + roomId + "\"", "미용실 예약 앱 · 협의 중", "박지훈", "문의", "href=\"/creators/" + seller.getId() + "\"",
                         "제작자가 견적을 보내면")
                 .containsPattern("class=\"conv active\"[^>]*href=\"/chat/" + roomId + "\"|href=\"/chat/" + roomId + "\"[^>]*class=\"conv active\"");
