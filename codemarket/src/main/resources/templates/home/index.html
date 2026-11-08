@@ -67,7 +67,7 @@
           </div>
           <div class="row wrap"><span class="tag" th:each="tech : ${s.techStack}" th:text="${tech}">Python</span></div>
           <div class="stat-row">
-            <span th:if="${s.ratingAvg != null}"><th:block th:replace="~{layout/icons :: icon('star')}"></th:block> <b th:text="${s.ratingAvg}">4.9</b></span>
+            <span th:if="${s.ratingAvg != null}"><th:block th:replace="~{layout/icons :: iconc('star', 'icon-fill')}"></th:block> <span class="visually-hidden">평점 </span><b th:text="${s.ratingAvg}">4.9</b></span>
             <span>상품 <b th:text="${s.productCount}">6</b>개</span>
             <span>판매 <b th:text="${#numbers.formatInteger(s.salesCount, 1, 'COMMA')}">2,140</b>건</span>
             <span th:if="${sellerResponseRates[s.userId] != null}">이슈 응답 <b th:text="${sellerResponseRates[s.userId]} + '%'">98%</b></span>

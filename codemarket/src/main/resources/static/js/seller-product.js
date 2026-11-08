@@ -56,7 +56,8 @@ function productForm(form) {
   function mark(name, done, count) {
     const item = document.querySelector(`[data-check="${name}"]`);
     item.classList.toggle("done", Boolean(done));
-    if (count !== undefined) item.querySelector("span").textContent = count;
+    item.querySelector("[data-state]").textContent = done ? "완료" : "남음";
+    if (count !== undefined) item.querySelector("[data-count]").textContent = count;
   }
 
   // 미리보기 카드, 글자 수, 체크리스트를 입력에 맞춰 바꾼다.

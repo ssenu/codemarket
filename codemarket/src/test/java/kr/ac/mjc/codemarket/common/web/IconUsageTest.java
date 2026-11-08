@@ -22,23 +22,36 @@ import kr.ac.mjc.codemarket.issue.model.IssueType;
 import kr.ac.mjc.codemarket.market.dto.ProductOptions;
 import kr.ac.mjc.codemarket.market.model.Product;
 import kr.ac.mjc.codemarket.market.model.ProductCategory;
+import kr.ac.mjc.codemarket.outsourcing.model.Contract;
+import kr.ac.mjc.codemarket.outsourcing.model.Delivery;
+import kr.ac.mjc.codemarket.outsourcing.model.Milestone;
+import kr.ac.mjc.codemarket.outsourcing.repository.ContractRepository;
+import kr.ac.mjc.codemarket.outsourcing.repository.DeliveryRepository;
 import kr.ac.mjc.codemarket.support.IntegrationTestBase;
 import kr.ac.mjc.codemarket.support.TestOutsourcing;
 import kr.ac.mjc.codemarket.user.model.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionTemplate;
+import java.time.LocalDateTime;
 
 /** SVG 아이콘 세트: 화면에 이모지가 남지 않았고, 코드가 쓰는 아이콘 이름이 모두 icons.svg에 있다. */
 class IconUsageTest extends IntegrationTestBase {
 
-    /** 이모지와 장식 기호(→ ← ★ ✓ ⚠ ● ○ ✕ 등)가 든 글자 범위. */
-    private static final Pattern SYMBOLS = Pattern.compile("[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{2B00}-\\x{2BFF}\\x{25A0}-\\x{25FF}\\x{2190}-\\x{21FF}\\x{FE0F}]");
+    /** 이모지와 장식 기호(→ ← ★ ✓ ⚠ ● ○ ✕ ℹ ⌕ ⏳ ⏰ ⓘ 등)가 든 글자 범위. */
+    private static final Pattern SYMBOLS = Pattern.compile("[\\x{1F000}-\\x{1FAFF}\\x{2100}-\\x{214F}\\x{2190}-\\x{21FF}\\x{2300}-\\x{23FF}\\x{2460}-\\x{24FF}\\x{25A0}-\\x{25FF}\\x{2600}-\\x{27BF}\\x{2B00}-\\x{2BFF}\\x{FE0F}]");
 
     private static final Path MAIN = Path.of("src/main");
 
     @Autowired
     private TestOutsourcing outsourcing;
+    @Autowired
+    private ContractRepository contracts;
+    @Autowired
+    private DeliveryRepository deliveries;
+    @Autowired
+    private TransactionTemplate tx;
 
     private String html(MockHttpServletRequestBuilder request) throws Exception {
         return mvc.perform(request).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -61,7 +74,7 @@ class IconUsageTest extends IntegrationTestBase {
         long roomId = outsourcing.requestRoom(client, seller, "미용실 예약 앱");
         long contractId = outsourcing.draftContract(roomId);
 
-        for (String path : List.of("/", "/market", "/products/" + product.getId(), "/products/" + product.getId() + "/issues", "/outsourcing", "/creators/" + seller.getId())) {
+        for (String path : List.of("/", "/market", "/products/" + product.getId(), "/products/" + product.getId() + "/issues", "/outsourcing", "/creators/" + seller.getId(), "/ai/estimate", "/ai/estimate?sample")) {
             String page = html(get(path));
             assertNoSymbols(path, page);
             assertThat(page).contains("/images/icons.svg#i-");
@@ -71,6 +84,26 @@ class IconUsageTest extends IntegrationTestBase {
             assertNoSymbols(path, page);
             assertThat(page).contains("/images/icons.svg#i-");
         }
+    }
+
+    @Test
+    void sellerFormAndAnInProgressContractHaveNoEmojiLeft() throws Exception {
+        User client = testUsers.create("client@example.com", "김민준");
+        User seller = testUsers.createSeller("seller@example.com", "이서연");
+        long roomId = outsourcing.requestRoom(client, seller, "미용실 예약 앱");
+        long contractId = outsourcing.startedContract(roomId);
+        tx.executeWithoutResult(status -> {
+            Contract contract = contracts.findById(contractId).orElseThrow();
+            Milestone first = contract.getMilestones().getFirst();
+            first.deliver(LocalDateTime.now(clock));
+            deliveries.save(new Delivery(first, "설계 문서를 올렸습니다.", "https://example.com/plan", null));
+        });
+
+        String form = html(get("/seller/products/new").with(user(testUsers.principal(seller))));
+        assertNoSymbols("/seller/products/new", form);
+        String contract = html(get("/contracts/" + contractId).with(user(testUsers.principal(client))));
+        assertThat(contract).contains("자동");
+        assertNoSymbols("/contracts/" + contractId, contract);
     }
 
     @Test

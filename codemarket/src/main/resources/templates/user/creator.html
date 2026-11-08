@@ -32,7 +32,7 @@
     <div class="divider"></div>
     <div class="grid grid-4">
       <div><div class="stat-label">평균 별점</div>
-        <div class="stat-value"><th:block th:if="${c.ratingAvg != null}"><th:block th:replace="~{layout/icons :: icon('star')}"></th:block> <th:block th:text="${#numbers.formatDecimal(c.ratingAvg, 1, 1)}">4.9</th:block></th:block><th:block th:if="${c.ratingAvg == null}">-</th:block></div>
+        <div class="stat-value"><th:block th:if="${c.ratingAvg != null}"><th:block th:replace="~{layout/icons :: iconc('star', 'icon-fill')}"></th:block> <span class="visually-hidden">평점 </span><th:block th:text="${#numbers.formatDecimal(c.ratingAvg, 1, 1)}">4.9</th:block></th:block><th:block th:if="${c.ratingAvg == null}">-</th:block></div>
         <div class="xs subtle" th:text="${c.ratingCount > 0} ? '리뷰 ' + ${#numbers.formatInteger(c.ratingCount, 1, 'COMMA')} + '개' : '아직 리뷰가 없습니다'">리뷰 412개</div></div>
       <div><div class="stat-label">외주 완료</div>
         <div class="stat-value" th:text="${c.completedCount} + '건'">48건</div>

@@ -24,7 +24,7 @@
       <h1 class="page-title" th:text="${detail.title}">ExcelBot Pro</h1>
       <p class="muted mb-8" th:text="${detail.summary}">엑셀 반복작업 자동화</p>
       <div class="row wrap small muted mb-24">
-        <span class="rating" th:if="${detail.ratingCount > 0}"><th:block th:replace="~{layout/icons :: icon('star')}"></th:block> <th:block th:text="${#numbers.formatDecimal(detail.ratingAvg, 1, 1)}">4.8</th:block>
+        <span class="rating" th:if="${detail.ratingCount > 0}"><th:block th:replace="~{layout/icons :: iconc('star', 'icon-fill')}"></th:block> <span class="visually-hidden">평점 </span><th:block th:text="${#numbers.formatDecimal(detail.ratingAvg, 1, 1)}">4.8</th:block>
           <span th:text="'(리뷰 ' + ${detail.ratingCount} + ')'">(리뷰 312)</span></span>
         <span th:if="${detail.ratingCount == 0}">아직 리뷰가 없습니다</span> ·
         <span th:text="'판매 ' + ${#numbers.formatInteger(detail.salesCount, 1, 'COMMA')} + '건'">판매 2,140건</span> ·

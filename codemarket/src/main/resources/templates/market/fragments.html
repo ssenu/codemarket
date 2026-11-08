@@ -14,7 +14,7 @@
     <div class="product-title" th:text="${card.title}">ExcelBot Pro</div>
     <div class="product-meta" th:text="${card.meta}">박지훈 · v2.3.1</div>
     <div class="product-foot">
-      <span class="rating" th:if="${card.ratingCount > 0}"><th:block th:replace="~{layout/icons :: icon('star')}"></th:block> <th:block th:text="${#numbers.formatDecimal(card.ratingAvg, 1, 1)}">4.8</th:block>
+      <span class="rating" th:if="${card.ratingCount > 0}"><th:block th:replace="~{layout/icons :: iconc('star', 'icon-fill')}"></th:block> <span class="visually-hidden">평점 </span><th:block th:text="${#numbers.formatDecimal(card.ratingAvg, 1, 1)}">4.8</th:block>
         <span th:text="'(' + ${card.ratingCount} + ')'">(312)</span></span>
       <span class="rating" th:if="${card.ratingCount == 0}"><span>리뷰 없음</span></span>
       <span class="price" th:text="'₩' + ${#numbers.formatInteger(card.minPrice, 1, 'COMMA')} + (${card.priceFrom} ? '~' : '')">₩29,000</span>

@@ -63,7 +63,7 @@
 
   <div class="layout-aside">
     <div class="contract-main">
-      <div th:if="${c.autoApproval != null}" class="alert alert-warning mb-24"><span>⏰</span>
+      <div th:if="${c.autoApproval != null}" class="alert alert-warning mb-24"><span><th:block th:replace="~{layout/icons :: icon('clock')}"></th:block></span>
         <div><b th:text="'마일스톤 ' + ${c.autoApproval.seq} + ' 승인 대기 중 · D-' + ${c.autoApproval.daysLeft}">마일스톤 2 승인 대기 중 · D-5</b><br>
           <span th:text="${c.autoApproval.deadline} + '까지 승인하거나 수정을 요청하지 않으면 자동으로 승인되어 제작자에게 정산됩니다.'">자동 승인 안내</span></div>
       </div>
