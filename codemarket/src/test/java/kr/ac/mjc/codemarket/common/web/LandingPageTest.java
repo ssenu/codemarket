@@ -82,11 +82,11 @@ class LandingPageTest extends IntegrationTestBase {
     }
 
     @Test
-    void theChatCanBeReplayedOnceScriptsRun() throws Exception {
+    void theChatLoopsByScriptWithoutAReplayButton() throws Exception {
         assertThat(html(get("/")))
                 .contains("<script src=\"/js/landing.js\"></script>")
-                .contains("data-landing-replay hidden>")
-                .contains("다시 보기");
+                .doesNotContain("data-landing-replay")
+                .doesNotContain("다시 보기");
         mvc.perform(get("/js/landing.js")).andExpect(status().isOk());
     }
 

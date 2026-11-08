@@ -88,14 +88,16 @@
 .landing-end .landing-cta { justify-content: center; }
 
 /* ---------- 채팅 재생 (landing.js) ---------- */
-.landing-replay { position: absolute; top: calc(100% + 12px); left: 0; z-index: 1; color: var(--text); }
 .landing-chat.is-playing [data-step]:not(.is-shown) { visibility: hidden; opacity: 0; }
 .landing-chat.is-playing .is-shown { animation: landing-in .25s ease-out both; }
+/* 다시 시작하기 전에 대화가 사라진다. 시간은 landing.js의 FADE와 같다. 위 규칙보다 뒤에 두어 나타나는 애니메이션을 덮는다. */
+.landing-chat.is-leaving [data-step] { animation: landing-out .3s ease-in both; }
 .landing-typing.is-typing { display: inline-flex; }
 .landing-typing.is-typing span { animation: landing-dot 1s ease-in-out infinite; }
 .landing-typing.is-typing span:nth-child(2) { animation-delay: .15s; }
 .landing-typing.is-typing span:nth-child(3) { animation-delay: .3s; }
 @keyframes landing-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes landing-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px); } }
 @keyframes landing-dot { 0%, 80%, 100% { opacity: .3; transform: none; } 40% { opacity: 1; transform: translateY(-3px); } }
 
 /* ---------- 좁은 화면 ---------- */
