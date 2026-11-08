@@ -1,6 +1,7 @@
 /* 랜딩(/) 전용. 색·글꼴·모서리는 style.css 변수를 쓴다. 기준 시안: 밝은 배경 + 채팅 창 뒤 빛 번짐("강하게") + 남색 창 머리. */
 
 /* ---------- 첫 화면 ---------- */
+.landing { word-break: keep-all; overflow-wrap: break-word; }
 .landing-hero { position: relative; overflow: hidden; background: #f8faff; border-bottom: 1px solid var(--border); }
 [data-theme="dark"] .landing-hero { background: var(--bg); }
 .landing-hero-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; padding-top: 72px; padding-bottom: 80px; }
@@ -9,20 +10,21 @@
 .landing-lede { font-size: 17px; color: var(--text-2); max-width: 30em; margin-bottom: 28px; }
 .landing-cta { display: flex; flex-wrap: wrap; gap: 10px; }
 
-/* 빛 번짐: 채팅 열 뒤에 깔고 창을 따라 움직인다. 글(.landing-copy)과 창은 z-index 1로 빛 위에 둔다. */
+/* 빛 번짐: 채팅 열 뒤에 깔고 창을 따라 움직인다. 글(.landing-copy)과 창은 z-index 1로 빛 위에 둔다.
+   상자를 넓게(inset: -400px) 잡는 이유: 그라데이션이 상자 밖으로 나가면 가장자리가 직선으로 보인다. */
 .landing-art { position: relative; }
 .landing-art::before {
-  content: ""; position: absolute; inset: -140px -160px -140px -200px; z-index: 0; pointer-events: none;
+  content: ""; position: absolute; inset: -400px; z-index: 0; pointer-events: none;
   background:
-    radial-gradient(480px 380px at 63% 18%, rgba(99, 102, 241, .70), transparent 70%),
-    radial-gradient(460px 360px at 29% 73%, rgba(59, 130, 246, .58), transparent 70%),
-    radial-gradient(380px 320px at 89% 76%, rgba(16, 185, 129, .52), transparent 70%);
+    radial-gradient(480px 380px at calc(63% - 77px) calc(18% + 166px), rgba(99, 102, 241, .70), transparent 70%),
+    radial-gradient(460px 360px at calc(29% + 72px) calc(73% - 120px), rgba(59, 130, 246, .58), transparent 70%),
+    radial-gradient(380px 320px at calc(89% - 192px) calc(76% - 135px), rgba(16, 185, 129, .52), transparent 70%);
 }
 [data-theme="dark"] .landing-art::before {
   background:
-    radial-gradient(480px 380px at 63% 18%, rgba(99, 102, 241, .55), transparent 70%),
-    radial-gradient(460px 360px at 29% 73%, rgba(59, 130, 246, .44), transparent 70%),
-    radial-gradient(380px 320px at 89% 76%, rgba(16, 185, 129, .38), transparent 70%);
+    radial-gradient(480px 380px at calc(63% - 77px) calc(18% + 166px), rgba(99, 102, 241, .55), transparent 70%),
+    radial-gradient(460px 360px at calc(29% + 72px) calc(73% - 120px), rgba(59, 130, 246, .44), transparent 70%),
+    radial-gradient(380px 320px at calc(89% - 192px) calc(76% - 135px), rgba(16, 185, 129, .38), transparent 70%);
 }
 
 /* ---------- 채팅 창 ---------- */
@@ -45,10 +47,10 @@
 .landing-quote-sum { margin-left: auto; font-weight: 700; color: #1e3a8a; }
 .landing-quote ol { list-style: none; display: grid; gap: 4px; font-size: 13px; color: var(--text-2); }
 .landing-quote li { display: flex; justify-content: space-between; gap: 12px; }
-.landing-quote-ok { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--success); }
+.landing-quote-ok { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 13px; font-weight: 600; color: #047857; }
 .landing-note { align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: #fff; border: 1px solid var(--border); border-radius: 999px; font-size: 13px; color: var(--text-2); }
 .landing-note-lock { color: #1e3a8a; background: var(--primary-50); border-color: #c7d6ff; font-weight: 600; }
-.landing-note-done { color: var(--success); background: #ecfdf5; border-color: #a7f3d0; font-weight: 600; }
+.landing-note-done { color: #047857; background: #ecfdf5; border-color: #a7f3d0; font-weight: 600; }
 
 [data-theme="dark"] .landing-chat { background: #0f172a; border-color: #1e293b; box-shadow: 0 18px 40px rgba(0, 0, 0, .45); }
 [data-theme="dark"] .landing-chat-body { background: #0f172a; }
@@ -86,7 +88,7 @@
 .landing-end .landing-cta { justify-content: center; }
 
 /* ---------- 채팅 재생 (landing.js) ---------- */
-.landing-replay { position: relative; z-index: 1; margin-top: 12px; }
+.landing-replay { position: absolute; top: calc(100% + 12px); left: 0; z-index: 1; color: var(--text); }
 .landing-chat.is-playing [data-step]:not(.is-shown) { visibility: hidden; opacity: 0; }
 .landing-chat.is-playing .is-shown { animation: landing-in .25s ease-out both; }
 .landing-typing.is-typing { display: inline-flex; }
@@ -100,6 +102,10 @@
 @media (max-width: 960px) {
   .landing-hero-inner { grid-template-columns: minmax(0, 1fr); padding-top: 48px; padding-bottom: 56px; }
   .landing-art { width: 100%; max-width: 520px; margin: 0 auto; }
+  .landing-art::before {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 352px, #000 448px);
+    mask-image: linear-gradient(to bottom, transparent 352px, #000 448px);
+  }
   .landing-ways { grid-template-columns: minmax(0, 1fr); }
   .landing-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

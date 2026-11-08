@@ -27,6 +27,7 @@
   }
 
   function play() {
+    const refocus = document.activeElement === replay;
     reset();
     replay.hidden = true;
     chat.classList.add("is-playing");
@@ -45,6 +46,7 @@
       chat.classList.remove("is-playing");
       reset();
       replay.hidden = false;
+      if (refocus && document.activeElement === document.body) replay.focus();
     });
   }
 
