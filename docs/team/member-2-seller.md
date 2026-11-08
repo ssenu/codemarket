@@ -43,7 +43,7 @@ DB에 의존하지 않는 순수 클래스 `seller/service/SettlementCalculator`
 
 ## 3. 대시보드 (`GET /seller`, P01)
 
-- 요약: 이번 달 매출(`PAID`, `CONFIRMED` 주문의 `paidAt` 기준 + 승인 마일스톤), 정산 예정액, 진행 중 외주 수, 미응답 이슈 수(`firstSellerReplyAt`이 null이고 상태가 `OPEN`, `ACKNOWLEDGED`, `IN_PROGRESS`인 이슈. 상태만 바꾸고 댓글을 달지 않았으면 아직 답하지 않은 것이다). 이슈 응답률과 평균 해결 시간은 직접 계산하지 않고 `IssueStatsService.forSeller(sellerId)`(`issue/service`)를 부른다.
+- 요약: 이번 달 매출(`PAID`, `CONFIRMED` 주문의 `paidAt` 기준 + 승인 마일스톤), 정산 예정액, 진행 중 외주 수, 미응답 이슈 수(`firstSellerReplyAt`이 null이고 상태가 `OPEN`, `ACKNOWLEDGED`, `IN_PROGRESS`인 이슈. 상태만 바꾸고 댓글을 달지 않았으면 아직 답하지 않은 것이다). 이슈 응답률과 평균 해결 시간은 직접 계산하지 않고 `IssueStatsService.forSeller(sellerId)`(`issue/service`)를 부른다. 그 결과의 `openCount`는 공개된 상품의 공개 이슈만 센 값(누구나 보는 O01용)이라 대시보드의 미응답 수로 쓰지 않는다.
 - 최근 6개월 매출 막대그래프. `style.css`의 `.bar-chart`를 쓴다.
 - 받은 외주 요청(`#requests`, 링크 `/chat/{roomId}`), 이슈함(`#issues`, 링크 `/products/{id}/issues/{issueId}`), 최근 주문, 상품 상태(링크 `/seller/products/{id}/edit`).
 - 집계는 GROUP BY 쿼리로 한다. 목록을 모두 읽어 자바에서 더하지 않는다.
@@ -53,3 +53,4 @@ DB에 의존하지 않는 순수 클래스 `seller/service/SettlementCalculator`
 - 위 표의 값을 `SettlementCalculatorTest`로 시험한다.
 - 일반 회원의 `/seller`는 403이다.
 - 판매자 A의 화면에 판매자 B의 주문이 나오지 않는다.
+- 승인된 마일스톤과 진행 중 계약은 `docs/team/README.md`의 테스트 절에 적은 `TestOutsourcing`과 `MilestoneService`로 만든다.

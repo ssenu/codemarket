@@ -13,6 +13,7 @@
 | `docs/superpowers/specs/2026-11-04-codemarket-design.md` | 실서비스 기준 제품 배경과 장기 로드맵. 구현 스펙과 다르면 구현 스펙이 우선 |
 | `docs/superpowers/plans/` | 단계별 구현 계획 |
 | `docs/team/` | 팀원별 작업 안내서 |
+| `docs/demo-guide.md` | 시연 준비와 클릭 순서(스펙 14장) |
 | `docs/screen-flow.html`, `design/*.html` | 화면 연결도, 화면 명세, HTML 시안 |
 
 ## 기술 스택

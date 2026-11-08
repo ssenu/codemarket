@@ -49,9 +49,10 @@
 
     <head th:replace="~{layout/fragments :: head('제목', null)}"></head>
     <header th:replace="~{layout/fragments :: gnb('home')}"></header>
+    <main class="container page">본문</main>
     <footer th:replace="~{layout/fragments :: footer}"></footer>
 
-`gnb(...)`에 쓸 수 있는 값은 `home`, `market`, `outsourcing`, `creators`, `ai`다. 강조할 메뉴가 없는 화면은 `home`을 쓴다.
+본문은 화면마다 하나인 `<main class="container page">`로 감싼다. 화면 읽기 프로그램이 본문으로 바로 건너간다. `.container`가 최대 폭과 좌우 여백을, `.page`가 위아래 여백을 맡으므로 두 클래스를 함께 쓴다. `gnb(...)`에 쓸 수 있는 값은 `home`, `market`, `outsourcing`, `creators`, `ai`다. 강조할 메뉴가 없는 화면은 `home`을 쓴다.
 
 브라우저에서는 `api.js`를 쓴다. CSRF 토큰과 오류 표시를 자동으로 처리한다.
 
@@ -66,7 +67,7 @@
 
 ## 테스트
 
-`IntegrationTestBase`를 상속하면 실제 MySQL과 보안 필터로 시험한다. 테스트마다 DB를 비운다. 자기 부분에 정상 동작 1개, 권한 1개 이상을 쓴다. 공개 상품은 `testProducts.published(seller, "제목", 29_000)`로 만들고(승인된 버전과 등급 하나가 딸려 온다) 등급은 `testProducts.firstTier(product)`로 얻는다. 결제 완료 주문은 `orderService.create(buyerId, tierId)` 뒤에 `orderService.pay(orderId, buyerId, true)`로 만든다(결제는 가짜 `FakePaymentGateway`가 받는다). 이때 `@Autowired OrderService orderService`를 직접 주입해야 하고(`IntegrationTestBase`에는 없다), `pay`는 `@Transactional` 테스트 메서드나 `TransactionTemplate` 안에서 부르면 안 된다(자체 READ COMMITTED 트랜잭션이 필요해 `IllegalStateException`이 난다). 결제를 마친 회원만 있으면 되면 `testIssues.buyer(product, "buyer@example.com", "김민준")` 한 줄로 만든다(주문 id가 필요하면 `testIssues.pay(product, user)`).
+`IntegrationTestBase`를 상속하면 실제 MySQL과 보안 필터로 시험한다. 테스트마다 DB를 비운다. 자기 부분에 정상 동작 1개, 권한 1개 이상을 쓴다. 공개 상품은 `testProducts.published(seller, "제목", 29_000)`로 만들고(승인된 버전과 등급 하나가 딸려 온다) 등급은 `testProducts.firstTier(product)`로 얻는다. 결제 완료 주문은 `orderService.create(buyerId, tierId)` 뒤에 `orderService.pay(orderId, buyerId, true)`로 만든다(결제는 가짜 `FakePaymentGateway`가 받는다). 이때 `@Autowired OrderService orderService`를 직접 주입해야 하고(`IntegrationTestBase`에는 없다), `pay`는 `@Transactional` 테스트 메서드나 `TransactionTemplate` 안에서 부르면 안 된다(자체 READ COMMITTED 트랜잭션이 필요해 `IllegalStateException`이 난다). 결제를 마친 회원만 있으면 되면 `testIssues.buyer(product, "buyer@example.com", "김민준")` 한 줄로 만든다(주문 id가 필요하면 `testIssues.pay(product, user)`). 외주 계약이 필요하면 `@Autowired TestOutsourcing testOutsourcing`을 주입하고 `testOutsourcing.startedContract(testOutsourcing.requestRoom(client, seller, "제목"))`로 결제까지 끝난 진행 중 계약(설계 600,000원, 개발 400,000원 두 단계, 첫 단계 진행 중)을 만든다. 단계를 승인하려면 `@Autowired MilestoneService milestoneService`로 `milestoneService.deliver(milestoneId, sellerId, new DeliverRequest("납품 설명", null, null))` 뒤에 `milestoneService.approve(milestoneId, clientId)`를 부른다. 단계 id는 `TransactionTemplate` 안에서 `contractRepository.findById(contractId).orElseThrow().getMilestones()`로 읽는다. `startedContract`, `deliver`, `approve`도 `pay`처럼 `@Transactional` 테스트 메서드나 `TransactionTemplate` 안에서 부르지 않는다.
 
     class SampleTest extends IntegrationTestBase {
         @Test
