@@ -554,3 +554,28 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
 @media print {
   .js-reveal [data-reveal], .js-reveal [data-reveal-stagger] > * { opacity: 1 !important; animation: none !important; }
 }
+
+/* ---------- 필터 시트 (app.js [data-sheet-toggle], 마켓·외주 게시판) ----------
+   PC(961px 이상)에서는 머리·아래 버튼·뒤 막이·여는 버튼이 모두 숨고 패널은 옆 칸 그대로다.
+   좁은 화면에서는 .sheet가 숨었다가 .sheet-open일 때 아래에서 올라오는 시트가 된다. */
+.sheet-head, .sheet-foot, .sheet-backdrop { display: none; }
+.filter-count {
+  display: inline-block; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px;
+  background: var(--primary); color: #fff; font-size: 12px; line-height: 18px; text-align: center;
+}
+@media (max-width: 960px) {
+  .sheet { display: none; }
+  .sheet.sheet-open {
+    display: block; position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 70; max-height: 85dvh; overflow-y: auto;
+    background: var(--bg); border-radius: 16px 16px 0 0; padding: 0 16px; box-shadow: 0 -8px 32px rgba(15, 23, 42, .18);
+  }
+  .sheet-open .sheet-head {
+    display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1;
+    background: var(--bg); padding: 16px 0 8px;
+  }
+  .sheet-open .sheet-foot {
+    display: block; position: sticky; bottom: 0; background: var(--bg); padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  }
+  .sheet.sheet-open + .sheet-backdrop { display: block; position: fixed; inset: 0; z-index: 69; background: rgba(15, 23, 42, .4); }
+  body:has(.sheet.sheet-open) { overflow: hidden; }
+}

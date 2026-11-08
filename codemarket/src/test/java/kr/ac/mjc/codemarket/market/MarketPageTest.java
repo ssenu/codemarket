@@ -190,4 +190,21 @@ class MarketPageTest extends IntegrationTestBase {
                         containsString("<input type=\"hidden\" name=\"category\" value=\"AUTOMATION\">"),
                         containsString("<input type=\"hidden\" name=\"os\" value=\"Windows\">"))));
     }
+
+    @Test
+    void filterButtonShowsTheAppliedCountAndTheSheetHasCloseAndSubmit() throws Exception {
+        mvc.perform(get("/market").param("category", "AUTOMATION").param("type", "SOURCE").param("maxPrice", "30000"))
+                .andExpect(content().string(allOf(
+                        containsString("aria-expanded=\"false\""),
+                        containsString("aria-controls=\"market-filter-sheet\""),
+                        containsString("필터<span class=\"filter-count\">3</span>"),
+                        containsString("id=\"market-filter-sheet\""),
+                        containsString("class=\"sheet-head\""),
+                        containsString("aria-label=\"닫기\""),
+                        containsString("class=\"sheet-foot\""),
+                        containsString("결과 보기"))));
+        mvc.perform(get("/market"))
+                .andExpect(content().string(allOf(containsString("data-sheet-toggle=\"market-filter-sheet\""),
+                        org.hamcrest.Matchers.not(containsString("filter-count")))));
+    }
 }

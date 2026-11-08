@@ -1,4 +1,4 @@
-/* 마켓 목록(M01). 필터를 바꾸면 바로 다시 검색한다. 조회만 하므로 api.js를 쓰지 않고 GET 폼을 보낸다. */
+/* 마켓 목록(M01). PC에서는 필터를 바꾸면 바로 다시 검색하고, 좁은 화면에서는 시트의 "결과 보기"로 보낸다. 조회만 하므로 api.js를 쓰지 않고 GET 폼을 보낸다. */
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("market-filters");
   if (!form) return;
@@ -14,7 +14,12 @@ document.addEventListener("DOMContentLoaded", () => {
     form.querySelectorAll('input[type="number"]').forEach((input) => { input.disabled = false; });
   });
 
-  form.querySelectorAll('input[type="checkbox"]').forEach((box) => box.addEventListener("change", send));
+  // 좁은 화면(필터 시트)에서는 "결과 보기"를 눌러야 보낸다. PC는 바꾸면 바로 보낸다.
+  const narrow = window.matchMedia("(max-width: 960px)");
+  form.querySelectorAll('input[type="checkbox"]').forEach((box) => box.addEventListener("change", () => {
+    box.closest(".check-chip")?.classList.toggle("active", box.checked);
+    if (!narrow.matches) send();
+  }));
   form.addEventListener("submit", (e) => { e.preventDefault(); send(); });
 
   document.querySelectorAll("[data-max-price]").forEach((chip) => chip.addEventListener("click", () => {
@@ -27,8 +32,4 @@ document.addEventListener("DOMContentLoaded", () => {
     form.elements.sort.value = button.dataset.sort;
     send();
   }));
-
-  document.querySelector("[data-filter-toggle]")?.addEventListener("click", () => {
-    form.closest(".market-filters").classList.toggle("open");
-  });
 });

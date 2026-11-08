@@ -33,6 +33,4 @@ main .tag {
   .market-filter-toggle { display: inline-flex; }
   .market-search { display: flex; gap: 8px; margin-bottom: 12px; }
   .market-search .input { flex: 1; }
-  .market-filters { display: none; position: static; }
-  .market-filters.open { display: block; }
 }

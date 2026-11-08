@@ -27,6 +27,31 @@ window.icon = function (name, cls) {
   const reveal = "IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reveal) document.documentElement.classList.add("js-reveal");
 
+  // 필터 시트(style.css "필터 시트"). 좁은 화면에서 [data-sheet-toggle="id"]가 #id.sheet를 아래에서 올린다.
+  // 열면 시트를 대화상자로 알리고 닫기 버튼으로 초점을 옮기며, 닫으면 연 버튼으로 초점을 돌려준다.
+  let sheetOpener = null;
+  function openSheet(sheet, opener) {
+    if (sheet.classList.contains("sheet-open")) { closeSheets(); return; }
+    closeSheets();
+    sheetOpener = opener;
+    sheet.classList.add("sheet-open");
+    sheet.setAttribute("role", "dialog");
+    sheet.setAttribute("aria-modal", "true");
+    opener.setAttribute("aria-expanded", "true");
+    sheet.querySelector("[data-sheet-close]")?.focus();
+  }
+  function closeSheets() {
+    const open = document.querySelectorAll(".sheet.sheet-open");
+    open.forEach((sheet) => {
+      sheet.classList.remove("sheet-open");
+      sheet.removeAttribute("role");
+      sheet.removeAttribute("aria-modal");
+    });
+    document.querySelectorAll("[data-sheet-toggle]").forEach((b) => b.setAttribute("aria-expanded", "false"));
+    if (open.length && sheetOpener) sheetOpener.focus();
+    sheetOpener = null;
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     if (reveal) {
       // 묶음은 통째로 지켜보고, 자식에게 차례로 늦어지는 시간(--reveal-delay)을 준다.
@@ -118,6 +143,12 @@ window.icon = function (name, cls) {
       if (t.closest("[data-modal-close]") || t.classList.contains("modal-backdrop")) {
         t.closest(".modal-backdrop")?.classList.remove("open");
       }
+      const sheetToggle = t.closest("[data-sheet-toggle]");
+      if (sheetToggle) {
+        const sheet = document.getElementById(sheetToggle.dataset.sheetToggle);
+        if (sheet) openSheet(sheet, sheetToggle);
+      }
+      if (t.closest("[data-sheet-close]")) closeSheets();
       const chip = t.closest(".chip[data-toggle]");
       if (chip) chip.classList.toggle("active");
       const sb = t.closest(".seg button");
@@ -131,6 +162,7 @@ window.icon = function (name, cls) {
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
+      if (e.key === "Escape") closeSheets();
     });
   });
 })();

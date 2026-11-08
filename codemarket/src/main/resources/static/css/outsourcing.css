@@ -15,6 +15,7 @@
 .board-fieldset { border: 0; padding: 0; margin: 0; }
 .board-options { gap: 6px; }
 .board-filters .btn { margin-top: 8px; }
+.board-filter-toggle { display: none; }
 .board-row { color: inherit; }
 .board-body, .proposal-body, .request-head { flex: 1; min-width: 0; }
 .board-title, .board-excerpt, .request-title { overflow-wrap: anywhere; }
@@ -29,9 +30,11 @@
 .proposal-row { align-items: flex-start; }
 .proposal-actions { flex-shrink: 0; }
 
-/* 좁은 화면에서는 목록을 먼저 보이고 조건은 그 아래에 둔다. */
+/* 좁은 화면에서는 조건이 시트가 된다. 목록 위의 "조건" 버튼으로 열고, 시트 아래 "결과 보기"가 보낸다. */
 @media (max-width: 960px) {
-  .board-filters { order: 1; }
+  .board-filter-toggle { display: inline-flex; }
+  .board-apply { display: none; }
+  .board-filters.sheet-open { margin: 0; border: 0; }
 }
 
 @media (max-width: 720px) {

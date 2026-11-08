@@ -220,4 +220,13 @@ class OutsourcingBoardTest extends IntegrationTestBase {
                 .andExpect(status().isNotFound());
         mvc.perform(get("/outsourcing/" + id)).andExpect(status().isNotFound());
     }
+
+    @Test
+    void boardFiltersBecomeASheetWithCountedToggleCloseAndSubmit() throws Exception {
+        String html = page(get("/outsourcing").param("platform", "WEB").param("platform", "PC").param("budget", "under1m"));
+
+        assertThat(html).contains("data-sheet-toggle=\"board-filters\"", "aria-controls=\"board-filters\"", "aria-expanded=\"false\"",
+                "조건<span class=\"filter-count\">3</span>", "class=\"sheet-head\"", "aria-label=\"닫기\"", "class=\"sheet-foot\"", "결과 보기");
+        assertThat(page(get("/outsourcing"))).doesNotContain("filter-count");
+    }
 }

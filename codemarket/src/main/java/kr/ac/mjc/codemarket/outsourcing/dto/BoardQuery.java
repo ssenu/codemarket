@@ -117,6 +117,11 @@ public record BoardQuery(List<Platform> platforms, Budget budget, boolean openOn
         return platforms.isEmpty() ? List.of(Platform.values()) : platforms;
     }
 
+    /** 좁은 화면 조건 버튼에 붙는 적용 개수: 고른 플랫폼 수 + 예산 조건 + 마감 요청 포함. 정렬은 세지 않는다. */
+    public int filterCount() {
+        return platforms.size() + (budget != Budget.ALL ? 1 : 0) + (openOnly ? 0 : 1);
+    }
+
     public boolean selected(Platform platform) {
         return platforms.contains(platform);
     }

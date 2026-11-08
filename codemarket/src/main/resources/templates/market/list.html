@@ -9,7 +9,8 @@
   <p class="page-desc">검증된 개발자의 실행 프로그램과 소스코드를 만나보세요.</p>
 
   <div class="layout-sidebar">
-    <aside class="sticky market-filters" aria-label="필터">
+    <aside class="sticky market-filters sheet" id="market-filter-sheet" aria-label="필터">
+      <div class="sheet-head"><b>필터</b><button type="button" class="icon-btn" data-sheet-close aria-label="닫기"><th:block th:replace="~{layout/icons :: icon('x')}"></th:block></button></div>
       <form id="market-filters" th:action="@{/market}" method="get">
         <input th:if="${market.query.q != null}" type="hidden" name="q" th:value="${market.query.q}">
         <input type="hidden" name="sort" th:value="${market.query.sort.param}">
@@ -64,8 +65,10 @@
             <span th:if="${#lists.isEmpty(market.techStack)}" class="small subtle">아직 등록된 기술 스택이 없습니다.</span>
           </div>
         </div>
+        <div class="sheet-foot"><button type="submit" class="btn btn-primary btn-block">결과 보기</button></div>
       </form>
     </aside>
+    <div class="sheet-backdrop" data-sheet-close></div>
 
     <section>
       <form class="market-search" th:action="@{/market}" method="get" role="search">
@@ -81,7 +84,7 @@
       </form>
       <div class="row-between wrap mb-16">
         <div class="row wrap small">
-          <button type="button" class="btn btn-outline btn-sm market-filter-toggle" data-filter-toggle>필터</button>
+          <button type="button" class="btn btn-outline btn-sm market-filter-toggle" data-sheet-toggle="market-filter-sheet" aria-expanded="false" aria-controls="market-filter-sheet">필터<span class="filter-count" th:if="${market.filterCount() > 0}" th:text="${market.filterCount()}">2</span></button>
           <span class="muted">검색 결과 <b style="color:var(--text)" th:text="${#numbers.formatInteger(market.total, 1, 'COMMA')}">1,204</b>개</span>
           <a class="tag" th:each="f : ${market.activeFilters}" th:href="@{${f.removeUrl}}" ><span th:text="${f.label}">업무 자동화</span> <th:block th:replace="~{layout/icons :: iconc('x', 'icon-sm')}"></th:block></a>
         </div>

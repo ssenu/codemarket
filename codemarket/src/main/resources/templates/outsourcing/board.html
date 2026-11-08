@@ -17,7 +17,8 @@
   </div>
 
   <div class="layout-sidebar">
-    <form class="card card-pad board-filters" th:action="@{/outsourcing}" method="get" aria-label="게시판 조건">
+    <form class="card card-pad board-filters sheet" id="board-filters" th:action="@{/outsourcing}" method="get" aria-label="게시판 조건">
+      <div class="sheet-head"><b>조건</b><button type="button" class="icon-btn" data-sheet-close aria-label="닫기"><th:block th:replace="~{layout/icons :: icon('x')}"></th:block></button></div>
       <fieldset class="board-fieldset">
         <legend class="label mb-8">플랫폼</legend>
         <div class="stack board-options">
@@ -41,11 +42,14 @@
           <option th:each="s : ${b.sorts}" th:value="${s.param}" th:selected="${q.sort == s}" th:text="${s.label}">최신순</option>
         </select>
       </div>
-      <button type="submit" class="btn btn-primary btn-block">조건 적용</button>
+      <button type="submit" class="btn btn-primary btn-block board-apply">조건 적용</button>
+      <div class="sheet-foot"><button type="submit" class="btn btn-primary btn-block">결과 보기</button></div>
     </form>
+    <div class="sheet-backdrop" data-sheet-close></div>
 
     <section>
       <div class="row-between mb-16">
+        <button type="button" class="btn btn-outline btn-sm board-filter-toggle" data-sheet-toggle="board-filters" aria-expanded="false" aria-controls="board-filters">조건<span class="filter-count" th:if="${q.filterCount() > 0}" th:text="${q.filterCount()}">2</span></button>
         <span class="small muted">모집 중 <b th:text="${b.openCount}">86</b>건 · 이 조건 <b th:text="${b.total}">12</b>건</span>
       </div>
       <div class="card" th:if="${!#lists.isEmpty(b.rows)}">

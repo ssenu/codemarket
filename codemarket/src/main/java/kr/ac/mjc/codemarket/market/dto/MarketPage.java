@@ -23,6 +23,13 @@ public record MarketPage(MarketQuery query, List<ProductCard> products, long tot
     public record PageLink(int number, String url, boolean active) {
     }
 
+    /** 좁은 화면 필터 버튼에 붙는 적용 개수: 체크한 카테고리·유형·OS·기술 스택 수 + 가격 조건(최소·최대 합쳐 1). 검색어와 정렬은 세지 않는다. */
+    public int filterCount() {
+        long checked = java.util.stream.Stream.of(categories, types, operatingSystems, techStack)
+                .flatMap(List::stream).filter(FacetOption::checked).count();
+        return (int) checked + (query.minPrice() != null || query.maxPrice() != null ? 1 : 0);
+    }
+
     public static MarketPage of(MarketQuery query, List<ProductCard> products, long total, int totalPages,
             Map<ProductCategory, Long> categoryCounts, List<String> popularTech) {
         List<FacetOption> categories = categoryOptions(categoryCounts, query.categories());
