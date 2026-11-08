@@ -3,7 +3,9 @@ package kr.ac.mjc.codemarket.common.file;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -90,6 +92,7 @@ class DownloadFailurePageTest extends IntegrationTestBase {
     void refusalsAlsoShowThePageWithTheirOwnStatus() throws Exception {
         mvc.perform(get(downloadPath()).with(user(testUsers.principal(buyer))).header("Accept", BROWSER_ACCEPT))
                 .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
                 .andExpect(content().string(containsString("구매한 회원만 내려받을 수 있습니다.")));
 
         testIssues.pay(product, buyer);
@@ -129,6 +132,19 @@ class DownloadFailurePageTest extends IntegrationTestBase {
 
         mvc.perform(get(downloadPath())).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.message").value("로그인이 필요합니다."));
         mvc.perform(get("/api/chat/rooms").header("Accept", BROWSER_ACCEPT)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void theDownloadASignedOutBrowserTriedIsNotFollowedOrConfirmedAfterLogin() throws Exception {
+        long orderId = testIssues.pay(product, buyer);
+        MockHttpSession session = new MockHttpSession();
+
+        mvc.perform(get(downloadPath()).session(session).header("Accept", BROWSER_ACCEPT)).andExpect(redirectedUrl("/login"));
+        assertThat(session.getAttribute("SPRING_SECURITY_SAVED_REQUEST")).isNotNull();
+
+        mvc.perform(post("/login").session(session).param("email", "buyer@example.com").param("password", TestUsers.PASSWORD).with(csrf()))
+                .andExpect(redirectedUrl("/"));
+        assertThat(orders.findById(orderId).orElseThrow().getStatus()).isEqualTo(OrderStatus.PAID);
     }
 
     @Test
