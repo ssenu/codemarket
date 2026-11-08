@@ -38,3 +38,8 @@
   .proposal-row { flex-wrap: wrap; }
   .proposal-actions { width: 100%; justify-content: flex-end; }
 }
+
+/* 좁은 화면: 요청서 등록 버튼은 한 줄 전체. */
+@media (max-width: 720px) {
+  #request-form .row > .btn-primary[type="submit"] { flex: 1; }
+}

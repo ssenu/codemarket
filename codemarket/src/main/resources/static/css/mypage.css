@@ -2,3 +2,13 @@
 .my-out-head { font-size: 16px; font-weight: 700; margin: 24px 0 12px; }
 .my-out-body { flex: 1; min-width: 0; }
 .my-out-title { min-width: 0; overflow-wrap: anywhere; }
+
+/* 좁은 화면: 위 탭이 같은 메뉴라 옆 메뉴는 숨기고, 프로필 카드는 한 줄로 줄인다. */
+@media (max-width: 960px) {
+  .layout-sidebar > aside .side-nav { display: none; }
+  .layout-sidebar > aside .card { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 0; }
+  .layout-sidebar > aside .card .mt-16 { margin-top: 0; }
+}
+@media (max-width: 720px) {
+  [data-action="save-profile"], [data-action="save-seller"] { width: 100%; }
+}

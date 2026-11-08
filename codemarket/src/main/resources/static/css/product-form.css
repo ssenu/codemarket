@@ -20,3 +20,11 @@
 .checklist li.done::before { border: 0; border-radius: 0; color: inherit; background: currentColor;
   -webkit-mask: var(--check-mask) center / contain no-repeat; mask: var(--check-mask) center / contain no-repeat;
   --check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+
+/* 좁은 화면: 스크린샷 3칸, 누르기 쉬운 빼기 버튼, 저장 버튼 줄 고정. */
+@media (max-width: 720px) {
+  #shots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shot .x { width: 30px; height: 30px; }
+  .tag-x { padding: 6px; margin-left: 2px; }
+  #product-form > .row-between:last-child { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0; z-index: 5; }
+}

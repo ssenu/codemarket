@@ -83,4 +83,17 @@ class LayoutTest extends IntegrationTestBase {
                 .contains(".gnb-theme { display: none; }", ".gnb-theme { display: block;")
                 .contains("[data-theme=\"dark\"] {\n  color-scheme: dark;");
     }
+
+    /** 모바일 규칙은 미디어 쿼리 안에만 있다. 입력칸 16px가 PC로 새지 않는지 본다. */
+    @Test
+    void mobileInputSizeStaysInsideTheNarrowScreenRule() throws Exception {
+        String css = page(get("/css/style.css"));
+        String rule = ".input, .select, .textarea { font-size: 16px; }";
+        int narrow = css.lastIndexOf("@media (max-width: 720px)");
+        int end = css.indexOf("@media print");
+        assertThat(narrow).isPositive();
+        assertThat(css.indexOf(rule)).isGreaterThan(narrow).isEqualTo(css.lastIndexOf(rule));
+        assertThat(end).isGreaterThan(css.indexOf(rule));
+        assertThat(css).contains(".input, .select, .textarea").contains("font-size: 14px");
+    }
 }
