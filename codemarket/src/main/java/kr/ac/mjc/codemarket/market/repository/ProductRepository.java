@@ -28,12 +28,26 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
         long getCount();
     }
 
+    /** 판매자 상품들의 리뷰 수 합과 (평점 × 리뷰 수) 합. 리뷰 수로 가중한 평균 평점을 낸다. */
+    interface RatingTotals {
+        Number getRatingCount();
+
+        Number getRatingSum();
+    }
+
     List<Product> findBySellerIdAndStatusIn(Long sellerId, Collection<ProductStatus> statuses);
 
     long countBySellerIdAndStatus(Long sellerId, ProductStatus status);
 
-    /** 제작자 프로필(O01)의 판매 상품: 그 판매자의 공개 상품을 판매 수 순으로. */
-    List<Product> findBySellerIdAndStatusOrderBySalesCountDescIdDesc(Long sellerId, ProductStatus status);
+    /** 제작자 프로필(O01)의 판매 상품: 그 판매자의 공개 상품을 판매 수 순으로 20개까지. 전체 수는 countBySellerIdAndStatus로 센다. */
+    List<Product> findTop20BySellerIdAndStatusOrderBySalesCountDescIdDesc(Long sellerId, ProductStatus status);
+
+    /** 제작자 프로필(O01)의 평균 별점 재료. 화면에 보이는 20개가 아니라 그 상태의 상품 전부를 센다. */
+    @Query("""
+            select coalesce(sum(p.ratingCount), 0) as ratingCount, coalesce(sum(p.ratingAvg * p.ratingCount), 0) as ratingSum
+            from Product p where p.seller.id = :sellerId and p.status = :status
+            """)
+    RatingTotals ratingTotals(@Param("sellerId") Long sellerId, @Param("status") ProductStatus status);
 
     /** 상품 상세의 "함께 보면 좋은 상품": 같은 카테고리의 다른 공개 상품을 판매 수 순으로. */
     List<Product> findTop4ByStatusAndCategoryAndIdNotOrderBySalesCountDescIdDesc(ProductStatus status, ProductCategory category, Long id);

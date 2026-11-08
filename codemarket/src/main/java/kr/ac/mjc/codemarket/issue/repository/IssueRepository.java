@@ -28,6 +28,15 @@ public interface IssueRepository extends JpaRepository<Issue, Long> {
         Number getAvgResolveSeconds();
     }
 
+    /** 여러 판매자의 응답률 재료(sellerNumbers의 answered, eligible과 같은 정의). */
+    interface SellerResponseNumbers {
+        Long getSellerId();
+
+        Number getAnswered();
+
+        Number getEligible();
+    }
+
     List<Issue> findByProductIdOrderByIdDesc(Long productId);
 
     /**
@@ -88,4 +97,16 @@ public interface IssueRepository extends JpaRepository<Issue, Long> {
     SellerIssueNumbers sellerNumbers(@Param("sellerId") long sellerId, @Param("windowSeconds") long windowSeconds,
             @Param("answerableBefore") LocalDateTime answerableBefore, @Param("resolvedSince") LocalDateTime resolvedSince,
             @Param("openStatuses") Collection<IssueStatus> openStatuses);
+
+    /** 홈의 제작자 카드: 판매자 여러 명의 응답률 재료를 한 번에 센다. 이슈가 없는 판매자는 결과에 없다. */
+    @Query("""
+            select i.product.seller.id as sellerId,
+                   sum(case when i.firstSellerReplyAt is not null and (i.firstSellerReplyAt - i.createdAt) by second <= :windowSeconds
+                            then 1 else 0 end) as answered,
+                   sum(case when i.firstSellerReplyAt is not null or i.createdAt <= :answerableBefore then 1 else 0 end) as eligible
+            from Issue i where i.product.seller.id in :sellerIds
+            group by i.product.seller.id
+            """)
+    List<SellerResponseNumbers> sellerResponseNumbers(@Param("sellerIds") Collection<Long> sellerIds,
+            @Param("windowSeconds") long windowSeconds, @Param("answerableBefore") LocalDateTime answerableBefore);
 }

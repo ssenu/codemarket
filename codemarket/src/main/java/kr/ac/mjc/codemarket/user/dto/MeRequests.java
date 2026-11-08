@@ -2,6 +2,7 @@ package kr.ac.mjc.codemarket.user.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import kr.ac.mjc.codemarket.user.model.SellerType;
@@ -25,15 +26,20 @@ public final class MeRequests {
             @NotBlank(message = "새 비밀번호를 입력해 주세요.") String newPassword) {
     }
 
+    /** 포트폴리오 주소는 비우거나 http(s) 주소만 받는다. O01은 http(s) 주소만 링크로 그리므로, 저장할 때 알려 준다. */
     public record SellerProfileRequest(
             @NotNull(message = "판매자 유형을 선택해 주세요.") SellerType sellerType,
             @NotBlank(message = "한 줄 소개를 입력해 주세요.") @Size(max = 60, message = "한 줄 소개는 60자까지 쓸 수 있습니다.") String headline,
             String bio,
-            @Size(max = 500, message = "주소가 너무 깁니다.") String portfolioUrl,
+            @Size(max = 500, message = "주소가 너무 깁니다.")
+            @Pattern(regexp = "(?i)https?://\\S+", message = "포트폴리오 주소는 http:// 또는 https://로 시작하는 주소로 써 주세요.") String portfolioUrl,
             boolean outsourcingAvailable,
             Long priceMin,
             Long priceMax,
             @NotNull(message = "기술 스택을 입력해 주세요.") List<@NotBlank @Size(max = 50) String> techStack) {
+        public SellerProfileRequest {
+            portfolioUrl = portfolioUrl == null || portfolioUrl.isBlank() ? null : portfolioUrl.strip();
+        }
     }
 
     public record WithdrawRequest(@NotBlank(message = "비밀번호를 입력해 주세요.") String password) {

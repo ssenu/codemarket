@@ -12,6 +12,7 @@ import kr.ac.mjc.codemarket.issue.service.IssueStatsService;
 import kr.ac.mjc.codemarket.market.model.Product;
 import kr.ac.mjc.codemarket.market.model.ProductStatus;
 import kr.ac.mjc.codemarket.market.repository.ProductRepository;
+import kr.ac.mjc.codemarket.market.repository.ProductRepository.RatingTotals;
 import kr.ac.mjc.codemarket.market.service.MarketQueryService;
 import kr.ac.mjc.codemarket.outsourcing.model.Contract;
 import kr.ac.mjc.codemarket.outsourcing.model.ContractStatus;
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 제작자 프로필(O01). 누구나 본다. 판매자가 아니거나 탈퇴한 회원은 제작자로 보이지 않도록 404다(스펙 6.4).
  * 외주 이력에는 의뢰인이 쓴 프로젝트 이름을 싣지 않고 분야, 기간, 금액대, 완료 시기만 보인다.
+ * 판매 상품은 판매량 순 20개, 외주 이력은 최근 20건까지만 싣는다. 탭의 수와 평균 별점은 전체로 센다.
  */
 @Service
 public class CreatorProfileService {
@@ -59,11 +61,11 @@ public class CreatorProfileService {
                 .filter(p -> p.getUser().isActive())
                 .orElseThrow(() -> BusinessException.notFound("제작자를 찾을 수 없습니다."));
         User user = profile.getUser();
-        List<Product> published = products.findBySellerIdAndStatusOrderBySalesCountDescIdDesc(userId, ProductStatus.PUBLISHED);
-        int ratingCount = published.stream().mapToInt(Product::getRatingCount).sum();
-        BigDecimal ratingSum = published.stream().map(p -> p.getRatingAvg().multiply(BigDecimal.valueOf(p.getRatingCount())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal ratingAvg = ratingCount == 0 ? null : ratingSum.divide(BigDecimal.valueOf(ratingCount), 1, RoundingMode.HALF_UP);
+        List<Product> published = products.findTop20BySellerIdAndStatusOrderBySalesCountDescIdDesc(userId, ProductStatus.PUBLISHED);
+        RatingTotals totals = products.ratingTotals(userId, ProductStatus.PUBLISHED);
+        int ratingCount = totals.getRatingCount().intValue();
+        BigDecimal ratingAvg = ratingCount == 0 ? null
+                : new BigDecimal(totals.getRatingSum().toString()).divide(BigDecimal.valueOf(ratingCount), 1, RoundingMode.HALF_UP);
         List<CreatorProfile.History> history = contracts.findTop20BySellerIdAndStatusOrderByCompletedAtDesc(userId, ContractStatus.COMPLETED)
                 .stream().map(CreatorProfileService::history).toList();
 
@@ -72,6 +74,7 @@ public class CreatorProfileService {
                 profile.getSellerType() == SellerType.BUSINESS ? "사업자 판매자" : "개인 판매자", profile.isOutsourcingAvailable(),
                 user.getCreatedAt().format(MONTH), priceRange(profile.getPriceMin(), profile.getPriceMax()), List.copyOf(profile.getTechStack()),
                 markdown.render(profile.getBio()), safeUrl(profile.getPortfolioUrl()), ratingAvg, ratingCount, market.cards(published),
+                products.countBySellerIdAndStatus(userId, ProductStatus.PUBLISHED),
                 contracts.countBySellerIdAndStatus(userId, ContractStatus.COMPLETED),
                 contracts.countBySellerIdAndStatus(userId, ContractStatus.IN_PROGRESS), history, issueStats.forSeller(userId),
                 viewerId != null && viewerId == userId);

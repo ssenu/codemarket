@@ -233,7 +233,7 @@
               <div class="field"><label class="label" for="seller-tech">기술 스택<span class="req">*</span></label>
                 <input id="seller-tech" class="input" placeholder="쉼표로 나눠 입력: Python, C#, Electron" th:value="${me.sellerForm?.techStack}"></div>
               <div class="field"><label class="label" for="seller-portfolio">포트폴리오 주소</label>
-                <input id="seller-portfolio" class="input" placeholder="https://" th:value="${me.sellerForm?.portfolioUrl}"></div>
+                <input id="seller-portfolio" type="url" class="input" maxlength="500" placeholder="https://" th:value="${me.sellerForm?.portfolioUrl}"></div>
               <label class="checkbox mb-16"><input type="checkbox" id="seller-outsourcing" th:checked="${me.sellerForm == null or me.sellerForm.outsourcingAvailable}"> 외주 요청 받기</label>
               <div class="grid grid-2">
                 <div class="field"><label class="label" for="seller-price-min">희망 단가 최소(원)</label><input id="seller-price-min" type="number" min="0" class="input" th:value="${me.sellerForm?.priceMin}"></div>

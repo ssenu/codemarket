@@ -70,6 +70,7 @@
             <span th:if="${s.ratingAvg != null}">★ <b th:text="${s.ratingAvg}">4.9</b></span>
             <span>상품 <b th:text="${s.productCount}">6</b>개</span>
             <span>판매 <b th:text="${#numbers.formatInteger(s.salesCount, 1, 'COMMA')}">2,140</b>건</span>
+            <span th:if="${sellerResponseRates[s.userId] != null}">이슈 응답 <b th:text="${sellerResponseRates[s.userId]} + '%'">98%</b></span>
           </div>
           <div class="row-between"><span class="badge badge-success">● 외주 가능</span></div>
         </a>

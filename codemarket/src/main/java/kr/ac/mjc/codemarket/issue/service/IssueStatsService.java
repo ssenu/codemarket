@@ -5,10 +5,14 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import kr.ac.mjc.codemarket.issue.dto.IssueLabels;
 import kr.ac.mjc.codemarket.issue.dto.IssueStats;
 import kr.ac.mjc.codemarket.issue.repository.IssueRepository;
 import kr.ac.mjc.codemarket.issue.repository.IssueRepository.SellerIssueNumbers;
+import kr.ac.mjc.codemarket.issue.repository.IssueRepository.SellerResponseNumbers;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +47,26 @@ public class IssueStatsService {
         BigDecimal days = numbers.getAvgResolveSeconds() == null ? null
                 : new BigDecimal(numbers.getAvgResolveSeconds().toString()).divide(SECONDS_PER_DAY, 1, RoundingMode.HALF_UP);
         return new IssueStats(rate, answered, eligible, days, count(numbers.getOpenCount()));
+    }
+
+    /**
+     * 여러 판매자의 72시간 응답률(%, 버림)을 한 번의 쿼리로. 홈의 "외주 가능한 인기 제작자" 카드가 쓴다.
+     * forSeller(id).responseRate()와 같은 값이고, 집계할 이슈가 없는 판매자는 결과에 없다.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, Integer> responseRates(Collection<Long> sellerIds) {
+        if (sellerIds.isEmpty()) {
+            return Map.of();
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        Map<Long, Integer> rates = new HashMap<>();
+        for (SellerResponseNumbers numbers : issues.sellerResponseNumbers(sellerIds, RESPONSE_WINDOW.toSeconds(), now.minus(RESPONSE_WINDOW))) {
+            long eligible = count(numbers.getEligible());
+            if (eligible > 0) {
+                rates.put(numbers.getSellerId(), (int) (count(numbers.getAnswered()) * 100 / eligible));
+            }
+        }
+        return rates;
     }
 
     /**

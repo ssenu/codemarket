@@ -49,7 +49,7 @@
   <div class="layout-aside">
     <div data-tabs>
       <div class="tabs" role="tablist">
-        <button class="tab active" data-tab="products">판매 상품 <span class="count" th:text="${#lists.size(c.products)}">4</span></button>
+        <button class="tab active" data-tab="products">판매 상품 <span class="count" th:text="${c.productCount}">4</span></button>
         <button class="tab" data-tab="history">외주 이력 <span class="count" th:text="${c.completedCount}">48</span></button>
         <button class="tab" data-tab="reviews">리뷰 <span class="count" th:text="${c.ratingCount}">412</span></button>
         <button class="tab" data-tab="about">소개</button>
@@ -60,6 +60,9 @@
           <th:block th:each="card : ${c.products}"><a th:replace="~{market/fragments :: productCard(${card})}"></a></th:block>
         </div>
         <p class="card card-pad muted" th:if="${#lists.isEmpty(c.products)}">지금 판매 중인 상품이 없습니다.</p>
+        <p class="xs subtle mt-8" th:if="${c.productCount > #lists.size(c.products)}">
+          <span th:text="'판매량 순으로 ' + ${#lists.size(c.products)} + '개만 보입니다.'">판매량 순으로 20개만 보입니다.</span>
+          <a th:href="@{/market}" class="bold">마켓에서 더 찾아보기 →</a></p>
       </div>
 
       <div class="tab-panel" data-panel="history">
@@ -72,6 +75,7 @@
           </div>
         </div>
         <p class="card card-pad muted" th:if="${#lists.isEmpty(c.history)}">아직 끝낸 외주가 없습니다.</p>
+        <p class="xs subtle mt-8" th:if="${c.completedCount > #lists.size(c.history)}" th:text="'최근 ' + ${#lists.size(c.history)} + '건만 보입니다.'">최근 20건만 보입니다.</p>
         <p class="xs subtle mt-8">의뢰인의 프로젝트 이름은 보이지 않고 분야, 기간, 금액대, 완료 시기만 보입니다.</p>
       </div>
 
