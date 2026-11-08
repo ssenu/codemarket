@@ -180,4 +180,14 @@ class MarketPageTest extends IntegrationTestBase {
         MarketPage page = market(get("/market").param("category", "NOPE").param("minPrice", "abc").param("page", "-3").param("sort", "x"));
         assertThat(titles(page)).containsExactly("상품");
     }
+
+    @Test
+    void marketHasItsOwnSearchBoxKeepingTheQueryAndFilters() throws Exception {
+        mvc.perform(get("/market").param("q", "엑셀").param("category", "AUTOMATION").param("os", "Windows"))
+                .andExpect(content().string(allOf(
+                        containsString("class=\"market-search\""),
+                        containsString("name=\"q\" value=\"엑셀\""),
+                        containsString("<input type=\"hidden\" name=\"category\" value=\"AUTOMATION\">"),
+                        containsString("<input type=\"hidden\" name=\"os\" value=\"Windows\">"))));
+    }
 }

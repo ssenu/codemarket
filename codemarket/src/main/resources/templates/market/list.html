@@ -68,6 +68,17 @@
     </aside>
 
     <section>
+      <form class="market-search" th:action="@{/market}" method="get" role="search">
+        <input class="input" type="search" name="q" th:value="${market.query.q}" placeholder="소프트웨어 검색" aria-label="소프트웨어 검색" enterkeyhint="search">
+        <input type="hidden" name="sort" th:value="${market.query.sort.param}">
+        <th:block th:each="c : ${market.categories}"><input th:if="${c.checked}" type="hidden" name="category" th:value="${c.value}"></th:block>
+        <th:block th:each="t : ${market.types}"><input th:if="${t.checked}" type="hidden" name="type" th:value="${t.value}"></th:block>
+        <input th:if="${market.query.minPrice != null}" type="hidden" name="minPrice" th:value="${market.query.minPrice}">
+        <input th:if="${market.query.maxPrice != null}" type="hidden" name="maxPrice" th:value="${market.query.maxPrice}">
+        <th:block th:each="o : ${market.operatingSystems}"><input th:if="${o.checked}" type="hidden" name="os" th:value="${o.value}"></th:block>
+        <th:block th:each="t : ${market.techStack}"><input th:if="${t.checked}" type="hidden" name="tech" th:value="${t.value}"></th:block>
+        <button class="btn btn-primary" type="submit">검색</button>
+      </form>
       <div class="row-between wrap mb-16">
         <div class="row wrap small">
           <button type="button" class="btn btn-outline btn-sm market-filter-toggle" data-filter-toggle>필터</button>

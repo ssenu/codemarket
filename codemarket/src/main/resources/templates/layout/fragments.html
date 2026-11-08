@@ -25,10 +25,11 @@
       <a th:href="@{/ai/estimate}" class="ai" th:classappend="${active == 'ai'} ? 'active'"><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block> AI 견적</a>
       <button type="button" class="gnb-theme" data-theme-toggle><span aria-hidden="true"><th:block th:replace="~{layout/icons :: icon('theme')}"></th:block></span> 다크 모드 전환</button>
     </nav>
-    <form class="gnb-search" role="search" th:action="@{/market}" method="get">
-      <input type="search" name="q" placeholder="소프트웨어 검색" aria-label="검색">
+    <form class="gnb-search" id="gnb-search" role="search" th:action="@{/market}" method="get">
+      <input type="search" name="q" placeholder="소프트웨어 검색" aria-label="검색" enterkeyhint="search">
     </form>
     <div class="gnb-actions">
+      <button type="button" class="icon-btn gnb-search-btn" aria-label="검색" aria-controls="gnb-search" aria-expanded="false" data-search-toggle><th:block th:replace="~{layout/icons :: icon('search')}"></th:block></button>
       <button type="button" class="icon-btn" aria-label="다크 모드 전환" data-theme-toggle><th:block th:replace="~{layout/icons :: icon('theme')}"></th:block></button>
       <th:block th:if="${currentUser == null}">
         <a th:href="@{/login}" class="btn btn-ghost btn-sm">로그인</a>

@@ -27,9 +27,12 @@ main .tag {
   overflow-wrap: anywhere;
 }
 .market-filter-toggle { display: none; }
+.market-search { display: none; }
 
 @media (max-width: 960px) {
   .market-filter-toggle { display: inline-flex; }
+  .market-search { display: flex; gap: 8px; margin-bottom: 12px; }
+  .market-search .input { flex: 1; }
   .market-filters { display: none; position: static; }
   .market-filters.open { display: block; }
 }

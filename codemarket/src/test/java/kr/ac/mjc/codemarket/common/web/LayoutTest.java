@@ -41,6 +41,13 @@ class LayoutTest extends IntegrationTestBase {
     }
 
     @Test
+    void theHeaderHasASearchButtonForNarrowScreens() throws Exception {
+        assertThat(page(get("/home")))
+                .contains("<button type=\"button\" class=\"icon-btn gnb-search-btn\" aria-label=\"검색\" aria-controls=\"gnb-search\" aria-expanded=\"false\" data-search-toggle>")
+                .contains("id=\"gnb-search\"");
+    }
+
+    @Test
     void theHeaderLinksTheFaviconAndPutsAThemeToggleInTheMobileMenu() throws Exception {
         assertThat(page(get("/")))
                 .contains("<link rel=\"icon\" type=\"image/svg+xml\" href=\"/images/favicon.svg\">")

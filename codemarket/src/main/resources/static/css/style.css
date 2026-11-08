@@ -137,6 +137,7 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
 .gnb-search::before { content: ""; position: absolute; left: 13px; top: 50%; width: 17px; height: 17px; margin-top: -8.5px; background-color: var(--text-3);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4 4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4 4'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
 .gnb-actions { display: flex; align-items: center; gap: 6px; }
+.gnb-search-btn { display: none; }
 .icon-btn { width: 38px; height: 38px; border-radius: 999px; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; position: relative; color: var(--text-2); font-size: 17px; }
 .icon-btn:hover { background: var(--bg-muted); }
 .icon-btn .icon { width: 20px; height: 20px; vertical-align: 0; }
@@ -449,6 +450,11 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
   .layout-sidebar, .layout-aside { grid-template-columns: minmax(0, 1fr); }
   .sticky { position: static; }
   .gnb-search { display: none; }
+  .gnb-search-btn { display: grid; }
+  .gnb.search-open .gnb-search { display: block; position: absolute; top: 64px; left: 0; right: 0; max-width: none; margin-left: 0;
+    padding: 8px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .gnb.search-open .gnb-search::before { left: 29px; }
+  .gnb.search-open .gnb-search input { width: 100%; }
   .footer-grid { grid-template-columns: 1fr 1fr; }
   /* 낱말 중간에서 줄이 바뀌지 않게(점검 m2). */
   body { word-break: keep-all; overflow-wrap: break-word; }

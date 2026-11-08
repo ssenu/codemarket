@@ -72,8 +72,20 @@ window.icon = function (name, cls) {
       }
       const menuToggle = t.closest("[data-menu-toggle]");
       if (menuToggle) {
-        const open = document.getElementById("gnb")?.classList.toggle("menu-open");
+        const gnb = document.getElementById("gnb");
+        const open = gnb?.classList.toggle("menu-open");
+        gnb?.classList.remove("search-open");
+        document.querySelector("[data-search-toggle]")?.setAttribute("aria-expanded", "false");
         menuToggle.setAttribute("aria-expanded", String(Boolean(open)));
+      }
+      const searchToggle = t.closest("[data-search-toggle]");
+      if (searchToggle) {
+        const gnb = document.getElementById("gnb");
+        const open = gnb?.classList.toggle("search-open");
+        gnb?.classList.remove("menu-open");
+        document.querySelector("[data-menu-toggle]")?.setAttribute("aria-expanded", "false");
+        searchToggle.setAttribute("aria-expanded", String(Boolean(open)));
+        if (open) gnb.querySelector(".gnb-search input")?.focus();
       }
       const dd = t.closest("[data-dropdown]");
       document.querySelectorAll(".dropdown.open").forEach((d) => {
