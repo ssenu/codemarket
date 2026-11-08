@@ -72,7 +72,7 @@
     </div>
 
     <aside class="sticky stack" style="gap:16px">
-      <div class="card card-pad">
+      <div class="card card-pad" id="pay-box">
         <h3 class="mb-16" style="font-size:16px">결제 금액</h3>
         <div class="sum-row"><span class="muted">상품 금액</span><span th:text="'₩' + ${#numbers.formatInteger(checkout.supply, 1, 'COMMA')}">₩26,364</span></div>
         <div class="sum-row"><span class="muted">부가세</span><span th:text="'₩' + ${#numbers.formatInteger(checkout.vat, 1, 'COMMA')}">₩2,636</span></div>
@@ -90,6 +90,12 @@
 
       <p class="xs subtle"><span th:text="${appName}">Codemarket</span>는 통신판매중개자로서 거래 당사자가 아니며, 상품 정보와 거래에 대한 책임은 판매자에게 있습니다.</p>
     </aside>
+  </div>
+
+  <!-- 모바일 하단 고정 바. 결제는 하지 않고 동의 체크와 결제 버튼이 있는 결제 상자로 데려간다. -->
+  <div class="bottom-bar" data-bottom-bar data-target="#pay-box" th:if="${checkout.notice == null}">
+    <div class="bottom-bar-sum"><b th:text="'₩' + ${#numbers.formatInteger(checkout.amount, 1, 'COMMA')}">₩29,000</b><span class="small muted">총 결제 금액</span></div>
+    <a href="#pay-box" class="btn btn-primary btn-lg">결제하기</a>
   </div>
 </main>
 

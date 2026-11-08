@@ -62,6 +62,24 @@ window.icon = function (name, cls) {
       if (hash && root.querySelector(`.tab[data-tab="${CSS.escape(hash)}"]`)) activate(hash);
     });
 
+    // 하단 고정 바(style.css "하단 고정 바"): 대상 상자가 화면에 보이면 바를 숨기고, 바의 링크는 상자로 스크롤한다.
+    // 바는 PC에서 display:none이라 hidden을 붙여도 달라지는 것이 없다. IntersectionObserver가 없으면 바를 그대로 둔다.
+    document.querySelectorAll("[data-bottom-bar]").forEach((bar) => {
+      const target = document.querySelector(bar.dataset.target || "");
+      if (!target) return;
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver((entries) => {
+          bar.hidden = entries[entries.length - 1].isIntersecting;
+        }).observe(target);
+      }
+      bar.querySelector("a")?.addEventListener("click", (e) => {
+        e.preventDefault();
+        const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        target.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+        target.querySelector("input:not([type=hidden]), select, textarea, button, a[href]")?.focus({ preventScroll: true });
+      });
+    });
+
     document.addEventListener("click", (e) => {
       const t = e.target;
       if (t.closest("[data-theme-toggle]")) {

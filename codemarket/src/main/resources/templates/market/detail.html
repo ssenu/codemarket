@@ -139,6 +139,12 @@
       <th:block th:each="card : ${detail.related}"><a th:replace="~{market/fragments :: productCard(${card})}"></a></th:block>
     </div>
   </section>
+
+  <!-- 모바일 하단 고정 바. 구매 상자가 화면에 보이면 app.js가 숨긴다. 내 상품이나 이미 산 상품에는 구매 상자에 살 방법이 없어 두지 않는다. -->
+  <div class="bottom-bar" data-bottom-bar data-target="#buy-box" th:if="${!#lists.isEmpty(detail.tiers) && (detail.buyState == 'BUY' || detail.buyState == 'LOGIN')}">
+    <div class="bottom-bar-sum"><b th:text="'₩' + ${#numbers.formatInteger(detail.minPrice, 1, 'COMMA')}">₩29,000</b><span class="small muted">부터</span></div>
+    <a href="#buy-box" class="btn btn-primary btn-lg">구매하기</a>
+  </div>
 </main>
 
 <footer th:replace="~{layout/fragments :: footer}"></footer>

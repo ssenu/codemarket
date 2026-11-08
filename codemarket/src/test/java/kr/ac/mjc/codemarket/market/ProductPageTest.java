@@ -102,6 +102,31 @@ class ProductPageTest extends IntegrationTestBase {
     }
 
     @Test
+    void productPageHasABottomBuyBarWithTheLowestPrice() throws Exception {
+        LicenseTier second = testProducts.tier(product, LicenseTierType.KEY, 59_000, 3);
+        mvc.perform(get(path()))
+                .andExpect(content().string(allOf(
+                        containsString("data-bottom-bar"),
+                        containsString("data-target=\"#buy-box\""),
+                        containsString("<b>₩29,000</b>"),
+                        containsString("id=\"buy-box\""))));
+        assertThat(detail(get(path())).minPrice()).isEqualTo(29_000L);
+
+        LicenseTier first = testProducts.firstTier(product);
+        first.deactivate();
+        tiers.save(first);
+        second.deactivate();
+        tiers.save(second);
+        mvc.perform(get(path())).andExpect(content().string(not(containsString("data-bottom-bar"))));
+    }
+
+    @Test
+    void ownerDoesNotGetABuyBar() throws Exception {
+        mvc.perform(get(path()).with(user(testUsers.principal(seller))))
+                .andExpect(content().string(not(containsString("data-bottom-bar"))));
+    }
+
+    @Test
     void ownerAndPastBuyerGetOtherButtons() throws Exception {
         assertThat(detail(get(path()).with(user(testUsers.principal(seller)))).buyState()).isEqualTo("OWNER");
 

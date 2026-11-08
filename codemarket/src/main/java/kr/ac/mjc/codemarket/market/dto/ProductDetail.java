@@ -29,6 +29,11 @@ public record ProductDetail(long id, String title, String summary, String typeLa
         return published && hasTiers ? "BUY" : "UNAVAILABLE";
     }
 
+    /** 판매 중인 라이선스 가운데 가장 싼 가격. 하단 구매 바에 쓴다. 라이선스가 없으면 0이다. */
+    public long minPrice() {
+        return tiers.stream().mapToLong(Tier::price).min().orElse(0);
+    }
+
     /** id는 판매자와 관리자의 내려받기 링크에 쓴다. pending은 관리자 심사 전 버전이다. 판매자와 관리자에게만 보인다. */
     public record Version(long id, String version, String date, String changelog, boolean pending) {
     }

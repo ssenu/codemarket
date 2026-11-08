@@ -74,6 +74,22 @@ class CheckoutPageTest extends IntegrationTestBase {
     }
 
     @Test
+    void checkoutHasABottomPayBarPointingAtThePayBox() throws Exception {
+        open(buyer).andExpect(content().string(allOf(
+                containsString("data-bottom-bar"),
+                containsString("data-target=\"#pay-box\""),
+                containsString("id=\"pay-box\""),
+                containsString("<b>₩29,000</b>"))));
+    }
+
+    @Test
+    void blockedCheckoutHasNoBottomPayBar() throws Exception {
+        tier.deactivate();
+        tiers.save(tier);
+        open(buyer).andExpect(content().string(not(containsString("data-bottom-bar"))));
+    }
+
+    @Test
     void othersCannotSeeTheOrder() throws Exception {
         open(testUsers.create("stranger@example.com", "다른회원")).andExpect(status().isNotFound());
         mvc.perform(get("/checkout/999999").with(user(testUsers.principal(buyer)))).andExpect(status().isNotFound());
