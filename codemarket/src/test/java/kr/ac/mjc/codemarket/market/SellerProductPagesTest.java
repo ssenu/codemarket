@@ -83,6 +83,9 @@ class SellerProductPagesTest extends IntegrationTestBase {
                         containsString("data-product-action=\"hide\""),
                         containsString("href=\"/seller/products/" + published.getId() + "/edit#version\""),
                         containsString("/js/seller-product.js"),
+                        containsString("class=\"table seller-table\""),
+                        containsString("data-label=\"최저가\""),
+                        containsString("data-label=\"판매\""),
                         not(containsString("남의 상품")))));
     }
 

@@ -53,6 +53,17 @@ window.icon = function (name, cls) {
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    // 좁은 화면: 가로로 미는 탭 줄에서 선택된 탭이 보이게 한다. 페이지 세로 스크롤은 건드리지 않는다.
+    if (window.matchMedia("(max-width: 720px)").matches) {
+      document.querySelectorAll(".tabs").forEach((tabs) => {
+        const active = tabs.querySelector(".tab.active");
+        if (!active) return;
+        const left = active.offsetLeft - tabs.offsetLeft;
+        const right = left + active.offsetWidth;
+        if (left < tabs.scrollLeft) tabs.scrollLeft = left;
+        else if (right > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = right - tabs.clientWidth;
+      });
+    }
     if (reveal) {
       // 묶음은 통째로 지켜보고, 자식에게 차례로 늦어지는 시간(--reveal-delay)을 준다.
       document.querySelectorAll("[data-reveal-stagger]").forEach((group) => {

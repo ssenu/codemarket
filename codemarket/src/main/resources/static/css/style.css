@@ -535,6 +535,20 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
   /* 홈 검색 칸 예시 문구가 잘리지 않게(m13). */
   .hero-search input { padding: 0 10px; }
   .hero-search .btn { padding: 0 16px; }
+  /* 판매자 상품 표는 상품마다 카드 한 장으로(M6). 1행 상품·상태, 2행 유형·최저가·판매, 3행 처리. */
+  .seller-table thead { display: none; }
+  .seller-table, .seller-table tbody { display: block; }
+  .seller-table tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .seller-table tr:last-child { border-bottom: 0; }
+  .seller-table td { display: block; padding: 0; border: 0; text-align: left; }
+  .seller-table td:nth-child(1) { grid-column: 1 / 4; grid-row: 1; }
+  .seller-table td:nth-child(5) { grid-column: 4; grid-row: 1; }
+  .seller-table td:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .seller-table td:nth-child(3) { grid-column: 2; grid-row: 2; }
+  .seller-table td:nth-child(4) { grid-column: 3; grid-row: 2; }
+  .seller-table td.num::before { content: attr(data-label) " "; color: var(--text-3); }
+  .seller-table td:last-child { grid-column: 1 / -1; grid-row: 3; }
+  .seller-table td:last-child .btn { flex: 1; }
 }
 
 /* ---------- 나타나기 (app.js) ----------

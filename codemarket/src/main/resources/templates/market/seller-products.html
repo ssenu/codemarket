@@ -26,7 +26,7 @@
 
       <div class="card" th:if="${!#lists.isEmpty(page.rows)}">
         <div class="table-wrap">
-          <table class="table">
+          <table class="table seller-table">
             <thead>
               <tr><th>상품</th><th>유형</th><th class="num">최저가</th><th class="num">판매</th><th>상태</th><th>처리</th></tr>
             </thead>
@@ -37,8 +37,8 @@
                   <div class="xs" style="color:var(--danger)" th:if="${row.rejectReason != null}" th:text="'반려 사유: ' + ${row.rejectReason}">반려 사유</div>
                 </td>
                 <td><span class="badge" th:classappend="${row.executable} ? 'badge-exe' : 'badge-src'" th:text="${row.typeLabel}">실행파일</span></td>
-                <td class="num" th:text="'₩' + ${#numbers.formatInteger(row.minPrice, 1, 'COMMA')}">₩29,000</td>
-                <td class="num" th:text="${#numbers.formatInteger(row.salesCount, 1, 'COMMA')}">312</td>
+                <td class="num" data-label="최저가" th:text="'₩' + ${#numbers.formatInteger(row.minPrice, 1, 'COMMA')}">₩29,000</td>
+                <td class="num" data-label="판매" th:text="${#numbers.formatInteger(row.salesCount, 1, 'COMMA')}">312</td>
                 <td>
                   <span class="badge" th:text="${row.statusLabel}"
                         th:classappend="${row.status == 'PUBLISHED'} ? 'badge-success' : (${row.status == 'REJECTED'} ? 'badge-danger' : (${row.status == 'IN_REVIEW'} ? 'badge-warning' : 'badge-gray'))">공개</span>
