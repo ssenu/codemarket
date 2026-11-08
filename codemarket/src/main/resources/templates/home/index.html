@@ -9,11 +9,11 @@
       <span class="badge badge-primary mb-16"><th:block th:replace="~{layout/icons :: icon('lock')}"></th:block> 구매 확정 전까지 대금 보관</span>
       <h1>필요한 소프트웨어,<br>사거나 맡기거나.</h1>
       <p>검증된 개발자의 프로그램을 바로 구매하고, 없으면 안전하게 외주를 맡기세요.</p>
-      <form class="hero-search" th:action="@{/market}" method="get" role="search">
+      <form class="hero-search" data-reveal data-reveal-fast th:action="@{/market}" method="get" role="search">
         <input type="search" name="q" placeholder="예: 엑셀 자동화, 쇼핑몰 템플릿, 예약 관리" aria-label="소프트웨어 검색">
         <button class="btn btn-primary btn-lg">검색</button>
       </form>
-      <div class="row wrap mt-16 small muted">
+      <div class="row wrap mt-16 small muted" data-reveal data-reveal-fast style="--reveal-delay: 60ms">
         인기 검색어:
         <a th:href="@{/market(q='엑셀')}" class="tag">엑셀</a>
         <a th:href="@{/market(q='쇼핑몰')}" class="tag">쇼핑몰</a>
@@ -25,7 +25,7 @@
 
   <div class="container page">
     <section class="section">
-      <div class="cat-grid">
+      <div class="cat-grid" data-reveal-stagger="40" data-reveal-fast>
         <a th:each="c : ${categories}" th:href="@{/market(category=${c.value})}" class="cat">
           <span class="cat-icon"><th:block th:replace="~{layout/icons :: iconc(${c.icon}, 'icon-cat')}"></th:block></span><span th:text="${c.label}">업무 자동화</span>
         </a>
@@ -33,18 +33,18 @@
     </section>
 
     <section class="section">
-      <div class="section-head">
+      <div class="section-head" data-reveal data-reveal-fast>
         <h2>이번 주 인기 소프트웨어</h2>
         <a th:href="@{/market}">전체 보기 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
       </div>
-      <div class="grid grid-4" th:if="${!#lists.isEmpty(popularProducts)}">
+      <div class="grid grid-4" data-reveal-stagger="60" data-reveal-fast th:if="${!#lists.isEmpty(popularProducts)}">
         <th:block th:each="card : ${popularProducts}"><a th:replace="~{market/fragments :: productCard(${card})}"></a></th:block>
       </div>
-      <div class="card card-pad muted" th:if="${#lists.isEmpty(popularProducts)}">아직 공개된 상품이 없습니다.</div>
+      <div class="card card-pad muted" data-reveal data-reveal-fast th:if="${#lists.isEmpty(popularProducts)}">아직 공개된 상품이 없습니다.</div>
     </section>
 
     <section class="section">
-      <div class="ai-banner">
+      <div class="ai-banner" data-reveal data-reveal-fast>
         <div>
           <span class="badge badge-ai mb-8"><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block> AI 견적</span>
           <h2 style="font-size:22px;margin-bottom:6px">개발을 몰라도, 얼마 드는지 바로 알 수 있어요</h2>
@@ -55,11 +55,11 @@
     </section>
 
     <section class="section">
-      <div class="section-head">
+      <div class="section-head" data-reveal data-reveal-fast>
         <h2>외주 가능한 인기 제작자</h2>
         <a th:href="@{/creators}">제작자 찾기 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
       </div>
-      <div class="grid grid-3" th:if="${!#lists.isEmpty(popularSellers)}">
+      <div class="grid grid-3" data-reveal-stagger="60" data-reveal-fast th:if="${!#lists.isEmpty(popularSellers)}">
         <a th:each="s : ${popularSellers}" th:href="@{/creators/{id}(id=${s.userId})}" class="card card-hover creator-card">
           <div class="row">
             <span class="avatar" th:text="${s.initial}">박</span>
@@ -75,12 +75,12 @@
           <div class="row-between"><span class="badge badge-success"><span class="status-dot" aria-hidden="true"></span>외주 가능</span></div>
         </a>
       </div>
-      <div class="card card-pad muted" th:if="${#lists.isEmpty(popularSellers)}">외주를 받는 제작자가 아직 없습니다.</div>
+      <div class="card card-pad muted" data-reveal data-reveal-fast th:if="${#lists.isEmpty(popularSellers)}">외주를 받는 제작자가 아직 없습니다.</div>
     </section>
 
     <section class="section">
-      <div class="section-head"><h2>안전한 외주, 이렇게 진행돼요</h2><a th:href="@{/outsourcing}">외주 요청하기 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a></div>
-      <div class="grid grid-4">
+      <div class="section-head" data-reveal data-reveal-fast><h2>안전한 외주, 이렇게 진행돼요</h2><a th:href="@{/outsourcing}">외주 요청하기 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a></div>
+      <div class="grid grid-4" data-reveal-stagger="60" data-reveal-fast>
         <div class="card card-pad"><div class="badge badge-primary mb-8">STEP 1</div><div class="bold mb-8">요청 &amp; 채팅</div><p class="small muted">원하는 제작자에게 직접 요청하거나 공개 요청으로 제안을 받아요.</p></div>
         <div class="card card-pad"><div class="badge badge-primary mb-8">STEP 2</div><div class="bold mb-8">견적 카드 수락</div><p class="small muted">금액과 단계별 일정이 담긴 견적을 수락하면 계약서가 만들어져요.</p></div>
         <div class="card card-pad"><div class="badge badge-primary mb-8">STEP 3</div><div class="bold mb-8">대금 예치</div><p class="small muted">대금은 플랫폼에 보관되고, 제작자는 안심하고 작업해요.</p></div>

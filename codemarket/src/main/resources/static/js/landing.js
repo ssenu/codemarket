@@ -19,6 +19,8 @@
   const TYPING = 1200; // 입력 중 표시가 보이는 시간
   const HOLD = 4000;   // 마지막 항목이 나온 뒤 다음 장면으로 넘어갈 때까지
   const FADE = 300;    // 장면이 사라지는 시간 (landing.css의 .is-leaving과 같다)
+  // 처음 재생은 채팅 창이 올라오는 효과(landing.css "나타나기", 0.32초 뒤 0.7초)가 끝난 뒤에 시작한다.
+  let lead = document.documentElement.classList.contains("js-reveal") ? 700 : 0;
 
   let current = 0;
   let auto = animate;  // 저절로 다음 장면으로 넘어가는지. 이름표를 누르면 멈춘다.
@@ -61,7 +63,8 @@
     halt(true);
     const scene = scenes[current];
     if (entering) scene.classList.add("is-entering");
-    let t = START;
+    let t = START + lead;
+    lead = 0;
     for (const el of stepsOf(scene)) {
       if (el.classList.contains("landing-typing")) {
         at(t, () => el.classList.add("is-shown", "is-typing"));

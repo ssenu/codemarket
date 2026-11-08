@@ -99,8 +99,8 @@
   </section>
 
   <section class="container landing-section">
-    <h2 class="landing-h2">사거나, 맡기거나, 먼저 알아보거나</h2>
-    <div class="landing-ways">
+    <h2 class="landing-h2" data-reveal>사거나, 맡기거나, 먼저 알아보거나</h2>
+    <div class="landing-ways" data-reveal-stagger="80">
       <article class="card landing-way">
         <th:block th:replace="~{layout/icons :: iconc('cart', 'icon-lg')}"></th:block>
         <h3>만들어진 프로그램 사기</h3>
@@ -123,8 +123,8 @@
   </section>
 
   <section class="container landing-section" id="safety">
-    <h2 class="landing-h2">이런 걱정, 이렇게 막습니다</h2>
-    <div class="landing-worries">
+    <h2 class="landing-h2" data-reveal>이런 걱정, 이렇게 막습니다</h2>
+    <div class="landing-worries" data-reveal-stagger="90">
       <div class="landing-worry">
         <th:block th:replace="~{layout/icons :: iconc('lock', 'icon-lg')}"></th:block>
         <div><h3>돈부터 보냈는데 연락이 끊기면?</h3><p>대금은 사이트가 보관합니다. 단계마다 결과를 확인하고 승인해야 그 단계 금액만 제작자에게 넘어갑니다.</p></div>
@@ -145,9 +145,9 @@
   </section>
 
   <section class="container landing-section">
-    <h2 class="landing-h2">파는 사람과 제작자에게도</h2>
-    <p class="landing-sub">만든 프로그램을 팔고, 외주를 받고, 산 사람을 끝까지 돕는 데 필요한 도구가 있습니다.</p>
-    <ul class="landing-tools">
+    <h2 class="landing-h2" data-reveal>파는 사람과 제작자에게도</h2>
+    <p class="landing-sub" data-reveal>만든 프로그램을 팔고, 외주를 받고, 산 사람을 끝까지 돕는 데 필요한 도구가 있습니다.</p>
+    <ul class="landing-tools" data-reveal-stagger="80">
       <li>
         <th:block th:replace="~{layout/icons :: iconc('tag', 'icon-lg')}"></th:block>
         <h3>등급별로 팔기</h3>
@@ -169,11 +169,11 @@
         <p>판매와 외주 수입을 판매자 센터에서 확인합니다.</p>
       </li>
     </ul>
-    <a th:href="@{/login(next='/me#settings')}" class="btn btn-outline">판매자로 시작하기</a>
+    <a th:href="@{/login(next='/me#settings')}" class="btn btn-outline" data-reveal style="--reveal-delay: 320ms">판매자로 시작하기</a>
   </section>
 
   <section class="landing-end">
-    <div class="container">
+    <div class="container landing-end-inner" data-reveal>
       <h2 class="landing-h2">필요한 소프트웨어, 여기서 찾아보세요</h2>
       <div class="landing-cta">
         <a th:href="@{/home}" class="btn btn-primary btn-lg">둘러보기</a>

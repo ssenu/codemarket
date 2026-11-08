@@ -129,6 +129,23 @@ class LandingPageTest extends IntegrationTestBase {
         assertThat(StringUtils.countOccurrencesOf(page, "role=\"tabpanel\"")).isEqualTo(3);
     }
 
+    /** 나타나기 효과는 표시만 붙이고, 숨기는 일은 JS가 html에 js-reveal을 붙였을 때만 한다(JS가 없거나 동작 줄이기면 그대로 보인다). */
+    @Test
+    void revealEffectsAreHintsThatOnlyHideWhenTheScriptOptsIn() throws Exception {
+        assertThat(html(get("/")))
+                .contains("<div class=\"landing-ways\" data-reveal-stagger=\"80\">", "<div class=\"landing-worries\" data-reveal-stagger=\"90\">",
+                        "<ul class=\"landing-tools\" data-reveal-stagger=\"80\">", "<h2 class=\"landing-h2\" data-reveal>");
+        assertThat(html(get("/home")))
+                .contains("<div class=\"cat-grid\" data-reveal-stagger=\"40\" data-reveal-fast>", "<div class=\"ai-banner\" data-reveal data-reveal-fast>");
+
+        String css = html(get("/css/style.css"));
+        assertThat(css).contains(".js-reveal [data-reveal]:not(.is-revealed),\n.js-reveal [data-reveal-stagger]:not(.is-revealed) > * { opacity: 0; }");
+        assertThat(css.lines().filter(line -> line.startsWith("[data-reveal") && line.contains("opacity: 0"))).isEmpty();
+        assertThat(html(get("/js/app.js")))
+                .contains("\"IntersectionObserver\" in window && !window.matchMedia(\"(prefers-reduced-motion: reduce)\").matches")
+                .contains("document.documentElement.classList.add(\"js-reveal\")");
+    }
+
     @Test
     void landingStylesAreServedToEveryone() throws Exception {
         mvc.perform(get("/css/landing.css")).andExpect(status().isOk());

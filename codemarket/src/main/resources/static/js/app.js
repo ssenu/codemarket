@@ -22,7 +22,28 @@ window.icon = function (name, cls) {
   const saved = localStorage.getItem("cm-theme");
   if (saved) document.documentElement.setAttribute("data-theme", saved);
 
+  // 나타나기 효과(style.css "나타나기"). <head>에서 js-reveal을 먼저 붙여 대상이 숨긴 채로 그려지게 하고(깜빡임 없음),
+  // 화면에 들어오면 is-revealed를 붙인다. 동작 줄이기 설정이 켜져 있거나 IntersectionObserver가 없으면 켜지 않는다.
+  const reveal = "IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reveal) document.documentElement.classList.add("js-reveal");
+
   document.addEventListener("DOMContentLoaded", () => {
+    if (reveal) {
+      // 묶음은 통째로 지켜보고, 자식에게 차례로 늦어지는 시간(--reveal-delay)을 준다.
+      document.querySelectorAll("[data-reveal-stagger]").forEach((group) => {
+        const gap = Number(group.dataset.revealStagger) || 70;
+        Array.from(group.children).forEach((child, i) => child.style.setProperty("--reveal-delay", i * gap + "ms"));
+      });
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-revealed");
+          observer.unobserve(entry.target);
+        });
+      }, { rootMargin: "0px 0px -8% 0px" });
+      document.querySelectorAll("[data-reveal], [data-reveal-stagger]").forEach((el) => observer.observe(el));
+    }
+
     const syncThemeButtons = () => {
       const dark = document.documentElement.getAttribute("data-theme") === "dark";
       document.querySelectorAll("[data-theme-toggle]").forEach((b) => b.setAttribute("aria-pressed", String(dark)));
