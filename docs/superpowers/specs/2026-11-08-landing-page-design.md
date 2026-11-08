@@ -93,7 +93,7 @@
 | `inbox` | 산 사람 돕기 | 버그와 질문을 이슈로 한곳에서 관리합니다. |
 | `coins` | 정산 확인 | 판매와 외주 수입을 판매자 센터에서 확인합니다. |
 
-버튼: "판매자로 시작하기"(`btn btn-outline`, `/me#settings`). 로그인 안 했으면 기존 규칙대로 로그인 화면을 거친다.
+버튼: "판매자로 시작하기"(`btn btn-outline`, `/login?next=/me#settings`). 랜딩은 로그인 안 한 사람에게만 보이므로 로그인 화면으로 보내고, 로그인 뒤 `/me#settings`로 돌아온다.
 
 ### ⑤ 마지막 안내
 
@@ -121,14 +121,14 @@
 | 7 | 시스템 알림(남색 강조) | `lock` "900,000원 보관 중" |
 | 8 | 시스템 알림(초록 강조) | `check` "1단계 승인, 200,000원 지급" |
 
-창 아래에 "다시 보기" 버튼(`refresh` 아이콘 + 글, `btn btn-ghost btn-sm`)을 두되 처음에는 숨긴다.
+창 아래에 "다시 보기" 버튼(`refresh` 아이콘 + 글, `btn btn-ghost btn-sm`)을 두되 처음에는 숨긴다. 채팅 창 아래 12px에 절대 위치로 두어, 나타나고 사라질 때 첫 화면 높이가 바뀌지 않는다.
 
 ### 재생 규칙 (`landing.js`)
 
 - `matchMedia('(prefers-reduced-motion: reduce)')`가 참이면 아무것도 하지 않는다(마지막 장면 그대로, "다시 보기"도 숨김).
 - 아니면 창에 `is-playing` 클래스를 붙여 step 1~8 항목을 숨기고(`visibility:hidden; opacity:0`), 창이 화면에 40% 이상 들어오면(`IntersectionObserver`, 한 번만) 재생한다.
 - 재생: 400ms 뒤 step 1, 이후 900ms 간격으로 다음 step. step 2(입력 중)는 1200ms 보였다가 사라지고 step 3이 나온다. 각 항목은 250ms 동안 아래에서 8px 올라오며 나타난다.
-- 끝나면 `is-playing`을 떼고 "다시 보기"를 보인다. 누르면 처음부터 다시 재생한다(재생 중에는 숨김).
+- 끝나면 `is-playing`을 떼고 "다시 보기"를 보인다. 누르면 처음부터 다시 재생한다(재생 중에는 숨김). 재생을 시작할 때 초점이 버튼에 있었으면, 끝나 버튼이 다시 보일 때 초점을 버튼으로 돌려준다.
 - `IntersectionObserver`가 없는 브라우저는 재생하지 않는다.
 - 화면 낭독기에 재생을 알리지 않는다(`aria-live` 없음). 숨긴 항목은 `visibility:hidden`이라 읽히지 않는다.
 
@@ -140,15 +140,16 @@
 
 - 배경: 밝은 모드 `#f8faff`, 다크 모드 `var(--bg)`. 섹션은 `overflow: hidden`.
 - 빛 번짐: 채팅 열(`.landing-art`)의 `::before`에 그린다. 채팅 창 뒤에 깔리고(`z-index`), 창을 따라 움직인다.
-  - 위치: `inset: -140px -160px -140px -200px`
+  - 위치: `inset: -400px`. 이유: 그라데이션이 상자 밖으로 나가면 가장자리가 직선으로 보였다. 타원 위치는 `calc()`로 옮겨 이전과 같은 자리에 그린다.
   - 밝은 모드
     ```css
     background:
-      radial-gradient(480px 380px at 63% 18%, rgba(99,102,241,.70), transparent 70%),
-      radial-gradient(460px 360px at 29% 73%, rgba(59,130,246,.58), transparent 70%),
-      radial-gradient(380px 320px at 89% 76%, rgba(16,185,129,.52), transparent 70%);
+      radial-gradient(480px 380px at calc(63% - 77px) calc(18% + 166px), rgba(99,102,241,.70), transparent 70%),
+      radial-gradient(460px 360px at calc(29% + 72px) calc(73% - 120px), rgba(59,130,246,.58), transparent 70%),
+      radial-gradient(380px 320px at calc(89% - 192px) calc(76% - 135px), rgba(16,185,129,.52), transparent 70%);
     ```
   - 다크 모드: 같은 위치와 크기, 투명도만 `.55`, `.44`, `.38`
+  - 960px 이하(1열)에서는 글 뒤에 빛이 깔리지 않게 `::before` 위쪽을 mask로 가린다(`linear-gradient(to bottom, transparent 352px, #000 448px)`).
 - 배치: `container` 안 2열(`1fr 1fr`, 간격 48px), 위아래 여백 72px / 80px, 세로 가운데 정렬.
 - 제목: `font-size: clamp(30px, 4vw, 44px)`, 굵기 800, `letter-spacing: -0.03em`, 줄 높이 1.25. 설명 17px, `var(--text-2)`, 최대 30em.
 
@@ -163,7 +164,7 @@
 | 상대 말풍선, 견적 카드, 알림 알약 | 배경 `#fff`, 테두리 `var(--border)` | 배경 `#111c33`, 테두리 `#1e293b` |
 | 내 말풍선 | `#1e3a8a`, 흰 글 | `#1d4ed8`, 흰 글 |
 | 견적 금액 | `#1e3a8a` | `#93b4ff` |
-| 수락함, 지급 알약 | 글 `var(--success)`, 지급 알약 배경 `#ecfdf5` 테두리 `#a7f3d0` | 글 `#34d399`, 배경 `#052e22` 테두리 `#065f46` |
+| 수락함, 지급 알약 | 글 `#047857`, 지급 알약 배경 `#ecfdf5` 테두리 `#a7f3d0` | 글 `#34d399`, 배경 `#052e22` 테두리 `#065f46` |
 | 보관 알약 | 글 `#1e3a8a`, 배경 `var(--primary-50)`, 테두리 `#c7d6ff` | 글 `#93b4ff`, 배경 `#172554`, 테두리 `#1e3a8a` |
 
 ### 아래 섹션
@@ -178,6 +179,7 @@
 
 - 960px 이하: 첫 화면 1열(문장 위, 채팅 아래). 채팅 창은 최대 폭 520px, 가운데. 위아래 여백 48px / 56px. ②는 1열, ④는 2열.
 - 720px 이하: ③ 1열, ④ 1열. 첫 화면 버튼은 줄바꿈 허용.
+- 한국어 낱말이 중간에서 끊기지 않게 `.landing`에 `word-break: keep-all`(긴 낱말은 `overflow-wrap: break-word`).
 
 ## 6. 테스트
 
