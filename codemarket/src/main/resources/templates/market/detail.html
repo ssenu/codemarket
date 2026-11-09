@@ -109,7 +109,7 @@
         <button th:if="${detail.buyState == 'BUY'}" type="button" class="btn btn-primary btn-lg btn-block" data-buy data-cta
                 data-label-paid="구매하기" data-label-free="무료로 받기" th:attr="data-free-claim=${detail.tiers.get(0).free} ? 'true' : null"
                 th:text="${detail.tiers.get(0).free} ? '무료로 받기' : '구매하기'">구매하기</button>
-        <div class="alert alert-info mt-16 xs" style="padding:10px 12px"><span><th:block th:replace="~{layout/icons :: icon('lock')}"></th:block></span>
+        <div class="alert alert-info mt-16 xs" style="padding:10px 12px" th:hidden="${!detail.tiers.isEmpty() and detail.tiers.get(0).free}"><span><th:block th:replace="~{layout/icons :: icon('lock')}"></th:block></span>
           <div data-refund-note>다운로드나 라이선스 키 확인 전, 결제 후 7일 안에는 전액 환불됩니다.</div></div>
       </div>
 

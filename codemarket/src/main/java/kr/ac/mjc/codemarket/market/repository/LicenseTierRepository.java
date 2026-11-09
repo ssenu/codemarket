@@ -2,6 +2,7 @@ package kr.ac.mjc.codemarket.market.repository;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import kr.ac.mjc.codemarket.market.model.LicenseTier;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -14,6 +15,10 @@ public interface LicenseTierRepository extends JpaRepository<LicenseTier, Long> 
 
         long getCount();
     }
+
+    /** 영속성 컨텍스트에 캐시된 엔티티가 아니라 DB의 현재 가격을 읽는다(잠금 뒤 재확인용). */
+    @Query("select t.price from LicenseTier t where t.id = :id")
+    Optional<Long> findPriceById(@Param("id") long id);
 
     List<LicenseTier> findByProductId(Long productId);
 

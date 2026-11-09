@@ -27,6 +27,10 @@ import kr.ac.mjc.codemarket.order.repository.LicenseRepository;
 import kr.ac.mjc.codemarket.order.repository.OrderRepository;
 import kr.ac.mjc.codemarket.order.repository.PaymentRepository;
 import kr.ac.mjc.codemarket.order.service.OrderQueryService;
+import kr.ac.mjc.codemarket.order.service.OrderService;
+import kr.ac.mjc.codemarket.support.Races;
+import java.util.List;
+import java.util.concurrent.Callable;
 import kr.ac.mjc.codemarket.support.IntegrationTestBase;
 import kr.ac.mjc.codemarket.user.model.User;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,6 +56,8 @@ class FreeProductTest extends IntegrationTestBase {
     private LicenseTierRepository tiers;
     @Autowired
     private OrderQueryService orderQueries;
+    @Autowired
+    private OrderService orderService;
 
     private User seller;
     private User buyer;
@@ -99,7 +105,7 @@ class FreeProductTest extends IntegrationTestBase {
         mvc.perform(get("/api/products/" + free.getId() + "/versions/" + version.getId() + "/download").with(user(testUsers.principal(buyer))))
                 .andExpect(status().isOk());
         mvc.perform(get("/me").with(user(testUsers.principal(buyer))))
-                .andExpect(content().string(allOf(containsString("무료 도구"), containsString("무료"), not(containsString("data-refund")))));
+                .andExpect(content().string(allOf(containsString("무료 도구"), containsString("받음 · "), containsString("· 무료</div>"), not(containsString("data-refund")))));
         Order order = orders.findAll().getFirst();
         mvc.perform(post("/api/orders/" + order.getId() + "/refund").with(user(testUsers.principal(buyer))).with(csrf()))
                 .andExpect(status().isConflict());
@@ -199,12 +205,75 @@ class FreeProductTest extends IntegrationTestBase {
                         containsString("<b>무료</b>"))));
         Product paid = testProducts.published(seller, "유료 도구", 29_000);
         mvc.perform(get("/products/" + paid.getId()).with(user(testUsers.principal(buyer))))
-                .andExpect(content().string(allOf(containsString("data-free=\"false\""), containsString("₩29,000"))));
+                .andExpect(content().string(allOf(containsString("data-free=\"false\""), containsString("₩29,000"), not(containsString("data-free-claim")))));
     }
 
     @Test
     void sellerListShowsFreeAsLowestPrice() throws Exception {
         mvc.perform(get("/seller/products").with(user(testUsers.principal(seller))))
                 .andExpect(content().string(containsString("data-label=\"최저가\">무료<")));
+    }
+
+    @Test
+    void paidOnlyPageAndMixedPageRenderTheRightInitialState() throws Exception {
+        LicenseTier commercial = testProducts.tier(free, LicenseTierType.COMMERCIAL, 50_000, null);
+        assertThat(commercial.getId()).isNotNull();
+        mvc.perform(get("/products/" + free.getId()).with(user(testUsers.principal(buyer))))
+                .andExpect(content().string(allOf(
+                        containsString("data-free-claim"),
+                        containsString(">무료로 받기</button>"),
+                        containsString("padding:10px 12px\" hidden"))));
+
+        Product paid = testProducts.published(seller, "유료 도구", 29_000);
+        mvc.perform(get("/products/" + paid.getId()).with(user(testUsers.principal(buyer))))
+                .andExpect(content().string(allOf(
+                        containsString(">구매하기</button>"),
+                        not(containsString("padding:10px 12px\" hidden")),
+                        containsString("small muted\">부터</span>"))));
+    }
+
+    @Test
+    void loggedOutVisitorSeesLoginAndClaimLabel() throws Exception {
+        mvc.perform(get("/products/" + free.getId()))
+                .andExpect(content().string(containsString(">로그인하고 무료로 받기</a>")));
+    }
+
+    @Test
+    void mobileBarShowsFreeWithoutFromSuffix() throws Exception {
+        mvc.perform(get("/products/" + free.getId()).with(user(testUsers.principal(buyer))))
+                .andExpect(content().string(allOf(
+                        containsString("<div class=\"bottom-bar-sum\"><b>무료</b>"),
+                        not(containsString("small muted\">부터</span>")))));
+    }
+
+    @Test
+    void simultaneousClaimsOfTheSameProductGiveExactlyOneLicense() throws Exception {
+        List<Integer> statuses = Races.run(List.<Callable<Integer>>of(
+                () -> claim(buyer, freeTier.getId()).andReturn().getResponse().getStatus(),
+                () -> claim(buyer, freeTier.getId()).andReturn().getResponse().getStatus()));
+
+        assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+        assertThat(orders.count()).isEqualTo(1);
+        assertThat(licenses.count()).isEqualTo(1);
+        assertThat(products.findById(free.getId()).orElseThrow().getSalesCount()).isEqualTo(1);
+    }
+
+    @Test
+    void freeClaimRacingAPaidPaymentOfTheSameProductLeavesOneLicense() throws Exception {
+        LicenseTier commercial = testProducts.tier(free, LicenseTierType.COMMERCIAL, 50_000, null);
+        long orderId = orderService.create(buyer.getId(), commercial.getId());
+
+        List<Integer> statuses = Races.run(List.<Callable<Integer>>of(
+                () -> claim(buyer, freeTier.getId()).andReturn().getResponse().getStatus(),
+                () -> mvc.perform(post("/api/orders/" + orderId + "/pay").with(user(testUsers.principal(buyer))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"refundPolicyAgreed\":true}"))
+                        .andReturn().getResponse().getStatus()));
+
+        assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+        assertThat(licenses.count()).isEqualTo(1);
+        assertThat(products.findById(free.getId()).orElseThrow().getSalesCount()).isEqualTo(1);
+        long purchased = orders.findAll().stream()
+                .filter(o -> o.getStatus() == OrderStatus.PAID || o.getStatus() == OrderStatus.CONFIRMED).count();
+        assertThat(purchased).isEqualTo(1);
     }
 }

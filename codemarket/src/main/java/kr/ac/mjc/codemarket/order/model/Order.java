@@ -129,6 +129,9 @@ public class Order extends BaseEntity {
     }
 
     public void refund(LocalDateTime now) {
+        if (amount == 0) {
+            throw BusinessException.conflict("무료 라이선스는 환불 대상이 아닙니다.");
+        }
         if (status != OrderStatus.PAID) {
             throw BusinessException.conflict("다운로드나 라이선스 키 확인 전에만 환불할 수 있습니다.");
         }

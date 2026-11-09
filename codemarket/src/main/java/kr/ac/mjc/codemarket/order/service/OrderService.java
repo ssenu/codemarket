@@ -182,6 +182,10 @@ public class OrderService {
         if (products.increaseSalesIfPublished(product.getId()) == 0) {
             throw BusinessException.conflict("지금은 판매하지 않는 상품입니다.");
         }
+        // 상품 행 잠금 뒤에 가격을 DB에서 다시 읽는다(캐시된 엔티티가 아니라 스칼라 조회). 그 사이 값이 올랐다면 무료로 줄 수 없다.
+        if (tiers.findPriceById(licenseTierId).orElse(-1L) != 0L) {
+            throw BusinessException.conflict("가격이 바뀌었습니다. 상품 페이지에서 다시 확인해 주세요.");
+        }
         // 상품 행 잠금 뒤에 다시 확인한다(pay와 같은 이유). 아직 저장하지 않은 이 주문은 걸리지 않는다.
         if (orders.existsByBuyerIdAndProductIdAndStatusIn(buyerId, product.getId(), PURCHASED)) {
             throw BusinessException.conflict(ALREADY_BOUGHT);

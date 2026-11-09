@@ -74,7 +74,7 @@ function productForm(form) {
     const prices = checkedTiers().map((row) => row.querySelector(".tier-price").value.trim())
       .filter((value) => value !== "").map(Number).filter((price) => price >= 0);
     const lowest = prices.length ? Math.min(...prices) : null;
-    $("preview-price").textContent = lowest === null ? "₩0"
+    $("preview-price").textContent = lowest === null ? "가격 미정"
       : lowest === 0 ? "무료"
       : "₩" + lowest.toLocaleString("ko-KR") + (prices.length > 1 ? "~" : "");
     const firstShot = $("shots").querySelector(".shot img");
