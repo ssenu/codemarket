@@ -2,7 +2,7 @@ package kr.ac.mjc.codemarket.common.mail;
 
 /**
  * 메일 발송. 구현은 app.mail.gateway 설정으로 고른다. Spring의 MailSender와 다른 인터페이스다.
- * 사이트 이름이 정해지면 send.ssenu.cloud를 호출하는 구현을 추가한다.
+ * log: 로그에 남긴다(개발). http: 메일 발송 API로 보낸다(HttpMailGateway).
  */
 public interface MailGateway {
 

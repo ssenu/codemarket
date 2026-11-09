@@ -37,6 +37,9 @@ services:
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
       APP_AUTH_EMAIL_VERIFICATION_REQUIRED: ${APP_AUTH_EMAIL_VERIFICATION_REQUIRED:-false}
       APP_MAIL_GATEWAY: ${APP_MAIL_GATEWAY:-log}
+      # Spring은 app.mail.api-url을 APP_MAIL_APIURL로 읽는다. .env에서는 읽기 쉬운 이름을 쓴다.
+      APP_MAIL_APIURL: ${APP_MAIL_API_URL:-}
+      APP_MAIL_APIKEY: ${APP_MAIL_API_KEY:-}
       APP_AI_API_KEY: ${APP_AI_API_KEY:-}
       APP_SECURITY_HASH_SALT: ${APP_SECURITY_HASH_SALT:-dev-only-salt}
       APP_STORAGE_ROOT: /data/storage
