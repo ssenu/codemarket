@@ -169,6 +169,16 @@ class ProductApiTest extends IntegrationTestBase {
     }
 
     @Test
+    void freeTierIsAllowedAndMakesTheProductFree() throws Exception {
+        Map<String, Object> body = sourceRequest();
+        body.put("tiers", List.of(tier("PERSONAL", 0, null), tier("COMMERCIAL", 99_000, null)));
+        long id = create(body);
+
+        assertThat(products.findById(id).orElseThrow().getMinPrice()).isZero();
+        assertThat(tiers.findByProductId(id)).extracting(LicenseTier::getPrice).containsExactlyInAnyOrder(0L, 99_000L);
+    }
+
+    @Test
     void sellerRoleIsCheckedInDatabaseNotInSession() throws Exception {
         User late = testUsers.create("late@example.com", "늦은판매자");
         UserPrincipal sessionBeforeRegistration = testUsers.principal(late);
@@ -206,7 +216,15 @@ class ProductApiTest extends IntegrationTestBase {
         body.put("tiers", List.of(tier("PERSONAL", 999, null)));
         send(post("/api/products"), seller, body)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("가격은 1,000원 이상이어야 합니다."));
+                .andExpect(jsonPath("$.message").value("가격은 0원(무료)이거나 1,000원 이상이어야 합니다."));
+
+        body.put("tiers", List.of(tier("PERSONAL", 500, null)));
+        send(post("/api/products"), seller, body)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("가격은 0원(무료)이거나 1,000원 이상이어야 합니다."));
+
+        body.put("tiers", List.of(tier("PERSONAL", -1, null)));
+        send(post("/api/products"), seller, body).andExpect(status().isBadRequest());
 
         body.put("tiers", List.of());
         send(post("/api/products"), seller, body).andExpect(status().isBadRequest());

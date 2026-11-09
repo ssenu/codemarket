@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Objects;
+import kr.ac.mjc.codemarket.market.model.LicenseTier;
 import kr.ac.mjc.codemarket.market.model.LicenseTierType;
 import kr.ac.mjc.codemarket.market.model.ProductCategory;
 import kr.ac.mjc.codemarket.market.model.ProductType;
@@ -57,7 +58,7 @@ public final class ProductRequests {
     public record TierRequest(
             @NotNull(message = "라이선스 종류를 선택해 주세요.") LicenseTierType tier,
             @NotNull(message = "가격을 입력해 주세요.")
-            @Min(value = 1_000, message = "가격은 1,000원 이상이어야 합니다.")
+            @Min(value = 0, message = LicenseTier.PRICE_RULE)
             @Max(value = 100_000_000, message = "가격은 1억 원 이하로 입력해 주세요.") Long price,
             @Positive(message = "기기 수는 1대 이상이어야 합니다.") @Max(value = 1_000, message = "기기 수는 1,000대 이하로 입력해 주세요.") Integer deviceLimit) {
     }

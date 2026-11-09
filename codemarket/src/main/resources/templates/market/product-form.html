@@ -75,13 +75,13 @@
           </div>
 
           <div class="card form-section">
-            <div class="card-head"><h3>3. 라이선스 · 가격</h3><span class="hint">가격은 1,000원 이상</span></div>
+            <div class="card-head"><h3>3. 라이선스 · 가격</h3><span class="hint">가격은 0원(무료)이거나 1,000원 이상</span></div>
             <div class="card-body stack">
               <div th:each="group : ${form.tierGroups}" class="stack" th:attr="data-tier-group=${group.type}" th:hidden="${!group.visible}">
                 <div class="tier" th:each="row : ${group.rows}" th:attr="data-tier=${row.tier},data-device-limit=${row.deviceLimit}">
                   <div class="row-between wrap mb-8">
                     <label class="checkbox bold"><input type="checkbox" class="tier-check" th:checked="${row.checked}"> <span th:text="${row.label}">개인용</span></label>
-                    <div class="input-group" style="width:200px"><input class="input tier-price" type="number" min="1000" step="1000" th:value="${row.price}" placeholder="가격" aria-label="가격"><span class="row small">원</span></div>
+                    <div class="input-group" style="width:200px"><input class="input tier-price" type="number" min="0" step="1000" th:value="${row.price}" placeholder="가격" aria-label="가격"><span class="row small">원</span></div>
                   </div>
                   <div class="xs muted" th:text="${row.description}">설명</div>
                 </div>

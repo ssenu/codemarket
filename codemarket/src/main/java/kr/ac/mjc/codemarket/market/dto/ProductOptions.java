@@ -1,6 +1,7 @@
 package kr.ac.mjc.codemarket.market.dto;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import kr.ac.mjc.codemarket.market.model.LicenseTierType;
 import kr.ac.mjc.codemarket.market.model.ProductCategory;
@@ -12,6 +13,11 @@ public final class ProductOptions {
 
     /** 지원 OS는 이 목록에서만 고른다. 마켓의 OS 필터도 이 목록을 쓴다. */
     public static final List<String> OPERATING_SYSTEMS = List.of("Windows", "macOS", "Linux", "Web", "Android", "iOS");
+
+    /** 가격 표시. 0원은 "무료", 그 밖에는 "₩29,000". 카드·상세·구매 내역 등 모든 화면이 이 한 곳을 쓴다. */
+    public static String priceLabel(long price) {
+        return price == 0 ? "무료" : "₩" + String.format(Locale.ROOT, "%,d", price);
+    }
 
     public record TierOption(LicenseTierType tier, Integer deviceLimit, String label, String description) {
     }

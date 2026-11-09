@@ -17,7 +17,7 @@
       <span class="rating" th:if="${card.ratingCount > 0}"><th:block th:replace="~{layout/icons :: iconc('star', 'icon-fill')}"></th:block> <span class="visually-hidden">평점 </span><th:block th:text="${#numbers.formatDecimal(card.ratingAvg, 1, 1)}">4.8</th:block>
         <span th:text="'(' + ${card.ratingCount} + ')'">(312)</span></span>
       <span class="rating" th:if="${card.ratingCount == 0}"><span>리뷰 없음</span></span>
-      <span class="price" th:text="'₩' + ${#numbers.formatInteger(card.minPrice, 1, 'COMMA')} + (${card.priceFrom} ? '~' : '')">₩29,000</span>
+      <span class="price" th:text="${card.priceLabel}">₩29,000</span>
     </div>
   </div>
 </a>

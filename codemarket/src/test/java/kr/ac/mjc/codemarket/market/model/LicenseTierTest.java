@@ -26,10 +26,15 @@ class LicenseTierTest {
     }
 
     @Test
-    void priceIsAtLeastOneThousandWon() {
+    void priceIsFreeOrAtLeastOneThousandWon() {
         assertThatThrownBy(() -> new LicenseTier(source, LicenseTierType.PERSONAL, 999, null)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> new LicenseTier(source, LicenseTierType.PERSONAL, 500, null)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> new LicenseTier(source, LicenseTierType.PERSONAL, -1, null)).isInstanceOf(BusinessException.class);
+        assertThat(new LicenseTier(source, LicenseTierType.PERSONAL, 0, null).getPrice()).isZero();
         LicenseTier tier = new LicenseTier(source, LicenseTierType.PERSONAL, 1_000, null);
-        assertThatThrownBy(() -> tier.changePrice(0)).isInstanceOf(BusinessException.class);
+        tier.changePrice(0);
+        assertThat(tier.getPrice()).isZero();
+        assertThatThrownBy(() -> tier.changePrice(1)).isInstanceOf(BusinessException.class);
         tier.changePrice(2_000);
         assertThat(tier.getPrice()).isEqualTo(2_000);
     }

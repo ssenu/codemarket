@@ -34,11 +34,23 @@ public record ProductDetail(long id, String title, String summary, String typeLa
         return tiers.stream().mapToLong(Tier::price).min().orElse(0);
     }
 
+    public String minPriceLabel() {
+        return ProductOptions.priceLabel(minPrice());
+    }
+
     /** id는 판매자와 관리자의 내려받기 링크에 쓴다. pending은 관리자 심사 전 버전이다. 판매자와 관리자에게만 보인다. */
     public record Version(long id, String version, String date, String changelog, boolean pending) {
     }
 
     public record Tier(long id, String label, String description, long price) {
+
+        public boolean free() {
+            return price == 0;
+        }
+
+        public String priceLabel() {
+            return ProductOptions.priceLabel(price);
+        }
     }
 
     /** active가 false면 탈퇴한 판매자라 프로필(O01) 링크를 걸지 않는다. issueStats는 이슈 응답률과 평균 해결 시간이다. */

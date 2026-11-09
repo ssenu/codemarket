@@ -302,7 +302,7 @@ issue      OPEN → ACKNOWLEDGED → IN_PROGRESS → RESOLVED
 - `REJECTED` 상품을 수정하면 `DRAFT`로 돌아간다. `IN_REVIEW` 상품은 수정할 수 없다(409).
 - `PUBLISHED`나 `HIDDEN` 상품을 수정하거나 새 버전을 올리면 저장과 동시에 `IN_REVIEW`가 되어 목록에서 빠진다. 기존 구매자의 다운로드는 유지한다. 새 버전은 상품이 승인될 때 함께 승인되고, 그 전까지 구매자는 마지막으로 승인된 버전을 받는다. 판매자와 관리자는 승인 전 버전도 받는다.
 - 파일 제한: 스크린샷 이미지(PNG, JPEG, WebP) 5MB, 1~10장. 상품 파일 500MB(S3 전환 때 기존 스펙의 2GB로 복원). 채팅·납품 파일 100MB.
-- 가격은 1,000원 이상. `product.min_price`는 활성 등급의 최저가로 저장 시 갱신한다.
+- 가격은 등급마다 0원(무료)이거나 1,000원 이상이다(1~999원과 음수는 400). 0원 등급은 "무료"로 표시한다. `product.min_price`는 활성 등급의 최저가로 저장 시 갱신한다.
 - 목록 검색은 제목과 요약의 `LIKE`, 필터는 카테고리·유형·가격·OS·기술 스택, 정렬은 최신·인기·평점·가격, 페이지당 20개.
 
 ### 7.2 구매
@@ -311,6 +311,7 @@ issue      OPEN → ACKNOWLEDGED → IN_PROGRESS → RESOLVED
 2. `/checkout/{orderId}`에서 환불 제한 고지에 동의하고 `POST /api/orders/{id}/pay`를 호출한다. 동의 시각을 저장하고 `PaymentGateway`로 결제한 뒤 `PAID`로 바꾼다. 수수료율 저장, 라이선스 발급, `sales_count` 증가도 같은 트랜잭션에서 한다.
 3. **구매 확정(`CONFIRMED`):** 첫 다운로드, 라이선스 키 보기, 결제 후 7일 경과 중 가장 빠른 때. U01은 키를 가려서 보여 주고, "키 보기"(`POST /api/orders/{id}/license/reveal`)를 누르면 확정된다.
 4. **환불:** `PAID` 상태에서만 가능하다(`POST /api/orders/{id}/refund`). 라이선스를 폐기하고 `sales_count`를 줄인 뒤 `REFUNDED`로 바꾼다.
+5. **무료 받기:** 가격이 0원인 등급은 "무료로 받기"(`POST /api/orders/free`)로 결제 화면 없이 받는다. 0원 주문을 만들어 바로 `CONFIRMED`로 바꾸고 라이선스를 발급하며 `sales_count`를 올린다. 결제 기록, 환불 동의, 수수료는 없고 환불할 수 없다. **0원이 아닌 등급이면 400**(결제 없이 유료를 받는 우회 차단)이고, 같은 상품을 이미 가졌으면 409, 본인 상품이면 403이다. 0원 등급은 `POST /api/orders`와 `/pay`로 처리하지 않는다(400). 마켓 필터 "무료만"(`/market?free=true`)은 `min_price`가 0인 상품만 보인다.
 
 라이선스 키는 실행파일과 소스코드 모두 발급한다. 소스코드에서는 라이선스 번호로 표시한다. 형식은 `XXXX-XXXX-XXXX-XXXX`, `SecureRandom`으로 만든다.
 

@@ -15,7 +15,9 @@ import kr.ac.mjc.codemarket.common.model.BaseEntity;
 @Table(name = "license_tier")
 public class LicenseTier extends BaseEntity {
 
-    private static final long MIN_PRICE = 1_000;
+    /** 0원(무료)이거나 이 금액 이상이어야 한다. */
+    public static final long MIN_PAID_PRICE = 1_000;
+    public static final String PRICE_RULE = "가격은 0원(무료)이거나 1,000원 이상이어야 합니다.";
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "product_id", nullable = false)
@@ -64,8 +66,9 @@ public class LicenseTier extends BaseEntity {
     }
 
     private static void validatePrice(long price) {
-        if (price < MIN_PRICE) {
-            throw BusinessException.badRequest("가격은 1,000원 이상이어야 합니다.");
+        // 0원은 무료 라이선스다. 1~999원은 결제 수수료를 감당하지 못하므로 막는다.
+        if (price < 0 || (price > 0 && price < MIN_PAID_PRICE)) {
+            throw BusinessException.badRequest(PRICE_RULE);
         }
     }
 
@@ -83,6 +86,10 @@ public class LicenseTier extends BaseEntity {
 
     public Integer getDeviceLimit() {
         return deviceLimit;
+    }
+
+    public boolean isFree() {
+        return price == 0;
     }
 
     public boolean isActive() {

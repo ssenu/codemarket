@@ -70,10 +70,13 @@ function productForm(form) {
     const badge = $("preview-type");
     badge.textContent = type === "EXECUTABLE" ? "실행파일" : "소스코드";
     badge.className = "badge " + (type === "EXECUTABLE" ? "badge-exe" : "badge-src");
-    const prices = checkedTiers().map((row) => Number(row.querySelector(".tier-price").value)).filter((price) => price > 0);
-    $("preview-price").textContent = prices.length
-      ? "₩" + Math.min(...prices).toLocaleString("ko-KR") + (prices.length > 1 ? "~" : "")
-      : "₩0";
+    // 빈 칸은 건너뛰고, 0원은 무료로 보인다.
+    const prices = checkedTiers().map((row) => row.querySelector(".tier-price").value.trim())
+      .filter((value) => value !== "").map(Number).filter((price) => price >= 0);
+    const lowest = prices.length ? Math.min(...prices) : null;
+    $("preview-price").textContent = lowest === null ? "₩0"
+      : lowest === 0 ? "무료"
+      : "₩" + lowest.toLocaleString("ko-KR") + (prices.length > 1 ? "~" : "");
     const firstShot = $("shots").querySelector(".shot img");
     $("preview-image").hidden = !firstShot;
     if (firstShot) $("preview-image").src = firstShot.src;
