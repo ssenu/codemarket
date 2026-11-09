@@ -14,8 +14,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // 결제 직후(?paid)에는 이번 화면에만 완료 배너를 보이고, 주소에서 ?paid를 지워 새로고침하면 배너가 다시 뜨지 않게 한다.
-  if (new URLSearchParams(location.search).has("paid")) {
+  // 결제 직후(?paid)나 무료로 받은 직후(?free)에는 이번 화면에만 완료 배너를 보이고, 주소에서 지워 새로고침하면 배너가 다시 뜨지 않게 한다.
+  const params = new URLSearchParams(location.search);
+  if (params.has("paid") || params.has("free")) {
     history.replaceState(null, "", `/me${location.hash}`);
   }
 

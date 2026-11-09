@@ -88,11 +88,32 @@ public class Order extends BaseEntity {
         if (status != OrderStatus.PENDING_PAYMENT) {
             throw BusinessException.conflict("이미 결제했거나 취소된 주문입니다.");
         }
+        if (amount == 0) {
+            throw BusinessException.badRequest("무료 라이선스는 결제하지 않고 '무료로 받기'로 받습니다.");
+        }
         this.feeRate = feeRate;
         this.feeAmount = Money.floor(amount, feeRate);
         this.refundPolicyAgreedAt = now;
         this.paidAt = now;
         this.status = OrderStatus.PAID;
+    }
+
+    /**
+     * 0원 라이선스를 결제 없이 받는다. 결제 전 주문이 곧바로 구매 확정이 된다. 결제 기록, 환불 동의, 수수료는 없고
+     * 환불할 수 없다(확정 상태). 유료 주문이 이 길로 들어오지 못하도록 금액이 0원인지 여기서도 확인한다.
+     */
+    public void claimFree(LocalDateTime now) {
+        if (amount != 0) {
+            throw BusinessException.badRequest("무료가 아닌 라이선스입니다. 결제 화면에서 구매해 주세요.");
+        }
+        if (status != OrderStatus.PENDING_PAYMENT) {
+            throw BusinessException.conflict("이미 받았거나 취소된 주문입니다.");
+        }
+        this.feeRate = BigDecimal.ZERO;
+        this.feeAmount = 0L;
+        this.paidAt = now;
+        this.confirmedAt = now;
+        this.status = OrderStatus.CONFIRMED;
     }
 
     /** 첫 다운로드, 키 보기, 결제 후 7일 경과 때 호출한다. 여러 번 호출해도 안전하다. */

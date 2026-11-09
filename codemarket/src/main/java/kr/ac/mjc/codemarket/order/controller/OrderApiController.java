@@ -29,6 +29,12 @@ public class OrderApiController {
         return ApiResponse.ok(new OrderCreated(orders.create(principal.getId(), request.licenseTierId())));
     }
 
+    /** 가격이 0원인 라이선스를 결제 화면 없이 받는다. 0원이 아니면 400이다. */
+    @PostMapping("/free")
+    public ApiResponse<OrderCreated> claimFree(@Valid @RequestBody CreateOrderRequest request, @AuthenticationPrincipal UserPrincipal principal) {
+        return ApiResponse.ok(new OrderCreated(orders.claimFree(principal.getId(), request.licenseTierId())));
+    }
+
     @PostMapping("/{id}/pay")
     public ApiResponse<Void> pay(@PathVariable long id, @Valid @RequestBody PayRequest request, @AuthenticationPrincipal UserPrincipal principal) {
         orders.pay(id, principal.getId(), request.refundPolicyAgreed());

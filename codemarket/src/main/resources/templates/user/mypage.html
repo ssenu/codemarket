@@ -29,6 +29,7 @@
     <section>
       <h1 class="page-title">내 정보</h1>
       <p class="page-desc">구매한 소프트웨어와 라이선스, 외주, 내가 남긴 이슈, 계정 설정을 한곳에서 관리하세요.</p>
+      <div th:if="${param.free != null}" class="alert alert-success mb-16" role="status"><th:block th:replace="~{layout/icons :: icon('check')}"></th:block> <div>무료로 받았습니다. 아래에서 내려받거나 라이선스 키를 확인할 수 있어요.</div></div>
       <div th:if="${param.paid != null}" class="alert alert-success mb-16" role="status"><th:block th:replace="~{layout/icons :: icon('check')}"></th:block> <div>결제를 마쳤습니다. 아래에서 내려받거나 라이선스 키를 확인할 수 있어요.</div></div>
 
       <div class="tabs" role="tablist">
@@ -57,7 +58,7 @@
                     </div>
                     <a th:if="${p.productVisible}" th:href="@{/products/{id}(id=${p.productId})}" class="bold" th:text="${p.productTitle}">ExcelBot Pro</a>
                     <span th:if="${!p.productVisible}" class="bold" th:text="${p.productTitle}">ExcelBot Pro</span>
-                    <div class="xs muted" th:text="${p.sellerNickname} + ' · ' + ${p.paidDate} + ' 결제 · ' + ${p.tierLabel} + ' · ₩' + ${#numbers.formatInteger(p.amount, 1, 'COMMA')}">박지훈 · 2026-09-14 결제 · ₩29,000</div>
+                    <div class="xs muted" th:text="${p.sellerNickname} + ' · ' + ${p.paidDate} + (${p.free} ? ' 받음 · ' : ' 결제 · ') + ${p.tierLabel} + ' · ' + ${p.amountLabel}">박지훈 · 2026-09-14 결제 · ₩29,000</div>
                   </div>
                 </div>
                 <div class="row wrap">

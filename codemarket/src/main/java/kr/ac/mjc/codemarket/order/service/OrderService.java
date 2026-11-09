@@ -37,6 +37,8 @@ public class OrderService {
 
     public static final String ALREADY_BOUGHT = "이미 구매한 상품입니다. 내 정보에서 내려받을 수 있습니다.";
 
+    public static final String FREE_USES_CLAIM = "무료 라이선스는 결제 없이 '무료로 받기'로 받을 수 있습니다.";
+
     private static final List<OrderStatus> PURCHASED = List.of(OrderStatus.PAID, OrderStatus.CONFIRMED);
 
     private final OrderRepository orders;
@@ -79,6 +81,9 @@ public class OrderService {
         Product product = tier.getProduct();
         if (product.getStatus() != ProductStatus.PUBLISHED && !product.isOwnedBy(buyerId)) {
             throw BusinessException.notFound("상품을 찾을 수 없습니다.");
+        }
+        if (tier.isFree()) {
+            throw BusinessException.badRequest(FREE_USES_CLAIM);
         }
         if (orders.existsByBuyerIdAndProductIdAndStatusIn(buyerId, product.getId(), PURCHASED)) {
             throw BusinessException.conflict(ALREADY_BOUGHT);
@@ -147,5 +152,45 @@ public class OrderService {
                 "'%s' 주문이 들어왔습니다.".formatted(product.getTitle()), "/seller/products");
         // 제약 위반 같은 SQL 오류를 트랜잭션 본문에서 확정한다. 남는 불확실성은 COMMIT 자체의 실패뿐이다.
         payments.flush();
+    }
+
+    /**
+     * 0원 라이선스를 결제 없이 받는다. 0원 주문을 만들어 바로 구매 확정하고 라이선스를 발급한다(결제 기록은 남기지 않는다).
+     * 가격이 0원이 아닌 등급은 어떤 경우에도 여기서 받을 수 없다(400). 같은 상품을 이미 가졌으면 409다.
+     * pay와 같은 이유로 READ_COMMITTED 트랜잭션을 직접 시작하고, 상품 행 UPDATE 뒤에 '이미 가졌는지'를 다시 확인한다.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public long claimFree(long buyerId, long licenseTierId) {
+        Integer isolation = TransactionSynchronizationManager.getCurrentTransactionIsolationLevel();
+        if (isolation == null || isolation != Connection.TRANSACTION_READ_COMMITTED) {
+            throw new IllegalStateException("OrderService.claimFree must start its own READ COMMITTED transaction");
+        }
+        LicenseTier tier = tiers.findById(licenseTierId).orElseThrow(() -> BusinessException.notFound("라이선스를 찾을 수 없습니다."));
+        Product product = tier.getProduct();
+        if (product.getStatus() != ProductStatus.PUBLISHED && !product.isOwnedBy(buyerId)) {
+            throw BusinessException.notFound("상품을 찾을 수 없습니다.");
+        }
+        if (!tier.isFree()) {
+            throw BusinessException.badRequest("무료가 아닌 라이선스입니다. 결제 화면에서 구매해 주세요.");
+        }
+        if (orders.existsByBuyerIdAndProductIdAndStatusIn(buyerId, product.getId(), PURCHASED)) {
+            throw BusinessException.conflict(ALREADY_BOUGHT);
+        }
+        // 본인 상품(403)과 판매를 멈춘 등급(409)은 Order가 거절하고, 금액이 0원이 아니면 claimFree가 다시 거절한다.
+        Order order = new Order(users.getReferenceById(buyerId), tier);
+        order.claimFree(LocalDateTime.now(clock));
+        if (products.increaseSalesIfPublished(product.getId()) == 0) {
+            throw BusinessException.conflict("지금은 판매하지 않는 상품입니다.");
+        }
+        // 상품 행 잠금 뒤에 다시 확인한다(pay와 같은 이유). 아직 저장하지 않은 이 주문은 걸리지 않는다.
+        if (orders.existsByBuyerIdAndProductIdAndStatusIn(buyerId, product.getId(), PURCHASED)) {
+            throw BusinessException.conflict(ALREADY_BOUGHT);
+        }
+        orders.save(order);
+        licenses.save(new License(order, licenseKeys.generate()));
+        notifications.notify(product.getSeller().getId(), NotificationType.ORDER_RECEIVED,
+                "'%s'을(를) 무료로 받아 갔습니다.".formatted(product.getTitle()), "/seller/products");
+        orders.flush();
+        return order.getId();
     }
 }
