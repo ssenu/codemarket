@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import kr.ac.mjc.codemarket.common.config.AppProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -31,6 +32,8 @@ public class HttpMailGateway implements MailGateway {
     private final JsonMapper jsonMapper;
     private final HttpClient client;
 
+    /** 생성자가 둘(테스트용 포함)이라 Spring이 쓸 생성자를 지정한다. 없으면 기본 생성자를 찾다가 앱이 시작하지 않는다. */
+    @Autowired
     public HttpMailGateway(AppProperties properties, JsonMapper jsonMapper) {
         this(properties.mail(), jsonMapper, HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build());
     }
