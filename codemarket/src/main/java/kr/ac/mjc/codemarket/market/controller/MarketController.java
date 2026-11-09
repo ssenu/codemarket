@@ -24,12 +24,13 @@ public class MarketController {
             @RequestParam(required = false) List<String> type,
             @RequestParam(required = false) String minPrice,
             @RequestParam(required = false) String maxPrice,
+            @RequestParam(required = false) String free,
             @RequestParam(required = false) List<String> os,
             @RequestParam(required = false) List<String> tech,
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) String page,
             Model model) {
-        MarketQuery query = MarketQuery.from(q, category, type, minPrice, maxPrice, os, tech, sort, page);
+        MarketQuery query = MarketQuery.from(q, category, type, minPrice, maxPrice, os, tech, sort, page, free);
         model.addAttribute("market", market.search(query));
         return "market/list";
     }

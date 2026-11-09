@@ -35,6 +35,10 @@
 
         <div class="filter-group">
           <h4>가격</h4>
+          <label class="checkbox mb-8">
+            <input type="checkbox" name="free" value="true" th:checked="${market.query.free}">
+            <span>무료만</span>
+          </label>
           <div class="price-range">
             <input class="input" type="number" min="0" step="1000" name="minPrice" th:value="${market.query.minPrice}" placeholder="최소" aria-label="최소 가격">
             <span class="subtle">~</span>
@@ -76,6 +80,7 @@
         <input type="hidden" name="sort" th:value="${market.query.sort.param}">
         <th:block th:each="c : ${market.categories}"><input th:if="${c.checked}" type="hidden" name="category" th:value="${c.value}"></th:block>
         <th:block th:each="t : ${market.types}"><input th:if="${t.checked}" type="hidden" name="type" th:value="${t.value}"></th:block>
+        <input th:if="${market.query.free}" type="hidden" name="free" value="true">
         <input th:if="${market.query.minPrice != null}" type="hidden" name="minPrice" th:value="${market.query.minPrice}">
         <input th:if="${market.query.maxPrice != null}" type="hidden" name="maxPrice" th:value="${market.query.maxPrice}">
         <th:block th:each="o : ${market.operatingSystems}"><input th:if="${o.checked}" type="hidden" name="os" th:value="${o.value}"></th:block>

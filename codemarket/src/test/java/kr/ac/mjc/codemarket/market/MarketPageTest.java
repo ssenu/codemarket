@@ -3,6 +3,7 @@ package kr.ac.mjc.codemarket.market;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -87,6 +88,35 @@ class MarketPageTest extends IntegrationTestBase {
         assertThat(titles(market(get("/market").param("os", "Linux")))).containsExactlyInAnyOrder("웹 템플릿", "리눅스 게임");
         assertThat(titles(market(get("/market").param("os", "Linux").param("tech", "C#")))).containsExactly("리눅스 게임");
         assertThat(titles(market(get("/market").param("type", "SOURCE").param("category", "AUTOMATION")))).isEmpty();
+    }
+
+    @Test
+    void freeFilterKeepsOnlyProductsWhoseCheapestTierIsFree() throws Exception {
+        Product free = testProducts.published(seller, "무료 도구", 0);
+        Product mixed = testProducts.published(seller, "무료 개인용 유료 상업용", 0);
+        testProducts.tier(mixed, LicenseTierType.COMMERCIAL, 50_000, null);
+        testProducts.published(seller, "유료 도구", 1_000);
+
+        MarketPage page = market(get("/market").param("free", "true"));
+        assertThat(titles(page)).containsExactlyInAnyOrder("무료 도구", "무료 개인용 유료 상업용");
+        assertThat(page.total()).isEqualTo(2);
+        assertThat(page.filterCount()).isEqualTo(1);
+        assertThat(page.activeFilters()).extracting(MarketPage.ActiveFilter::label).containsExactly("무료");
+        assertThat(page.activeFilters().getFirst().removeUrl()).isEqualTo("/market");
+        assertThat(market(get("/market")).filterCount()).isZero();
+        assertThat(titles(market(get("/market")))).hasSize(3);
+        assertThat(titles(market(get("/market").param("free", "false")))).hasSize(3);
+        assertThat(free.getId()).isPositive();
+
+        mvc.perform(get("/market").param("free", "true"))
+                .andExpect(content().string(allOf(
+                        containsString("name=\"free\" value=\"true\" checked"),
+                        containsString("무료만"),
+                        containsString("<input type=\"hidden\" name=\"free\" value=\"true\">"),
+                        containsString("class=\"price\">무료<"),
+                        not(containsString("₩0")))));
+        mvc.perform(get("/market")).andExpect(content().string(allOf(containsString("name=\"free\" value=\"true\""),
+                not(containsString("name=\"free\" value=\"true\" checked")))));
     }
 
     @Test

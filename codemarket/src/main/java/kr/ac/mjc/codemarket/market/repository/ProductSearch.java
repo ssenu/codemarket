@@ -40,6 +40,10 @@ public final class ProductSearch {
             if (query.maxPrice() != null) {
                 predicates.add(cb.lessThanOrEqualTo(root.get("minPrice"), query.maxPrice()));
             }
+            if (query.free()) {
+                // minPrice는 판매 중인 등급 가운데 가장 싼 가격이다. 0이면 무료 등급이 있다.
+                predicates.add(cb.equal(root.get("minPrice"), 0L));
+            }
             if (!query.operatingSystems().isEmpty()) {
                 predicates.add(hasAny(root, criteria, cb, "operatingSystems", query.operatingSystems()));
             }

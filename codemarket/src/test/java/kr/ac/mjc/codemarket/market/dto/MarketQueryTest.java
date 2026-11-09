@@ -64,4 +64,16 @@ class MarketQueryTest {
         assertThat(query.q()).hasSize(100);
         assertThat(query.page()).isEqualTo(1000);
     }
+
+    @Test
+    void freeFilterIsReadFromTheUrlAndKeptInEveryLink() {
+        MarketQuery query = MarketQuery.from(null, List.of("GAME"), null, null, null, null, null, "price", "2", "true");
+        assertThat(query.free()).isTrue();
+        assertThat(query.url()).isEqualTo("/market?category=GAME&free=true&sort=price&page=2");
+        assertThat(query.urlForPage(1)).isEqualTo("/market?category=GAME&free=true&sort=price");
+        assertThat(query.urlWithout("free", "true")).isEqualTo("/market?category=GAME&sort=price");
+        assertThat(query.urlWithout("category", "GAME")).isEqualTo("/market?free=true&sort=price");
+        assertThat(MarketQuery.from(null, null, null, null, null, null, null, null, null, "yes").free()).isFalse();
+        assertThat(MarketQuery.from(null, null, null, null, null, null, null, null, null, null).free()).isFalse();
+    }
 }

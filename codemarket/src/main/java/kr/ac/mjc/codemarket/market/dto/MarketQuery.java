@@ -11,7 +11,7 @@ import org.springframework.data.domain.Sort;
 
 /** 마켓 목록의 검색 조건. 주소의 값을 너그럽게 읽어 모르는 값은 버리고, 같은 조건의 주소를 다시 만든다. */
 public record MarketQuery(String q, List<ProductCategory> categories, List<ProductType> types, Long minPrice, Long maxPrice,
-        List<String> operatingSystems, List<String> techStack, SortOption sort, int page) {
+        boolean free, List<String> operatingSystems, List<String> techStack, SortOption sort, int page) {
 
     public static final int PAGE_SIZE = 20;
     private static final int MAX_QUERY_LENGTH = 100;
@@ -57,6 +57,12 @@ public record MarketQuery(String q, List<ProductCategory> categories, List<Produ
 
     public static MarketQuery from(String q, List<String> category, List<String> type, String minPrice, String maxPrice,
             List<String> os, List<String> tech, String sort, String page) {
+        return from(q, category, type, minPrice, maxPrice, os, tech, sort, page, null);
+    }
+
+    /** free가 "true"일 때만 무료 상품으로 좁힌다. */
+    public static MarketQuery from(String q, List<String> category, List<String> type, String minPrice, String maxPrice,
+            List<String> os, List<String> tech, String sort, String page, String free) {
         String text = q == null ? "" : q.strip();
         if (text.length() > MAX_QUERY_LENGTH) {
             text = text.substring(0, MAX_QUERY_LENGTH);
@@ -83,11 +89,11 @@ public record MarketQuery(String q, List<ProductCategory> categories, List<Produ
         Long pageNumber = number(page);
         int safePage = pageNumber == null || pageNumber < 1 ? 1 : (int) Math.min(pageNumber, MAX_PAGE);
         return new MarketQuery(text.isEmpty() ? null : text, List.copyOf(categories), List.copyOf(types), number(minPrice),
-                number(maxPrice), systems, stacks, SortOption.from(sort), safePage);
+                number(maxPrice), "true".equals(free), systems, stacks, SortOption.from(sort), safePage);
     }
 
     public static MarketQuery empty() {
-        return from(null, null, null, null, null, null, null, null, null);
+        return from(null, null, null, null, null, null, null, null, null, null);
     }
 
     private static List<String> nonNull(List<String> values) {
@@ -126,6 +132,7 @@ public record MarketQuery(String q, List<ProductCategory> categories, List<Produ
         types.forEach(t -> add(query, "type", t.name(), dropName, dropValue));
         add(query, "minPrice", minPrice == null ? null : minPrice.toString(), dropName, dropValue);
         add(query, "maxPrice", maxPrice == null ? null : maxPrice.toString(), dropName, dropValue);
+        add(query, "free", free ? "true" : null, dropName, dropValue);
         operatingSystems.forEach(os -> add(query, "os", os, dropName, dropValue));
         techStack.forEach(tech -> add(query, "tech", tech, dropName, dropValue));
         if (sort != SortOption.POPULAR) {

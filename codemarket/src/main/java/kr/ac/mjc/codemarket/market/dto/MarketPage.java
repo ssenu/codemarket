@@ -24,11 +24,12 @@ public record MarketPage(MarketQuery query, List<ProductCard> products, long tot
     public record PageLink(int number, String url, boolean active) {
     }
 
-    /** 좁은 화면 필터 버튼에 붙는 적용 개수: 체크한 카테고리·유형·OS·기술 스택 수 + 가격 조건(최소·최대 합쳐 1). 검색어와 정렬은 세지 않는다. */
+    /** 좁은 화면 필터 버튼에 붙는 적용 개수: 체크한 카테고리·유형·OS·기술 스택 수 + 가격 조건(최소·최대 합쳐 1) + "무료만". 검색어와 정렬은 세지 않는다. */
     public int filterCount() {
         long checked = Stream.of(categories, types, operatingSystems, techStack)
                 .flatMap(List::stream).filter(FacetOption::checked).count();
-        return (int) checked + (query.minPrice() != null || query.maxPrice() != null ? 1 : 0);
+        return (int) checked + (query.minPrice() != null || query.maxPrice() != null ? 1 : 0)
+                + (query.free() ? 1 : 0);
     }
 
     public static MarketPage of(MarketQuery query, List<ProductCard> products, long total, int totalPages,
@@ -60,6 +61,9 @@ public record MarketPage(MarketQuery query, List<ProductCard> products, long tot
         }
         if (query.maxPrice() != null) {
             active.add(new ActiveFilter("%,d원 이하".formatted(query.maxPrice()), query.urlWithout("maxPrice", query.maxPrice().toString())));
+        }
+        if (query.free()) {
+            active.add(new ActiveFilter("무료", query.urlWithout("free", "true")));
         }
         query.operatingSystems().forEach(os -> active.add(new ActiveFilter(os, query.urlWithout("os", os))));
         query.techStack().forEach(t -> active.add(new ActiveFilter(t, query.urlWithout("tech", t))));
