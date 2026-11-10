@@ -22,7 +22,7 @@ class HttpMailGatewayWiringTest extends IntegrationTestBase {
     void springCanCreateTheGatewayWithItsPublicConstructor() {
         AppProperties.Mail mail = new AppProperties.Mail("http", "https://send.example.com/v1/send", "test-key-not-real", "");
         AppProperties withMail = new AppProperties(properties.name(), properties.baseUrl(), properties.auth(), properties.product(), properties.fee(),
-                properties.payment(), mail, properties.ai(), properties.security(), properties.storage());
+                properties.payment(), mail, properties.ai(), properties.security(), properties.storage(), properties.google());
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
             TestPropertyValues.of("app.mail.gateway=http").applyTo(context);
             context.registerBean(AppProperties.class, () -> withMail);

@@ -42,6 +42,7 @@ public final class MeRequests {
         }
     }
 
-    public record WithdrawRequest(@NotBlank(message = "비밀번호를 입력해 주세요.") String password) {
+    /** 비밀번호가 있는 계정은 password, 구글로만 가입해 비밀번호가 없는 계정은 확인 문구(confirmText)로 확인한다(WithdrawalService). */
+    public record WithdrawRequest(String password, String confirmText) {
     }
 }

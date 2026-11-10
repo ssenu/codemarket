@@ -19,7 +19,8 @@ public record AppProperties(
         Mail mail,
         Ai ai,
         Security security,
-        Storage storage) {
+        Storage storage,
+        Google google) {
 
     public record Auth(boolean emailVerificationRequired) {}
 
@@ -58,6 +59,18 @@ public record AppProperties(
     }
 
     public record Storage(String root) {}
+
+    /** 구글 로그인 키. 환경변수 GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET으로만 받는다. 둘 다 있어야 구글 로그인을 켠다. */
+    public record Google(String clientId, String clientSecret) {
+        public boolean enabled() {
+            return clientId != null && !clientId.isBlank() && clientSecret != null && !clientSecret.isBlank();
+        }
+
+        @Override
+        public String toString() {
+            return "Google[clientId=" + masked(clientId) + ", clientSecret=" + masked(clientSecret) + "]";
+        }
+    }
 
     private static String masked(String secret) {
         return secret == null || secret.isBlank() ? "(비어 있음)" : "(설정됨)";

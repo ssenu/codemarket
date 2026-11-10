@@ -52,6 +52,10 @@
         <button class="btn btn-primary btn-lg btn-block">가입하기</button>
         <p class="xs subtle mt-16" style="text-align:center">판매를 원하시면 가입 후 <b>내 정보 설정</b>에서 판매자로 등록하세요.</p>
       </form>
+      <th:block th:if="${googleLogin}">
+        <div class="auth-or"><span>또는</span></div>
+        <a class="btn btn-outline btn-lg btn-block" th:href="@{/oauth2/authorization/google}">Google로 계속하기</a>
+      </th:block>
     </div>
   </div>
 </main>

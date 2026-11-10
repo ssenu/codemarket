@@ -61,7 +61,13 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
         if (authentication.getPrincipal() instanceof UserPrincipal principal) {
             loginAttempts.recordSuccess(principal.getId());
         }
-        String next = ReturnPath.sanitize(request.getParameter("next"));
+        redirectAfterLogin(request, response, authentication, request.getParameter("next"));
+    }
+
+    /** 로그인 뒤 이동. 구글 로그인(GoogleLoginHandler)도 세션에 저장해 둔 next로 같은 규칙을 따른다. */
+    public void redirectAfterLogin(HttpServletRequest request, HttpServletResponse response, Authentication authentication, String rawNext)
+            throws ServletException, IOException {
+        String next = ReturnPath.sanitize(rawNext);
         if (next != null) {
             requestCache.removeRequest(request, response);
             clearAuthenticationAttributes(request);

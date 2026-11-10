@@ -63,6 +63,10 @@ public class AccountService {
     @Transactional
     public void changePassword(long userId, String currentPassword, String newPassword, String currentSessionId) {
         User user = users.findById(userId).orElseThrow(() -> BusinessException.notFound("회원을 찾을 수 없습니다."));
+        if (!user.hasPassword()) {
+            // 로그인 세션만으로 비밀번호를 만들게 하면, 세션을 빼앗긴 경우 계정을 넘겨주게 된다. 메일 확인을 거치게 한다.
+            throw BusinessException.badRequest("비밀번호가 없는 계정입니다. 로그아웃한 뒤 비밀번호 찾기로 비밀번호를 만들어 주세요.");
+        }
         if (!encoder.matches(currentPassword, user.getPasswordHash())) {
             throw BusinessException.badRequest("현재 비밀번호가 올바르지 않습니다.");
         }

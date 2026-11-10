@@ -203,7 +203,10 @@
 
           <div class="card">
             <div class="card-head"><h3>비밀번호 변경</h3></div>
-            <div class="card-body">
+            <div class="card-body" th:if="${!me.hasPassword}">
+              <p class="small muted">Google로 가입해 비밀번호가 없습니다. 이메일·비밀번호로도 로그인하려면 로그아웃한 뒤 로그인 화면의 <b>비밀번호 찾기</b>에서 메일로 받은 링크로 비밀번호를 만드세요.</p>
+            </div>
+            <div class="card-body" th:if="${me.hasPassword}">
               <div class="field"><label class="label" for="current-password">현재 비밀번호</label><input id="current-password" type="password" class="input" autocomplete="current-password"></div>
               <div class="grid grid-2">
                 <div class="field"><label class="label" for="new-password">새 비밀번호</label><input id="new-password" type="password" class="input" autocomplete="new-password"><span class="hint">8자 이상, 영문과 숫자 포함</span></div>
@@ -249,7 +252,8 @@
             <div class="card-head"><h3>회원 탈퇴</h3></div>
             <div class="card-body">
               <p class="small muted mb-16">탈퇴하면 구매 내역과 라이선스 키에 더 이상 접근할 수 없습니다. 진행 중인 계약이나 구매 확정 전인 판매 주문이 있으면 탈퇴할 수 없습니다.</p>
-              <div class="field"><label class="label" for="withdraw-password">비밀번호 확인</label><input id="withdraw-password" type="password" class="input" autocomplete="current-password"></div>
+              <div class="field" th:if="${me.hasPassword}"><label class="label" for="withdraw-password">비밀번호 확인</label><input id="withdraw-password" type="password" class="input" autocomplete="current-password"></div>
+              <div class="field" th:unless="${me.hasPassword}"><label class="label" for="withdraw-confirm">확인 문구</label><input id="withdraw-confirm" class="input" placeholder="탈퇴합니다" autocomplete="off"><span class="hint">탈퇴하려면 <b>탈퇴합니다</b>를 입력해 주세요.</span></div>
               <button type="button" class="btn btn-ghost btn-sm subtle" data-action="withdraw">회원 탈퇴</button>
             </div>
           </div>

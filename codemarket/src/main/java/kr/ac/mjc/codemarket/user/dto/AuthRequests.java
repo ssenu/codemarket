@@ -37,6 +37,18 @@ public final class AuthRequests {
         }
     }
 
+    /** 구글로 처음 온 사람의 가입. 이메일은 세션의 가입 대기(GoogleSignup)에서 가져오고, 닉네임·동의 규칙은 일반 가입과 같다. */
+    public record GoogleJoinRequest(
+            @NotBlank(message = "닉네임을 입력해 주세요.") @Size(min = 2, max = 12, message = "닉네임은 2~12자로 입력해 주세요.") String nickname,
+            @AssertTrue(message = "이용약관에 동의해 주세요.") boolean termsAgreed,
+            @AssertTrue(message = "개인정보 수집·이용에 동의해 주세요.") boolean privacyAgreed,
+            @AssertTrue(message = "만 14세 이상만 가입할 수 있습니다.") boolean ageConfirmed,
+            boolean marketingAgreed) {
+        public GoogleJoinRequest {
+            nickname = nickname == null ? null : nickname.strip();
+        }
+    }
+
     public record ResetPasswordRequest(
             @NotBlank(message = "링크가 올바르지 않습니다.") String token,
             @NotBlank(message = "새 비밀번호를 입력해 주세요.") String newPassword) {

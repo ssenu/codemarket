@@ -12,6 +12,10 @@ app:
     hash-salt: test-salt
   storage:
     root: ${java.io.tmpdir}/codemarket-test-storage
+  # 개발 PC에 구글 키 환경변수가 있어도 테스트는 키 없이 뜬다. 키가 있을 때는 테스트가 따로 넣는다.
+  google:
+    client-id: ""
+    client-secret: ""
   # 정각에 자동 처리 작업이 테스트 사이에 끼어들지 않게 끈다. 테스트는 작업 메서드를 직접 부른다.
   scheduling:
     enabled: false

@@ -149,7 +149,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelector('[data-action="withdraw"]')?.addEventListener("click", (e) => {
     if (!confirm("탈퇴하면 구매 내역과 라이선스 키를 더 이상 볼 수 없고 되돌릴 수 없습니다. 탈퇴할까요?")) return;
     api.busy(e.currentTarget, async () => {
-      await api.delete("/api/me", { password: $("withdraw-password").value });
+      await api.delete("/api/me", { password: $("withdraw-password")?.value ?? null, confirmText: $("withdraw-confirm")?.value ?? null });
       location.href = "/";
     });
   });

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('Google로 가입', '/css/auth.css')}"></head>
+<body>
+<main class="auth-wrap">
+  <div class="auth-card">
+    <div style="text-align:center" class="mb-24">
+      <a th:href="@{/home}" class="logo" style="justify-content:center"><span class="logo-mark">&lt;/&gt;</span><span th:text="${appName}">Codemarket</span></a>
+    </div>
+    <div class="card card-pad">
+      <h1 class="page-title">Google로 가입</h1>
+      <p class="small muted mb-16">처음 오셨네요. 사이트에서 쓸 닉네임을 정하고 약관에 동의하면 가입이 끝납니다.</p>
+      <form id="google-join-form">
+        <div class="field">
+          <span class="label">이메일</span>
+          <p class="input" style="display:flex;align-items:center" th:text="${email}">you@gmail.com</p>
+          <span class="hint">구글 계정의 이메일로 가입합니다.</span>
+        </div>
+        <div class="field">
+          <label class="label" for="nickname">닉네임<span class="req">*</span></label>
+          <input class="input" id="nickname" placeholder="2~12자" maxlength="12" autocomplete="off" required>
+          <span class="hint">다른 회원에게 보이는 이름입니다. 실명이 아니어도 됩니다.</span>
+        </div>
+        <div class="terms mb-16">
+          <label class="checkbox all"><input type="checkbox" data-all> 전체 동의합니다</label>
+          <label class="checkbox"><input type="checkbox" id="terms"> <span>[필수] 이용약관 동의 <a th:href="@{/policies/terms}" target="_blank" class="subtle small">보기</a></span></label>
+          <label class="checkbox"><input type="checkbox" id="privacy"> <span>[필수] 개인정보 수집·이용 동의 <a th:href="@{/policies/privacy}" target="_blank" class="subtle small">보기</a></span></label>
+          <label class="checkbox"><input type="checkbox" id="age"> [필수] 만 14세 이상입니다</label>
+          <label class="checkbox"><input type="checkbox" id="marketing"> <span class="muted">[선택] 마케팅 정보 수신 동의</span></label>
+        </div>
+        <button class="btn btn-primary btn-lg btn-block">가입하고 시작하기</button>
+        <p class="xs subtle mt-16" style="text-align:center"><a th:href="@{/login}" class="subtle">취소하고 로그인 화면으로</a></p>
+      </form>
+    </div>
+  </div>
+</main>
+<script th:src="@{/js/auth.js}"></script>
+</body>
+</html>

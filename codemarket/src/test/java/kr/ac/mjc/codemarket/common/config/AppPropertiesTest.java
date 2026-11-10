@@ -17,7 +17,8 @@ class AppPropertiesTest {
                 new AppProperties.Ai(aiKey, "claude-sonnet-5-5", 300_000,
                         new AppProperties.Ai.Days(2, 5, 10), new AppProperties.Ai.DailyLimit(3, 20, 300), 4),
                 new AppProperties.Security(salt),
-                new AppProperties.Storage("/data/storage"));
+                new AppProperties.Storage("/data/storage"),
+                new AppProperties.Google("google-client-id-111", "google-secret-222"));
     }
 
     @Test
@@ -31,6 +32,8 @@ class AppPropertiesTest {
         assertThat(properties.mail().toString()).doesNotContain("mail-key-123");
         assertThat(properties.ai().toString()).doesNotContain("sk-ant-api-key-456");
         assertThat(properties.security().toString()).doesNotContain("salt-789");
+        assertThat(properties.toString()).doesNotContain("google-client-id-111", "google-secret-222")
+                .contains("Google[clientId=(설정됨), clientSecret=(설정됨)]");
     }
 
     @Test

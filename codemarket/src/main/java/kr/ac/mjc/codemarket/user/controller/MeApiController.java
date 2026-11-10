@@ -75,7 +75,7 @@ public class MeApiController {
     @DeleteMapping
     public ApiResponse<Void> withdraw(@Valid @RequestBody WithdrawRequest request, @AuthenticationPrincipal UserPrincipal principal,
             Authentication authentication, HttpServletRequest http, HttpServletResponse response) {
-        withdrawals.withdraw(principal.getId(), request.password());
+        withdrawals.withdraw(principal.getId(), request.password(), request.confirmText());
         sessions.expireSessions(principal.getId(), null);
         new SecurityContextLogoutHandler().logout(http, response, authentication);
         return ApiResponse.ok();

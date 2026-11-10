@@ -60,6 +60,10 @@ public class User extends BaseEntity {
 
     private LocalDateTime withdrawnAt;
 
+    /** 구글 계정의 고유 번호(sub). 구글로 로그인한 적이 없으면 null이다. 로그에 남기지 않는다. */
+    @Column(unique = true, length = 255)
+    private String googleSub;
+
     protected User() {
     }
 
@@ -72,6 +76,14 @@ public class User extends BaseEntity {
         user.termsAgreedAt = termsAgreedAt;
         user.marketingAgreed = marketingAgreed;
         user.emailVerifiedAt = emailVerifiedAt;
+        return user;
+    }
+
+    /** 구글로 처음 가입한다. 비밀번호가 없고, 구글이 확인한 이메일만 받으므로 이메일은 확인된 것으로 둔다. */
+    public static User registerWithGoogle(String email, String googleSub, String nickname, LocalDateTime termsAgreedAt,
+            boolean marketingAgreed) {
+        User user = register(email, null, nickname, termsAgreedAt, marketingAgreed, termsAgreedAt);
+        user.googleSub = googleSub;
         return user;
     }
 
@@ -99,6 +111,22 @@ public class User extends BaseEntity {
 
     public boolean isLocked(LocalDateTime now) {
         return lockedUntil != null && lockedUntil.isAfter(now);
+    }
+
+    /** 같은 이메일의 기존 계정에 구글 계정을 연결한다. 이미 다른 구글 계정과 연결되어 있으면 바꾸지 않는다. */
+    public void linkGoogle(String sub, LocalDateTime now) {
+        if (googleSub != null && !googleSub.equals(sub)) {
+            throw new IllegalStateException("이미 다른 구글 계정과 연결되어 있습니다.");
+        }
+        this.googleSub = sub;
+        if (emailVerifiedAt == null) {
+            emailVerifiedAt = now;
+        }
+    }
+
+    /** 구글로만 가입해 비밀번호가 없는 계정이면 false다. */
+    public boolean hasPassword() {
+        return passwordHash != null;
     }
 
     public boolean isActive() {
@@ -130,6 +158,7 @@ public class User extends BaseEntity {
         nickname = WITHDRAWN_NICKNAME;
         bio = null;
         avatarFile = null;
+        googleSub = null;
         marketingAgreed = false;
         status = UserStatus.WITHDRAWN;
         withdrawnAt = now;
@@ -165,6 +194,10 @@ public class User extends BaseEntity {
 
     public LocalDateTime getEmailVerifiedAt() {
         return emailVerifiedAt;
+    }
+
+    public String getGoogleSub() {
+        return googleSub;
     }
 
     public LocalDateTime getWithdrawnAt() {

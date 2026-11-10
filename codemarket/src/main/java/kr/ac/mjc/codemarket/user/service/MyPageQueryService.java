@@ -30,6 +30,7 @@ public class MyPageQueryService {
                 .map(p -> new MyPageView.SellerForm(p.getSellerType().name(), p.getHeadline(), p.getBio(), p.getPortfolioUrl(),
                         p.isOutsourcingAvailable(), p.getPriceMin(), p.getPriceMax(), String.join(", ", p.getTechStack())))
                 .orElse(null);
-        return new MyPageView(user.getNickname(), SellerCard.initialOf(user.getNickname()), user.getEmail(), user.getBio(), avatarUrl, form);
+        return new MyPageView(user.getNickname(), SellerCard.initialOf(user.getNickname()), user.getEmail(), user.getBio(), avatarUrl, form,
+                user.hasPassword());
     }
 }

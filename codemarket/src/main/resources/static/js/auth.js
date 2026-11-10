@@ -1,4 +1,4 @@
-/* 가입, 비밀번호 찾기, 비밀번호 재설정 화면 */
+/* 가입, 구글 가입(닉네임), 비밀번호 찾기, 비밀번호 재설정 화면 */
 document.addEventListener("DOMContentLoaded", () => {
   const $ = (id) => document.getElementById(id);
   const notice = (message) => {
@@ -44,6 +44,27 @@ document.addEventListener("DOMContentLoaded", () => {
           marketingAgreed: $("marketing").checked,
         });
         location.href = "/login?joined";
+      });
+    });
+  }
+
+  const googleJoin = $("google-join-form");
+  if (googleJoin) {
+    const boxes = googleJoin.querySelectorAll('.terms input[type="checkbox"]:not([data-all])');
+    googleJoin.querySelector("[data-all]").addEventListener("change", (e) => {
+      boxes.forEach((b) => { b.checked = e.target.checked; });
+    });
+    googleJoin.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await api.busy(e.submitter, async () => {
+        const result = await api.post("/api/auth/join/google", {
+          nickname: $("nickname").value,
+          termsAgreed: $("terms").checked,
+          privacyAgreed: $("privacy").checked,
+          ageConfirmed: $("age").checked,
+          marketingAgreed: $("marketing").checked,
+        });
+        location.href = result.redirect;
       });
     });
   }

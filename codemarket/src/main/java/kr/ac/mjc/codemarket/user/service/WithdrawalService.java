@@ -51,11 +51,26 @@ public class WithdrawalService {
         this.clock = clock;
     }
 
+    /** 비밀번호가 없는 계정(구글로만 가입)이 탈퇴할 때 입력할 확인 문구. */
+    public static final String CONFIRM_TEXT = "탈퇴합니다";
+
     @Transactional
     public void withdraw(long userId, String password) {
+        withdraw(userId, password, null);
+    }
+
+    @Transactional
+    public void withdraw(long userId, String password, String confirmText) {
         User user = users.findById(userId).orElseThrow(() -> BusinessException.notFound("회원을 찾을 수 없습니다."));
-        if (!encoder.matches(password, user.getPasswordHash())) {
-            throw BusinessException.badRequest("비밀번호가 올바르지 않습니다.");
+        if (user.hasPassword()) {
+            if (password == null || password.isBlank()) {
+                throw BusinessException.badRequest("비밀번호를 입력해 주세요.");
+            }
+            if (!encoder.matches(password, user.getPasswordHash())) {
+                throw BusinessException.badRequest("비밀번호가 올바르지 않습니다.");
+            }
+        } else if (confirmText == null || !CONFIRM_TEXT.equals(confirmText.strip())) {
+            throw BusinessException.badRequest("확인 문구(" + CONFIRM_TEXT + ")를 정확히 입력해 주세요.");
         }
         if (contracts.existsByStatusForUser(ContractStatus.IN_PROGRESS, userId)) {
             throw BusinessException.conflict("진행 중인 계약이 있어 탈퇴할 수 없습니다. 계약을 끝낸 뒤 다시 시도해 주세요.");

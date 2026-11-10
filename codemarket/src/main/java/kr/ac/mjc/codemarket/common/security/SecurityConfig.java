@@ -3,6 +3,7 @@ package kr.ac.mjc.codemarket.common.security;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import kr.ac.mjc.codemarket.common.file.DownloadFailurePage;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -11,6 +12,7 @@ import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.security.web.session.SessionInformationExpiredStrategy;
@@ -37,7 +39,7 @@ public class SecurityConfig {
     private static final String[] PUBLIC_PAGES = {
             "/", "/home", "/market", "/products/**", "/ai/estimate", "/creators", "/creators/*",
             "/outsourcing", "/outsourcing/{id:\\d+}", "/policies/**",
-            "/login", "/join", "/password/**", "/files/*",
+            "/login", "/join", "/join/google", "/password/**", "/files/*", "/oauth2/**", "/login/oauth2/**",
             "/css/**", "/js/**", "/images/**", "/favicon.ico", "/error", "/error/**"
     };
 
@@ -67,7 +69,9 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, LoginSuccessHandler loginSuccess, LoginFailureHandler loginFailure,
-            SessionRegistry sessionRegistry, SecurityContextRepository contextRepository) throws Exception {
+            SessionRegistry sessionRegistry, SecurityContextRepository contextRepository,
+            ObjectProvider<ClientRegistrationRepository> googleRegistrations, GoogleOidcUserService googleUsers,
+            GoogleLoginHandler googleLogin) throws Exception {
         RequestMatcher api = PathPatternRequestMatcher.withDefaults().matcher("/api/**");
         RequestMatcher downloads = new OrRequestMatcher(
                 PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/products/*/versions/*/download"),
@@ -134,6 +138,18 @@ public class SecurityConfig {
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(unauthorized)
                         .accessDeniedHandler(forbidden));
+
+        // 구글 로그인은 키가 있을 때만 켠다(GoogleLoginConfig). 없으면 /oauth2/** 를 처리하는 필터가 없다.
+        ClientRegistrationRepository registrations = googleRegistrations.getIfAvailable();
+        if (registrations != null) {
+            http.oauth2Login(oauth -> oauth
+                    .loginPage("/login")
+                    .clientRegistrationRepository(registrations)
+                    .authorizationEndpoint(endpoint -> endpoint.authorizationRequestResolver(new GoogleAuthorizationRequestResolver(registrations)))
+                    .userInfoEndpoint(userInfo -> userInfo.oidcUserService(googleUsers))
+                    .successHandler(googleLogin)
+                    .failureHandler(googleLogin));
+        }
         return http.build();
     }
 
