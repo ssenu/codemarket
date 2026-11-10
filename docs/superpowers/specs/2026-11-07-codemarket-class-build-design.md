@@ -122,6 +122,7 @@ Git에 올라가는 `application.yaml`에는 비밀값을 넣지 않고 환경�
 | `app.payment.gateway` | `mock` | 결제 구현 선택 |
 | `app.mail.gateway` | `log` | `log` 또는 `ssenu` |
 | `app.mail.api-url`, `app.mail.api-key`, `app.mail.from-name` | 없음 | 실제 메일 발송 설정 |
+| `app.google.client-id`, `app.google.client-secret` | 없음 | 환경변수 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`으로만 넣는다. 둘 다 있을 때만 구글 로그인을 켠다(6.6) |
 | `app.ai.api-key` | 없음 | 환경변수 `APP_AI_API_KEY`로만 넣는다. 비어 있으면 샘플 결과를 보여 준다 |
 | `app.ai.model` | `claude-sonnet-5-5` | 사용할 모델 |
 | `app.ai.day-rate` | `300000` | 1일 기준 단가 |
@@ -281,7 +282,7 @@ issue      OPEN → ACKNOWLEDGED → IN_PROGRESS → RESOLVED
 
 ### 6.4 탈퇴
 
-- `DELETE /api/me`에 비밀번호를 함께 보낸다.
+- `DELETE /api/me`에 비밀번호를 함께 보낸다. 비밀번호 없는 구글 계정은 확인 문구를 보낸다(6.6).
 - 다음 중 하나라도 있으면 409로 거절하고 이유를 알려 준다: 의뢰인이나 제작자로 맺은 `IN_PROGRESS` 계약, `PAID` 상태의 판매 주문.
 - 행을 지우지 않고 익명화한다: email, password_hash, avatar, bio를 지우고 nickname을 "탈퇴한 회원"으로, status를 `WITHDRAWN`으로 바꾼다. 같은 이메일로 다시 가입할 수 있다.
 - 판매 상품은 심사 중인 것까지 `HIDDEN`으로 바꾼다. 이미 산 사람의 다운로드는 유지한다. 제작자 목록과 AI 추천에서 제외한다.
@@ -293,6 +294,14 @@ issue      OPEN → ACKNOWLEDGED → IN_PROGRESS → RESOLVED
 본인인증과 정산 계좌를 뺐으므로 U01 설정 탭에서 유형, 소개, 기술 스택을 입력하면 바로 판매자가 된다. 등록 즉시 세션의 권한을 갱신한다. 판매자 프로필 수정도 같은 탭에서 한다. 포트폴리오 주소는 비우거나 `http://`·`https://` 주소만 저장한다(O01이 그 주소만 링크로 그린다. 다른 값은 400).
 
 ---
+
+### 6.6 구글 로그인 (2026-11-11 추가)
+
+- 키가 있을 때만 켠다. 없으면 앱은 그대로 뜨고 로그인·가입 화면에 "Google로 계속하기"가 없다. scope는 `openid email profile`, 콜백은 `{baseUrl}/login/oauth2/code/google`.
+- `/oauth2/authorization/google?next=`: next는 `ReturnPath`로 검사해 세션에 둔다. 성공하면 폼 로그인과 같은 세션(UserPrincipal, 세션 ID 교체, SessionRegistry, 로그인 시도 초기화)을 만들고 next, 저장된 요청, `/home` 순으로 보낸다.
+- 계정 연결(`users.google_sub`, nullable unique): sub로 찾으면 그 계정. 없으면 구글이 확인한 이메일(`email_verified`)일 때만 같은 이메일 계정에 연결한다. 확인되지 않은 이메일은 연결도 가입도 하지 않고 로그인 화면에서 안내한다. 다른 구글 계정과 이미 연결된 계정은 바꾸지 않는다. 탈퇴하면 `google_sub`도 지운다.
+- 처음 온 사람(확인된 이메일, 계정 없음): 세션에 가입 대기(10분)만 두고 `/join/google`에서 닉네임과 필수 동의를 받는다(구글 이름은 초기값으로 쓰지 않는다). `POST /api/auth/join/google`이 비밀번호 없는 계정을 만들고 로그인시킨다. 대기가 없거나 지나면 400, 그새 같은 이메일·구글 계정이 가입했으면 409.
+- 비밀번호 없는 계정: 폼 로그인은 일반 실패. 비밀번호는 비밀번호 찾기(메일)로 만든다. 설정의 비밀번호 변경은 그 안내를 보여 주고, 탈퇴는 비밀번호 대신 확인 문구 "탈퇴합니다"를 받는다.
 
 ## 7. 기능 규칙
 
@@ -448,7 +457,7 @@ P01은 조회 전용이다.
 |---|---|---|---|
 | S00 랜딩 (신규) | `/` | 공개. 로그인하면 `/home`으로 | 본인 |
 | S01 홈 | `/home` | 공개 | 본인 |
-| S02 로그인·가입 | `/login`, `/join` | 공개 | 본인 |
+| S02 로그인·가입 | `/login`, `/join`, `/join/google`(구글 가입 닉네임, 6.6) | 공개 | 본인 |
 | 비밀번호 찾기 (신규) | `/password/forgot`, `/password/reset?token=` | 공개 | 본인 |
 | M01 마켓 | `/market` | 공개 | 본인 |
 | M02 상품 상세 | `/products/{id}` | 공개, 미공개 상품은 판매자·관리자 | 본인 |
@@ -478,7 +487,7 @@ P01은 조회 전용이다.
 
 | 영역 | 경로 | 권한 |
 |---|---|---|
-| 인증 | `POST /api/auth/email-code`, `/email-code/verify`, `/join`, `/password/forgot`, `/password/reset` | 공개 |
+| 인증 | `POST /api/auth/email-code`, `/email-code/verify`, `/join`, `/join/google`, `/password/forgot`, `/password/reset` | 공개 |
 | 내 정보 | `PATCH /api/me/profile`, `PATCH /api/me/password`, `POST·PATCH /api/me/seller-profile`, `DELETE /api/me` | 회원 |
 | 파일 | `POST /api/files`, `GET /files/{id}`(공개 이미지), `GET /api/files/{id}/download`(채팅·납품 파일) | 업로드는 회원, 공개 이미지는 공개, 다운로드는 대화 당사자 |
 | 상품 | `POST /api/products`, `PATCH /api/products/{id}`, `POST /api/products/{id}/submit`, `/hide`, `/publish`, `/versions` | 판매자 본인 |
@@ -498,7 +507,7 @@ P01은 조회 전용이다.
 ### 8.3 권한 구조
 
 1. **URL 규칙(`SecurityConfig`):** 아래 공개 목록만 열어 두고 나머지는 로그인을 요구한다. `/seller/**`와 `/api/seller/**`는 판매자, `/admin/**`와 `/api/admin/**`는 관리자만 접근한다. 팀원이 새 URL을 만들어도 로그인 없이는 열리지 않는다.
-   - 공개 페이지(GET, HEAD): `/`, `/home`, `/market`, `/products/**`, `/ai/estimate`, `/creators`, `/creators/{id}`, `/outsourcing`, `/outsourcing/{숫자}`, `/policies/**`, `/login`, `/join`, `/password/**`, `/files/{id}`, `/css/**`, `/js/**`, `/images/**`, `/favicon.ico`, `/error/**`
+   - 공개 페이지(GET, HEAD): `/`, `/home`, `/market`, `/products/**`, `/ai/estimate`, `/creators`, `/creators/{id}`, `/outsourcing`, `/outsourcing/{숫자}`, `/policies/**`, `/login`, `/join`, `/join/google`, `/oauth2/**`, `/login/oauth2/**`, `/password/**`, `/files/{id}`, `/css/**`, `/js/**`, `/images/**`, `/favicon.ico`, `/error/**`
    - 공개 API: `POST /api/auth/**`, `POST /api/ai/estimates`, `GET /api/products/{id}/reviews`, `GET /api/sellers/{id}/reviews`
 2. **당사자 확인(서비스):** `contractService.getForParty(id, me)`처럼 조회 단계에서 확인한다. 남의 비공개 자원은 존재 여부를 숨기도록 404로 응답한다.
 

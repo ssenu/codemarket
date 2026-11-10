@@ -42,6 +42,9 @@ services:
       APP_MAIL_APIKEY: ${APP_MAIL_API_KEY:-}
       APP_AI_API_KEY: ${APP_AI_API_KEY:-}
       APP_SECURITY_HASH_SALT: ${APP_SECURITY_HASH_SALT:-dev-only-salt}
+      # 구글 로그인 키. 둘 다 있어야 켜지고, 비어 있으면 구글 버튼 없이 뜬다.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       APP_STORAGE_ROOT: /data/storage
       TZ: Asia/Seoul
     ports:
