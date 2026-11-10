@@ -35,11 +35,21 @@ public class GoogleLoginHandler implements AuthenticationSuccessHandler, Authent
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication)
             throws IOException, ServletException {
+        // 여기 오기 전에 필터가 구글 인증(OAuth2AuthenticationToken)을 세션에 저장해 두었다. 로그인을 마치지 못하면 그 세션을 버린다.
         if (!(authentication.getPrincipal() instanceof GoogleUser google)) {
+            googleLogin.abandon(request);
             response.sendRedirect("/login?google=failed");
             return;
         }
-        Authentication login = googleLogin.logIn(request, response, google.getUserId());
+        Authentication login;
+        try {
+            login = googleLogin.logIn(request, response, google.getUserId());
+        } catch (RuntimeException e) {
+            // 그사이 탈퇴한 계정 등. 반쯤 로그인된 세션을 남기지 않는다.
+            googleLogin.abandon(request);
+            response.sendRedirect("/login?google=failed");
+            return;
+        }
         loginSuccess.redirectAfterLogin(request, response, login, googleLogin.takeNext(request));
     }
 
@@ -56,6 +66,7 @@ public class GoogleLoginHandler implements AuthenticationSuccessHandler, Authent
         String query = switch (code) {
             case GoogleOidcUserService.UNVERIFIED_EXISTING -> "google=unverified";
             case GoogleOidcUserService.UNVERIFIED_NEW -> "google=unverified-new";
+            case GoogleOidcUserService.UNVERIFIED_LOCAL -> "google=unverified-local";
             case GoogleOidcUserService.OTHER_GOOGLE -> "google=other";
             // 탈퇴한 계정 등은 폼 로그인과 같은 문구로 알린다.
             case GoogleOidcUserService.INACTIVE -> "error";

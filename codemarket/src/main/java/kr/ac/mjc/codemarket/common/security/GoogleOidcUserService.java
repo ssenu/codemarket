@@ -19,6 +19,7 @@ public class GoogleOidcUserService implements OAuth2UserService<OidcUserRequest,
 
     public static final String UNVERIFIED_EXISTING = "google_unverified_existing";
     public static final String UNVERIFIED_NEW = "google_unverified_new";
+    public static final String UNVERIFIED_LOCAL = "google_unverified_local";
     public static final String OTHER_GOOGLE = "google_other_account";
     public static final String INACTIVE = "google_inactive";
     public static final String FAILED = "google_failed";
@@ -49,6 +50,7 @@ public class GoogleOidcUserService implements OAuth2UserService<OidcUserRequest,
             case GoogleLoginResult.Rejected rejected -> throw new OAuth2AuthenticationException(switch (rejected.reason()) {
                 case UNVERIFIED_EXISTING -> UNVERIFIED_EXISTING;
                 case UNVERIFIED_NEW -> UNVERIFIED_NEW;
+                case UNVERIFIED_LOCAL -> UNVERIFIED_LOCAL;
                 case OTHER_GOOGLE -> OTHER_GOOGLE;
                 case INACTIVE -> INACTIVE;
                 case INVALID_EMAIL -> FAILED;

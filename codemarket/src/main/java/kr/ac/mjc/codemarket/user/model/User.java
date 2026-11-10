@@ -119,9 +119,18 @@ public class User extends BaseEntity {
             throw new IllegalStateException("이미 다른 구글 계정과 연결되어 있습니다.");
         }
         this.googleSub = sub;
+        markEmailVerified(now);
+    }
+
+    /** 이메일 소유를 확인했다(인증 코드, 비밀번호 재설정 메일, 구글 연결). 이미 확인된 시각은 바꾸지 않는다. */
+    public void markEmailVerified(LocalDateTime now) {
         if (emailVerifiedAt == null) {
             emailVerifiedAt = now;
         }
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
     }
 
     /** 구글로만 가입해 비밀번호가 없는 계정이면 false다. */

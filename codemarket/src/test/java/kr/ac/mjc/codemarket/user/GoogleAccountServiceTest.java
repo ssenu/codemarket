@@ -4,12 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDateTime;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import kr.ac.mjc.codemarket.common.error.BusinessException;
 import kr.ac.mjc.codemarket.support.IntegrationTestBase;
 import kr.ac.mjc.codemarket.user.dto.AuthRequests.GoogleJoinRequest;
 import kr.ac.mjc.codemarket.user.dto.GoogleSignup;
 import kr.ac.mjc.codemarket.user.model.User;
 import kr.ac.mjc.codemarket.user.repository.UserRepository;
+import kr.ac.mjc.codemarket.user.service.AccountService;
+import kr.ac.mjc.codemarket.user.service.EmailTokenService;
 import kr.ac.mjc.codemarket.user.service.GoogleAccountService;
 import kr.ac.mjc.codemarket.user.service.GoogleLoginResult;
 import kr.ac.mjc.codemarket.user.service.GoogleLoginResult.Reason;
@@ -26,6 +30,18 @@ class GoogleAccountServiceTest extends IntegrationTestBase {
 
     @Autowired
     private UserRepository users;
+
+    @Autowired
+    private AccountService accounts;
+
+    @Autowired
+    private EmailTokenService emailTokens;
+
+    /** 이메일 인증이 꺼져 있을 때 남의 이메일로 먼저 만든 계정처럼, 이메일 확인을 마치지 않은 계정. */
+    private User unverifiedLocal(String email) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        return users.save(User.register(email, "attacker-hash", "선점자", now, false, null));
+    }
 
     private GoogleJoinRequest joinRequest(String nickname) {
         return new GoogleJoinRequest(nickname, true, true, true, false);
@@ -135,5 +151,32 @@ class GoogleAccountServiceTest extends IntegrationTestBase {
         assertThatThrownBy(() -> google.join(pending(SUB, "another@gmail.com"), joinRequest("다른회원")))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("이미 가입된 구글 계정입니다. Google로 계속하기로 로그인해 주세요.");
+    }
+
+    @Test
+    void verifiedGoogleEmailDoesNotLinkAccountWhoseEmailWasNeverVerified() {
+        User attacker = unverifiedLocal("victim@gmail.com");
+
+        GoogleLoginResult result = google.resolve(SUB, "victim@gmail.com", true);
+
+        assertThat(result).isEqualTo(new GoogleLoginResult.Rejected(Reason.UNVERIFIED_LOCAL));
+        User account = users.findById(attacker.getId()).orElseThrow();
+        assertThat(account.getGoogleSub()).isNull();
+        assertThat(account.getEmailVerifiedAt()).isNull();
+        assertThat(users.count()).isEqualTo(1);
+    }
+
+    @Test
+    void passwordResetVerifiesEmailSoGoogleThenLinks() {
+        User account = unverifiedLocal("victim@gmail.com");
+        emailTokens.issuePasswordReset("victim@gmail.com", "127.0.0.1");
+        Matcher matcher = Pattern.compile("/password/reset\\?token=([\\w-]+)").matcher(mail.lastTo("victim@gmail.com").text());
+        assertThat(matcher.find()).isTrue();
+
+        accounts.resetPassword(matcher.group(1), "newpassword34");
+
+        assertThat(users.findById(account.getId()).orElseThrow().getEmailVerifiedAt()).isNotNull();
+        assertThat(google.resolve(SUB, "victim@gmail.com", true)).isEqualTo(new GoogleLoginResult.Login(account.getId()));
+        assertThat(users.findById(account.getId()).orElseThrow().getGoogleSub()).isEqualTo(SUB);
     }
 }

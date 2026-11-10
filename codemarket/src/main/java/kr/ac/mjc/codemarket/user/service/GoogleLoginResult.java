@@ -21,6 +21,8 @@ public sealed interface GoogleLoginResult {
         UNVERIFIED_EXISTING,
         /** 구글이 확인하지 않은 이메일이라 새로 가입시키지 않는다. */
         UNVERIFIED_NEW,
+        /** 같은 이메일 계정이 이메일 확인을 마치지 않았다. 비밀번호 찾기로 확인하기 전에는 연결하지 않는다. */
+        UNVERIFIED_LOCAL,
         /** 같은 이메일 계정이 이미 다른 구글 계정과 연결되어 있다. */
         OTHER_GOOGLE,
         /** 탈퇴 등으로 쓸 수 없는 계정이다. */

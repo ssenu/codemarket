@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,9 @@ import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.security.oauth2.client.web.OAuth2LoginAuthenticationFilter;
+import org.springframework.security.web.FilterChainProxy;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MvcResult;
 
 /** 키가 있을 때(테스트용 가짜 값): 버튼이 보이고, 구글로 보내고, 돌아온 결과를 기존 로그인과 같은 세션으로 만든다. */
@@ -44,6 +48,20 @@ class GoogleLoginEnabledTest extends IntegrationTestBase {
     private SessionRegistry sessionRegistry;
     @Autowired
     private UserRepository users;
+    @Autowired
+    private FilterChainProxy filterChain;
+
+    /** 필터가 구글 인증을 세션에 저장해 둔 상태(성공 처리기에 들어오기 직전). */
+    private static MockHttpServletRequest callbackWithStoredGoogleAuthentication(OAuth2AuthenticationToken token) {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/login/oauth2/code/google");
+        MockHttpSession session = new MockHttpSession();
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(token);
+        session.setAttribute("SPRING_SECURITY_CONTEXT", context);
+        request.setSession(session);
+        SecurityContextHolder.setContext(context);
+        return request;
+    }
 
     private static OidcUser googleUser(String sub, String email, Boolean verified) {
         Map<String, Object> claims = new HashMap<>();
@@ -73,7 +91,8 @@ class GoogleLoginEnabledTest extends IntegrationTestBase {
         String location = result.getResponse().getHeader("Location");
         assertThat(location).startsWith("https://accounts.google.com/o/oauth2/v2/auth")
                 .contains("client_id=test-client-id", "scope=openid%20email%20profile",
-                        "redirect_uri=http://localhost/login/oauth2/code/google")
+                        "redirect_uri=http://localhost/login/oauth2/code/google",
+                        "state=", "nonce=", "code_challenge=", "code_challenge_method=S256")
                 .doesNotContain("test-client-secret");
         assertThat(result.getRequest().getSession().getAttribute(GoogleLogin.NEXT_SESSION_KEY)).isEqualTo("/market");
     }
@@ -188,5 +207,72 @@ class GoogleLoginEnabledTest extends IntegrationTestBase {
     void loginPageExplainsRejections() throws Exception {
         mvc.perform(get("/login").param("google", "unverified"))
                 .andExpect(content().string(containsString("이미 이 이메일로 가입한 계정이 있습니다")));
+    }
+
+    @Test
+    void verifiedGoogleEmailIsNotLinkedToAccountWhoseEmailWasNeverVerified() throws Exception {
+        LocalDateTime now = LocalDateTime.now(clock);
+        User attacker = users.save(User.register("victim@gmail.com", "attacker-hash", "선점자", now, false, null));
+
+        assertThatThrownBy(() -> oidcUsers.resolve(googleUser("sub-victim", "victim@gmail.com", true)))
+                .isInstanceOfSatisfying(OAuth2AuthenticationException.class,
+                        e -> assertThat(e.getError().getErrorCode()).isEqualTo(GoogleOidcUserService.UNVERIFIED_LOCAL));
+        assertThat(users.findById(attacker.getId()).orElseThrow().getGoogleSub()).isNull();
+
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/login/oauth2/code/google");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        handler.onAuthenticationFailure(request, response, new OAuth2AuthenticationException(GoogleOidcUserService.UNVERIFIED_LOCAL));
+        assertThat(response.getRedirectedUrl()).isEqualTo("/login?google=unverified-local");
+        var session = request.getSession(false);
+        assertThat(session == null ? null : session.getAttribute("SPRING_SECURITY_CONTEXT")).isNull();
+        assertThat(session == null ? null : session.getAttribute(GoogleSignup.SESSION_KEY)).isNull();
+
+        mvc.perform(get("/login").param("google", "unverified-local"))
+                .andExpect(content().string(containsString("비밀번호 찾기로 이메일을 확인한 뒤 다시 Google로 로그인해 주세요")));
+    }
+
+    @Test
+    void successWithoutAppUserDropsTheHalfLoggedInSession() throws Exception {
+        OidcUser plain = googleUser("sub-1", "minjun@example.com", true);
+        OAuth2AuthenticationToken token = new OAuth2AuthenticationToken(plain, plain.getAuthorities(), "google");
+        MockHttpServletRequest request = callbackWithStoredGoogleAuthentication(token);
+        MockHttpSession session = (MockHttpSession) request.getSession(false);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        handler.onAuthenticationSuccess(request, response, token);
+
+        assertThat(response.getRedirectedUrl()).isEqualTo("/login?google=failed");
+        assertThat(session.isInvalid()).isTrue();
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
+    void failedLogInDropsTheHalfLoggedInSession() throws Exception {
+        User user = testUsers.create("minjun@example.com", "김민준");
+        GoogleUser googleUser = new GoogleUser(googleUser("sub-1", "minjun@example.com", true), user.getId());
+        OAuth2AuthenticationToken token = new OAuth2AuthenticationToken(googleUser, googleUser.getAuthorities(), "google");
+        User withdrawn = users.findById(user.getId()).orElseThrow();
+        withdrawn.withdraw(LocalDateTime.now(clock));
+        users.save(withdrawn);
+        MockHttpServletRequest request = callbackWithStoredGoogleAuthentication(token);
+        MockHttpSession session = (MockHttpSession) request.getSession(false);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        handler.onAuthenticationSuccess(request, response, token);
+
+        assertThat(response.getRedirectedUrl()).isEqualTo("/login?google=failed");
+        assertThat(session.isInvalid()).isTrue();
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
+    void googleAccessTokensAreNotKept() {
+        OAuth2LoginAuthenticationFilter filter = filterChain.getFilterChains().stream()
+                .flatMap(chain -> chain.getFilters().stream())
+                .filter(OAuth2LoginAuthenticationFilter.class::isInstance)
+                .map(OAuth2LoginAuthenticationFilter.class::cast)
+                .findFirst().orElseThrow();
+        assertThat(ReflectionTestUtils.getField(filter, "authorizedClientRepository"))
+                .isInstanceOf(DiscardingAuthorizedClientRepository.class);
     }
 }

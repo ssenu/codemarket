@@ -56,6 +56,8 @@ public class AccountService {
         User user = users.findByEmail(email)
                 .orElseThrow(() -> BusinessException.badRequest("링크가 만료되었거나 올바르지 않습니다. 비밀번호 찾기를 다시 진행해 주세요."));
         user.changePassword(encoder.encode(newPassword));
+        // 메일로 받은 토큰을 썼으니 이메일 소유가 확인됐다. 이후 같은 이메일의 구글 로그인이 이 계정에 연결될 수 있다.
+        user.markEmailVerified(LocalDateTime.now(clock));
         sessions.expireSessions(user.getId(), null);
     }
 

@@ -16,8 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 구글 계정과 이 사이트 계정을 잇는 규칙.
- * 1) 연결된 구글 계정(sub)이면 그 계정. 2) 구글이 확인한 이메일과 같은 계정이 있으면 연결한다.
+ * 1) 연결된 구글 계정(sub)이면 그 계정. 2) 구글이 확인한 이메일과 같은 계정이 있고, 그 계정도 이메일 확인을 마쳤으면 연결한다.
  * 3) 확인된 이메일인데 계정이 없으면 닉네임을 정하러 간다. 확인되지 않은 이메일은 연결도 가입도 하지 않는다.
+ * 이메일 확인을 마치지 않은 기존 계정에는 연결하지 않는다. 이메일 인증이 꺼져 있으면 남의 이메일로 먼저 가입해 둘 수 있어서,
+ * 연결하면 그 사람이 정한 비밀번호와 세션이 진짜 주인의 계정에 남는다. 비밀번호 찾기로 이메일을 확인하면 연결된다.
  */
 @Service
 public class GoogleAccountService {
@@ -54,6 +56,9 @@ public class GoogleAccountService {
         }
         if (user.getGoogleSub() != null) {
             return new GoogleLoginResult.Rejected(Reason.OTHER_GOOGLE);
+        }
+        if (!user.isEmailVerified()) {
+            return new GoogleLoginResult.Rejected(Reason.UNVERIFIED_LOCAL);
         }
         user.linkGoogle(sub, LocalDateTime.now(clock));
         return new GoogleLoginResult.Login(user.getId());

@@ -207,4 +207,15 @@ class GoogleJoinTest extends IntegrationTestBase {
         mvc.perform(get("/me").session(loggedIn))
                 .andExpect(content().string(containsString("id=\"withdraw-password\"")));
     }
+
+    @Test
+    void joinWhileLoggedInIsConflict() throws Exception {
+        testUsers.create("minjun@example.com", "김민준");
+        MockHttpSession loggedIn = loginSession("minjun@example.com", "password12");
+        loggedIn.setAttribute(GoogleSignup.SESSION_KEY, new GoogleSignup(SUB, EMAIL, LocalDateTime.now(clock).plusMinutes(10)));
+
+        join(loggedIn, body("새회원")).andExpect(status().isConflict());
+
+        assertThat(users.findByEmail(EMAIL)).isEmpty();
+    }
 }

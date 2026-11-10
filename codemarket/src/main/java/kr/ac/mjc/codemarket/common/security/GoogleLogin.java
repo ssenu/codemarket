@@ -52,6 +52,24 @@ public class GoogleLogin {
         return authentication;
     }
 
+    /**
+     * 구글 인증 뒤 로그인을 마치지 못했을 때 부른다. 필터가 세션에 저장한 구글 인증과 SessionRegistry 등록을 지우고 세션을 버린다.
+     * 세션을 버리므로 저장해 둔 next도 사라진다.
+     */
+    public void abandon(HttpServletRequest request) {
+        SecurityContextHolder.clearContext();
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            return;
+        }
+        sessionRegistry.removeSessionInformation(session.getId());
+        try {
+            session.invalidate();
+        } catch (IllegalStateException alreadyInvalid) {
+            // 이미 끝난 세션이면 할 일이 없다.
+        }
+    }
+
     /** 저장해 둔 next를 꺼내고 지운다. 없으면 null이다. */
     public String takeNext(HttpServletRequest request) {
         HttpSession session = request.getSession(false);

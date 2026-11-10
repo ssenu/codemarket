@@ -147,6 +147,8 @@ public class SecurityConfig {
                     .clientRegistrationRepository(registrations)
                     .authorizationEndpoint(endpoint -> endpoint.authorizationRequestResolver(new GoogleAuthorizationRequestResolver(registrations)))
                     .userInfoEndpoint(userInfo -> userInfo.oidcUserService(googleUsers))
+                    // 구글 API를 부르지 않으므로 액세스 토큰을 어디에도 두지 않는다(기본은 메모리에 계속 쌓인다).
+                    .authorizedClientRepository(new DiscardingAuthorizedClientRepository())
                     .successHandler(googleLogin)
                     .failureHandler(googleLogin));
         }

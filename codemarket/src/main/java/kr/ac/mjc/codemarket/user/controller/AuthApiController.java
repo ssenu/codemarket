@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import kr.ac.mjc.codemarket.common.api.ApiResponse;
 import kr.ac.mjc.codemarket.common.error.BusinessException;
 import kr.ac.mjc.codemarket.common.security.GoogleLogin;
+import kr.ac.mjc.codemarket.common.security.UserPrincipal;
 import kr.ac.mjc.codemarket.user.dto.AuthRequests.EmailRequest;
 import kr.ac.mjc.codemarket.user.dto.AuthRequests.GoogleJoinRequest;
 import kr.ac.mjc.codemarket.user.dto.AuthRequests.JoinRequest;
@@ -20,6 +21,7 @@ import kr.ac.mjc.codemarket.user.model.User;
 import kr.ac.mjc.codemarket.user.service.AccountService;
 import kr.ac.mjc.codemarket.user.service.EmailTokenService;
 import kr.ac.mjc.codemarket.user.service.GoogleAccountService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -77,8 +79,11 @@ public class AuthApiController {
 
     /** 구글 가입 대기(세션, 10분)가 있어야 한다. 계정을 만들고 바로 로그인시킨다. */
     @PostMapping("/join/google")
-    public ApiResponse<GoogleJoinResult> joinWithGoogle(@Valid @RequestBody GoogleJoinRequest request, HttpServletRequest http,
-            HttpServletResponse response) {
+    public ApiResponse<GoogleJoinResult> joinWithGoogle(@AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody GoogleJoinRequest request, HttpServletRequest http, HttpServletResponse response) {
+        if (principal != null) {
+            throw BusinessException.conflict("이미 로그인되어 있습니다. 로그아웃한 뒤 다시 시도해 주세요.");
+        }
         HttpSession session = http.getSession(false);
         if (session == null || !(session.getAttribute(GoogleSignup.SESSION_KEY) instanceof GoogleSignup pending)
                 || !pending.isValid(LocalDateTime.now(clock))) {
