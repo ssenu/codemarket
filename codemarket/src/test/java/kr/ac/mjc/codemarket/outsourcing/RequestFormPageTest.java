@@ -50,8 +50,8 @@ class RequestFormPageTest extends IntegrationTestBase {
                 .with(user(testUsers.principal(client))));
 
         assertThat(html).contains("제작자에게 외주 요청", "받는 제작자", "이서연", "data-target-seller-id=\"" + seller.getId() + "\"",
-                        "data-estimate-id=\"" + id + "\"", "미용실 예약 앱이 필요해요</textarea>", "₩5,700,000 ~ ₩10,100,000",
-                        "value=\"5700000\"", "value=\"10100000\"", "/ai/estimate?result=" + id, "요청 보내고 대화 시작",
+                        "data-estimate-id=\"" + id + "\"", "미용실 예약 앱이 필요해요</textarea>", "₩960,000 ~ ₩1,440,000",
+                        "value=\"960000\"", "value=\"1440000\"", "/ai/estimate?result=" + id, "요청 보내고 대화 시작",
                         "/js/outsourcing-form.js", "/css/outsourcing.css", "min=\"2026-11-16\"")
                 .containsPattern("value=\"MOBILE\"\\s+checked");
     }

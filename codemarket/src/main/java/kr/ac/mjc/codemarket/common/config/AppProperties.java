@@ -37,16 +37,20 @@ public record AppProperties(
         }
     }
 
-    public record Ai(String apiKey, String model, long dayRate, Days days, DailyLimit dailyLimit,
+    public record Ai(String apiKey, String model, HourlyRate hourlyRate, Hours hours, DailyLimit dailyLimit,
             int maxConcurrent) {
-        public record Days(int low, int medium, int high) {}
+        /** 난이도별 작업 시간(시간). */
+        public record Hours(int trivial, int low, int medium, int high) {}
+
+        /** 개발자 수준별 시급(원). */
+        public record HourlyRate(long beginner, long intermediate, long expert) {}
 
         /** guest, member는 한 사람의 하루 저장 횟수, total은 사이트 전체의 하루 AI 호출 시도 횟수다. */
         public record DailyLimit(int guest, int member, int total) {}
 
         @Override
         public String toString() {
-            return "Ai[apiKey=" + masked(apiKey) + ", model=" + model + ", dayRate=" + dayRate + ", days=" + days
+            return "Ai[apiKey=" + masked(apiKey) + ", model=" + model + ", hourlyRate=" + hourlyRate + ", hours=" + hours
                     + ", dailyLimit=" + dailyLimit + ", maxConcurrent=" + maxConcurrent + "]";
         }
     }

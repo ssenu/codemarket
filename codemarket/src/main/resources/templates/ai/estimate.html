@@ -54,28 +54,44 @@
     </div>
     <div class="alert alert-ai mb-24">
       <span><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block></span>
-      <div>AI가 설명을 분석해 <b th:text="'기능 ' + ${#lists.size(result.features)} + '개'">기능 5개</b>로 나눠 봤어요. 아래 결과는 마켓 기준 단가로 계산한 <b>참고용 예상치</b>입니다.</div>
+      <div>AI가 설명을 분석해 <b th:text="'기능 ' + ${#lists.size(result.features)} + '개'">기능 5개</b>로 나눠 봤어요. 아래 결과는 개발자 수준별 시급으로 계산한 <b>참고용 예상치</b>입니다.</div>
     </div>
 
     <div class="grid grid-2 mb-24">
-      <div class="card card-pad ai-stat">
-        <div class="stat-label">예상 금액</div>
-        <div class="stat-value ai-big ai-price"
-             th:text="'₩' + ${#numbers.formatInteger(result.minPrice, 1, 'COMMA')} + ' ~ ₩' + ${#numbers.formatInteger(result.maxPrice, 1, 'COMMA')}">₩5,700,000 ~ ₩10,100,000</div>
-        <div class="small muted mt-8" th:text="'총 공수 ' + ${result.totalDays} + '일 · 1일 ' + ${#numbers.formatInteger(result.dayRate, 1, 'COMMA')} + '원 기준'">총 공수 24일 · 1일 300,000원 기준</div>
+      <div class="card card-pad">
+        <div class="stat-label">예상 작업 시간</div>
+        <div class="stat-value ai-big" th:text="'약 ' + ${result.totalHours} + '시간'">약 26시간</div>
+        <div class="small muted mt-8">AI 코딩 도구를 쓰는 개인 개발자 한 명 기준이에요.</div>
       </div>
       <div class="card card-pad">
         <div class="stat-label">예상 기간</div>
-        <div class="stat-value ai-big" th:text="${result.weekRange()}">4 ~ 7주</div>
-        <div class="small muted mt-8">개발자 한 명이 주 5일 일한다고 보고 계산했어요.</div>
+        <div class="stat-value ai-big" th:text="${result.durationText()}">약 4일</div>
+        <div class="small muted mt-8">하루 8시간 일한다고 보고 계산했어요.</div>
       </div>
     </div>
 
+    <section class="card card-pad ai-stat mb-24" id="price-levels">
+      <div class="stat-label">예상 금액 (개발자 수준별)</div>
+      <div class="ai-levels mt-8">
+        <div class="row-between wrap ai-level" th:each="lv : ${result.levels}" th:classappend="${lv.recommended} ? 'ai-level-pick'">
+          <div>
+            <b th:text="${lv.label}">대학생·초급</b>
+            <span class="badge badge-ai" th:if="${lv.recommended}">추천</span>
+            <div class="xs muted" th:text="'시급 ' + ${#numbers.formatInteger(lv.hourlyRate, 1, 'COMMA')} + '원 기준'">시급 12,000원 기준</div>
+          </div>
+          <div class="bold ai-price ai-level-price"
+               th:text="'₩' + ${#numbers.formatInteger(lv.minPrice, 1, 'COMMA')} + ' ~ ₩' + ${#numbers.formatInteger(lv.maxPrice, 1, 'COMMA')}">₩240,000 ~ ₩380,000</div>
+        </div>
+      </div>
+      <p class="ai-recommend bold mt-16" th:text="${result.recommendation()}">대학생·초급 개발자도 충분히 만들 수 있어요</p>
+      <p class="xs subtle mt-8">예상 금액은 참고용이며, 실제 금액은 제작자의 견적 카드로 정해집니다.</p>
+    </section>
+
     <section class="card mb-24">
-      <div class="card-head"><h3>AI가 이해한 기능 목록</h3><span class="small muted">비중 = 전체 비용 중 차지하는 비율</span></div>
+      <div class="card-head"><h3>AI가 이해한 기능 목록</h3><span class="small muted">비중 = 전체 작업 시간 중 차지하는 비율</span></div>
       <div class="table-wrap">
         <table class="table ai-features">
-          <thead><tr><th>기능</th><th class="ai-desc-col">설명</th><th>난이도</th><th class="ai-share-col">비중</th></tr></thead>
+          <thead><tr><th>기능</th><th class="ai-desc-col">설명</th><th>난이도</th><th class="ai-share-col">시간 · 비중</th></tr></thead>
           <tbody>
             <tr th:each="f : ${result.features}">
               <td>
@@ -87,7 +103,7 @@
               <td>
                 <div class="row">
                   <div class="progress ai" style="flex:1" role="presentation"><span th:style="'width:' + ${f.share} + '%'" style="width:42%"></span></div>
-                  <span class="xs" th:text="${f.share} + '%'">42%</span>
+                  <span class="xs" th:text="${f.hours} + '시간 · ' + ${f.share} + '%'">8시간 · 31%</span>
                 </div>
               </td>
             </tr>

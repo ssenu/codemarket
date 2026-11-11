@@ -9,7 +9,7 @@ import kr.ac.mjc.codemarket.outsourcing.model.Platform;
 
 /**
  * API 키가 없거나 AI 호출이 실패했을 때 보여 주는 고정 예시(스펙 7.4). 저장하지 않고 하루 횟수에도 넣지 않는다.
- * 공수가 24일이라 기본 단가에서는 스펙의 계산 예(570만~1,010만 원, 4~7주)와 같은 결과가 나온다.
+ * 간단한 예약 앱 수준의 26시간짜리 예시라 기본 설정에서는 초급 24만~38만 원, 중급 52만~78만 원, 전문 93만~141만 원, 약 4일이 나온다.
  * dev 샘플 데이터의 저장된 견적도 이 내용을 쓴다.
  */
 public final class SampleEstimate {
@@ -22,10 +22,10 @@ public final class SampleEstimate {
     public static final AiAnalysis ANALYSIS = AiAnalysis.estimated(
             List.of(
                     new Feature("회원 · 로그인", "손님 소셜 로그인, 사장님 계정", Difficulty.LOW),
-                    new Feature("예약하기", "디자이너·시술·시간 선택, 중복 예약 방지", Difficulty.HIGH),
+                    new Feature("예약하기", "디자이너·시술·시간 선택, 중복 예약 방지", Difficulty.MEDIUM),
                     new Feature("예약금 결제", "PG 연동, 취소할 때의 환불 규칙", Difficulty.MEDIUM),
-                    new Feature("관리자 예약 현황", "캘린더로 보기, 예약 변경과 취소", Difficulty.MEDIUM),
-                    new Feature("예약 알림", "예약 하루 전 알림 보내기", Difficulty.LOW)),
+                    new Feature("관리자 예약 현황", "캘린더로 보기, 예약 변경과 취소", Difficulty.LOW),
+                    new Feature("예약 알림", "예약 하루 전 알림 보내기", Difficulty.TRIVIAL)),
             List.of(
                     new Factor("디자인 수준", "기본 템플릿이면 낮아지고, 브랜드에 맞춘 디자인이면 15~25% 늘어납니다."),
                     new Factor("지점 수", "여러 매장을 한 앱에서 관리하면 10~20% 늘어납니다."),

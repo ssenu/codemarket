@@ -16,7 +16,7 @@ import kr.ac.mjc.codemarket.outsourcing.model.Platform;
 
 /**
  * 테스트용 AI. 실제로 호출하지 않고, 정해 둔 답을 돌려주며 받은 입력을 기록한다. 여러 스레드에서 불러도 안전하다.
- * 기본 답은 shop(): 기능 5개, 공수 24일(570만~1,010만 원, 4~7주), 웹 템플릿, 태그 Next.js·MySQL.
+ * 기본 답은 shop(): 기능 5개, 48시간(중급 추천, 96만~144만 원, 약 6일), 웹 템플릿, 태그 Next.js·MySQL.
  */
 public class FakeAiEstimator implements AiEstimator {
 
@@ -28,7 +28,7 @@ public class FakeAiEstimator implements AiEstimator {
     private volatile CountDownLatch entered;
     private volatile CountDownLatch release;
 
-    /** 쇼핑몰 견적: 상 1, 중 2, 하 2 = 24일. */
+    /** 쇼핑몰 견적: 상 1, 중 2, 하 2 = 48시간. */
     public static AiAnalysis shop() {
         return AiAnalysis.estimated(
                 List.of(new Feature("상품 관리", "상품 등록과 재고", Difficulty.HIGH),

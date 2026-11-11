@@ -151,9 +151,13 @@ class DevDataLoaderTest {
 
         EstimateView view = estimateQueries.forOwner(estimates.findAll().getFirst().getId(), minjun.getId());
 
-        assertThat(view.minPrice()).isEqualTo(5_700_000);
-        assertThat(view.maxPrice()).isEqualTo(10_100_000);
-        assertThat(view.weekRange()).isEqualTo("4 ~ 7주");
+        EstimateView.LevelRow beginner = view.levels().getFirst();
+        assertThat(beginner.minPrice()).isEqualTo(240_000);
+        assertThat(beginner.maxPrice()).isEqualTo(380_000);
+        assertThat(view.totalHours()).isEqualTo(26);
+        assertThat(view.durationText()).isEqualTo("약 4일");
+        assertThat(estimates.findAll().getFirst().getMinPrice()).isEqualTo(240_000);
+        assertThat(estimates.findAll().getFirst().getMaxPrice()).isEqualTo(380_000);
         assertThat(view.features()).extracting(EstimateView.FeatureRow::name)
                 .containsExactly("회원 · 로그인", "예약하기", "예약금 결제", "관리자 예약 현황", "예약 알림");
         assertThat(view.recommendations().products()).extracting(p -> p.card().title()).containsExactly("Next.js 쇼핑몰 스타터");

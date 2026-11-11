@@ -102,10 +102,10 @@ class AiEstimateApiTest extends IntegrationTestBase {
             assertThat(saved.getIpHash()).isEqualTo(GUEST_IP_HASH);
             assertThat(saved.getInput()).isEqualTo("쇼핑몰을 만들고 싶어요");
             assertThat(saved.getPlatform()).isEqualTo("WEB");
-            assertThat(saved.getMinPrice()).isEqualTo(5_700_000);
-            assertThat(saved.getMaxPrice()).isEqualTo(10_100_000);
-            assertThat(saved.getMinWeeks()).isEqualTo(4);
-            assertThat(saved.getMaxWeeks()).isEqualTo(7);
+            assertThat(saved.getMinPrice()).isEqualTo(960_000);
+            assertThat(saved.getMaxPrice()).isEqualTo(1_440_000);
+            assertThat(saved.getMinWeeks()).isEqualTo(1);
+            assertThat(saved.getMaxWeeks()).isEqualTo(2);
             JsonNode result = jsonMapper.readTree(saved.getResult());
             assertThat(result.path("features")).hasSize(5);
             assertThat(result.path("features").get(0).path("difficulty").asString()).isEqualTo("HIGH");

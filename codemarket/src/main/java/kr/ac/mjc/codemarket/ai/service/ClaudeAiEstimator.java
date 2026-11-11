@@ -90,12 +90,12 @@ public class ClaudeAiEstimator implements AiEstimator, DisposableBean {
 
     @Autowired
     public ClaudeAiEstimator(AppProperties properties) {
-        this(properties.ai().model(), properties.ai().apiKey(), properties.ai().days());
+        this(properties.ai().model(), properties.ai().apiKey(), properties.ai().hours());
     }
 
-    ClaudeAiEstimator(String model, String apiKey, AppProperties.Ai.Days days) {
+    ClaudeAiEstimator(String model, String apiKey, AppProperties.Ai.Hours hours) {
         this.model = model;
-        this.systemPrompt = systemPrompt(days);
+        this.systemPrompt = systemPrompt(hours);
         this.client = apiKey == null || apiKey.isBlank() ? null
                 : AnthropicOkHttpClient.builder().apiKey(apiKey).logLevel(LogLevel.OFF).timeout(TIMEOUT).maxRetries(MAX_RETRIES).build();
     }
@@ -216,7 +216,7 @@ public class ClaudeAiEstimator implements AiEstimator, DisposableBean {
                 + "\n</description>";
     }
 
-    static String systemPrompt(AppProperties.Ai.Days days) {
+    static String systemPrompt(AppProperties.Ai.Hours hours) {
         return """
                 당신은 소프트웨어 외주 견적을 돕는 분석가입니다. 개발을 잘 모르는 사람이 만들고 싶은 프로그램을 평소 말투로 \
                 설명하면, 개발에 필요한 기능으로 나누고 기능마다 난이도를 매깁니다. 금액, 기간, 공수는 서버가 따로 계산하므로 \
@@ -228,14 +228,16 @@ public class ClaudeAiEstimator implements AiEstimator, DisposableBean {
                 - 웹, 앱, PC 프로그램, 자동화, 봇처럼 소프트웨어를 만드는 설명이 아니면 relevant를 false로 하고 \
                 rejectReason에 이유를 한 문장으로 씁니다. 이때 features, factors, techTags는 빈 배열, category는 ETC입니다.
                 - 견적을 낼 수 있으면 relevant를 true로, rejectReason을 빈 문자열로 둡니다.
-                - features: 사용자가 알아볼 수 있는 기능 단위로 3~12개. difficulty는 평범한 개발자 한 명 기준으로 \
-                LOW는 약 %d일, MEDIUM은 약 %d일, HIGH는 약 %d일 걸리는 일입니다.
+                - features: 사용자가 알아볼 수 있는 기능 단위로 1~10개. 설명에 나온 기능과 그것을 만드는 데 꼭 필요한 것만 \
+                나눕니다. 로그인·회원가입·관리자 화면·결제는 설명에 있거나 없으면 동작할 수 없을 때만 넣습니다. 같은 일을 \
+                잘게 쪼개지 않습니다. difficulty는 AI 코딩 도구를 쓰는 개인 개발자 한 명 기준으로 TRIVIAL은 약 %d시간, \
+                LOW는 약 %d시간, MEDIUM은 약 %d시간, HIGH는 약 %d시간 걸리는 일입니다.
                 - factors: 견적이 달라질 수 있는 요인 2~4개.
                 - category: AUTOMATION(업무 자동화), WEB_TEMPLATE(웹), GAME(게임), UTILITY(유틸리티), PLUGIN(플러그인), \
                 MOBILE(모바일 앱), AI_DATA(AI·데이터), ETC(기타) 가운데 가장 가까운 하나.
                 - techTags: 이 프로젝트에 어울리는 기술 이름 3~6개(예: Flutter, React, Spring Boot, MySQL, Python). 기술 이름만 씁니다.
                 - 모든 글은 한국어 존댓말로, 개발을 모르는 사람이 읽을 수 있게 씁니다.
-                """.formatted(days.low(), days.medium(), days.high());
+                """.formatted(hours.trivial(), hours.low(), hours.medium(), hours.high());
     }
 
     @Override

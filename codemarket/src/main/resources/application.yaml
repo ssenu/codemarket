@@ -47,11 +47,15 @@ app:
   ai:
     api-key: ""
     model: claude-sonnet-5-5
-    day-rate: 300000
-    days:
-      low: 2
-      medium: 5
-      high: 10
+    hours:
+      trivial: 2
+      low: 4
+      medium: 8
+      high: 24
+    hourly-rate:
+      beginner: 12000
+      intermediate: 25000
+      expert: 45000
     daily-limit:
       guest: 3
       member: 20

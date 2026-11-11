@@ -91,8 +91,10 @@ class AiEstimatePageTest extends IntegrationTestBase {
 
         String result = page(get("/ai/estimate").param("result", String.valueOf(id)).session(session));
 
-        assertThat(result).contains("id=\"result\"", "기능 5개", "₩5,700,000 ~ ₩10,100,000", "4 ~ 7주",
-                "총 공수 24일 · 1일 300,000원 기준", "상품 관리", "상품 등록과 재고", ">상</span>", "42%", "8%", "디자인 수준",
+        assertThat(result).contains("id=\"result\"", "기능 5개", "대학생·초급", "시급 12,000원 기준", "₩460,000 ~ ₩700,000",
+                "시급 25,000원 기준", "₩960,000 ~ ₩1,440,000", "시급 45,000원 기준", "₩1,720,000 ~ ₩2,600,000", "약 48시간", "약 6일",
+                "중급 개발자 이상을 추천해요", "예상 금액은 참고용이며, 실제 금액은 제작자의 견적 카드로 정해집니다.", "24시간 · 50%",
+                "상품 관리", "상품 등록과 재고", ">상</span>", "8시간 · 17%", "4시간 · 8%", "디자인 수준",
                 "참고용 예상치", "자동으로 채워져요", "href=\"/outsourcing/new?estimateId=" + id + "\"", "쇼핑몰을 만들고 싶어요</textarea>",
                 "value=\"WEB\" checked=\"checked\"");
         mvc.perform(get("/ai/estimate").param("result", String.valueOf(id)).session(new MockHttpSession()))
@@ -124,7 +126,8 @@ class AiEstimatePageTest extends IntegrationTestBase {
     void theFixedSampleIsShownWithTheFailureNoticeAndPrefillsNothing() throws Exception {
         String sample = page(get("/ai/estimate").param("sample", ""));
 
-        assertThat(sample).contains("AI 연결에 실패해 예시를 보여 드립니다", "예약하기", "₩5,700,000 ~ ₩10,100,000", "4 ~ 7주",
+        assertThat(sample).contains("AI 연결에 실패해 예시를 보여 드립니다", "예약하기", "₩240,000 ~ ₩380,000", "₩520,000 ~ ₩780,000", "₩930,000 ~ ₩1,410,000",
+                        "약 26시간", "약 4일", "대학생·초급 개발자도 충분히 만들 수 있어요", ">아주 쉬움</span>",
                         "참고용 예상치", "href=\"/outsourcing/new\"", "value=\"\" checked=\"checked\"")
                 .doesNotContain("estimateId=", SampleEstimate.INPUT, "자동으로 채워져요");
     }
@@ -138,7 +141,7 @@ class AiEstimatePageTest extends IntegrationTestBase {
         long guestMade = create(new MockHttpSession(), null, "비회원 견적");
 
         assertThat(page(get("/ai/estimate/" + id).with(user(testUsers.principal(owner)))))
-                .contains("예약 앱</textarea>", "₩5,700,000 ~ ₩10,100,000", "href=\"/outsourcing/new?estimateId=" + id + "\"");
+                .contains("예약 앱</textarea>", "₩960,000 ~ ₩1,440,000", "href=\"/outsourcing/new?estimateId=" + id + "\"");
         mvc.perform(get("/ai/estimate/" + id).with(user(testUsers.principal(other)))).andExpect(status().isNotFound());
         mvc.perform(get("/ai/estimate/" + id).with(user(testUsers.principal(admin)))).andExpect(status().isNotFound());
         mvc.perform(get("/ai/estimate/" + guestMade).with(user(testUsers.principal(owner)))).andExpect(status().isNotFound());
@@ -167,7 +170,7 @@ class AiEstimatePageTest extends IntegrationTestBase {
 
         EstimatePrefill prefill = queries.prefill(mine, owner.getId(), List.of());
 
-        assertThat(prefill).isEqualTo(new EstimatePrefill(mine, "예약 앱", Platform.MOBILE, 5_700_000, 10_100_000));
+        assertThat(prefill).isEqualTo(new EstimatePrefill(mine, "예약 앱", Platform.MOBILE, 960_000, 1_440_000));
         assertThatThrownBy(() -> queries.prefill(mine, other.getId(), List.of()))
                 .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
         // 회원이 만든 견적의 id가 세션 목록에 있어도(같은 브라우저에서 로그아웃하고 다른 사람이 로그인) 비회원 때 만든 것이 아니면 열리지 않는다.

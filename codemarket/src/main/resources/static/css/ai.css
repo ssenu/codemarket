@@ -19,6 +19,11 @@
 .ai-stat { border-color: color-mix(in srgb, var(--ai) 35%, transparent); }
 .ai-big { font-size: 32px; overflow-wrap: anywhere; }
 .ai-price { color: var(--ai); }
+.ai-levels { display: flex; flex-direction: column; gap: 8px; }
+.ai-level { gap: 4px 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.ai-level-pick { border-color: var(--ai); background: var(--ai-50); }
+.ai-level-price { font-size: 18px; overflow-wrap: anywhere; }
+.ai-recommend { color: var(--ai); font-size: 16px; }
 .ai-share-col { width: 180px; }
 /* 설명은 넓은 화면에서 따로 칸에, 좁은 화면에서는 기능 이름 아래에 보인다(칸이 너무 좁아지지 않게). */
 .ai-desc-inline { display: none; margin-top: 4px; font-weight: 400; }
@@ -34,7 +39,8 @@
 
 @media (max-width: 720px) {
   .ai-big { font-size: 24px; }
-  .ai-share-col { width: 96px; }
+  .ai-share-col { width: 120px; }
+  .ai-level-price { font-size: 16px; }
   .ai-desc-col { display: none; }
   .ai-desc-inline { display: block; }
 }

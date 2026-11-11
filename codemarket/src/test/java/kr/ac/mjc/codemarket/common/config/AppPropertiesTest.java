@@ -14,8 +14,8 @@ class AppPropertiesTest {
                 new AppProperties.Fee(new BigDecimal("0.15"), new BigDecimal("0.10"), new BigDecimal("0.033"), 10_000),
                 new AppProperties.Payment("mock"),
                 new AppProperties.Mail("ssenu", "https://send.example.com/v1/send", mailKey, "Codemarket"),
-                new AppProperties.Ai(aiKey, "claude-sonnet-5-5", 300_000,
-                        new AppProperties.Ai.Days(2, 5, 10), new AppProperties.Ai.DailyLimit(3, 20, 300), 4),
+                new AppProperties.Ai(aiKey, "claude-sonnet-5-5", new AppProperties.Ai.HourlyRate(12_000, 25_000, 45_000),
+                        new AppProperties.Ai.Hours(2, 4, 8, 24), new AppProperties.Ai.DailyLimit(3, 20, 300), 4),
                 new AppProperties.Security(salt),
                 new AppProperties.Storage("/data/storage"),
                 new AppProperties.Google("google-client-id-111", "google-secret-222"));
@@ -28,7 +28,8 @@ class AppPropertiesTest {
         assertThat(properties.toString())
                 .doesNotContain("mail-key-123", "sk-ant-api-key-456", "salt-789")
                 .contains("apiKey=(설정됨)", "hashSalt=(설정됨)", "claude-sonnet-5-5", "https://send.example.com/v1/send",
-                        "dayRate=300000", "DailyLimit[guest=3, member=20, total=300]", "maxConcurrent=4", "root=/data/storage");
+                        "HourlyRate[beginner=12000, intermediate=25000, expert=45000]", "Hours[trivial=2, low=4, medium=8, high=24]",
+                        "DailyLimit[guest=3, member=20, total=300]", "maxConcurrent=4", "root=/data/storage");
         assertThat(properties.mail().toString()).doesNotContain("mail-key-123");
         assertThat(properties.ai().toString()).doesNotContain("sk-ant-api-key-456");
         assertThat(properties.security().toString()).doesNotContain("salt-789");

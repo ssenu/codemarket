@@ -224,7 +224,7 @@ public class DevDataLoader implements ApplicationRunner {
         log.info("개발용 샘플 데이터를 넣었습니다. 예: minjun@example.com / {}", SAMPLE_PASSWORD);
     }
 
-    /** 김민준의 저장된 AI 견적: 고정 예시(미용실 예약 앱, 공수 24일)와 같은 내용. 서비스가 저장하는 것과 같은 JSON과 계산값을 쓴다. */
+    /** 김민준의 저장된 AI 견적: 고정 예시(미용실 예약 앱, 26시간)와 같은 내용. 서비스가 저장하는 것과 같은 JSON과 계산값을 쓴다. */
     private void sampleEstimate(User owner) {
         EstimateCalculator.Estimate numbers = calculator.calculate(SampleEstimate.ANALYSIS.difficulties());
         estimates.save(new AiEstimate(owner, "sample", SampleEstimate.INPUT, SampleEstimate.PLATFORM.name(),
