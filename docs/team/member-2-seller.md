@@ -1,5 +1,7 @@
 # 팀원 2: 판매자 대시보드, 정산 조회
 
+담당 `kim-juha`, 브랜치 `feat/seller`. 이 브랜치에서 작업하고 `main`으로 PR을 보낸다.
+
 폴더는 `seller/`, 템플릿은 `templates/seller/`를 쓴다. 먼저 `docs/team/README.md`를 읽는다. 스펙 7.8장, 7.9장이 기준이다. 시안은 `design/seller-dashboard.html`, `design/seller-settlement.html`이다. **조회 전용이다. 저장이나 변경 코드를 쓰지 않고, 테이블도 만들지 않는다.**
 
 왼쪽 메뉴는 `layout/fragments :: sellerNav('dashboard')`, `sellerNav('settlements')`를 쓴다. `/seller/**`는 이미 판매자만 들어올 수 있고, 본인 데이터만 보이도록 모든 쿼리에 `principal.getId()`를 조건으로 넣는다.

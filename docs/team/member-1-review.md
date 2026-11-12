@@ -1,5 +1,7 @@
 # 팀원 1: 리뷰, 정책 안내, 오류 페이지
 
+담당 `joohajung05-cmyk`, 브랜치 `feat/review`. 이 브랜치에서 작업하고 `main`으로 PR을 보낸다.
+
 폴더는 `review/`, `policy/`, 템플릿은 `templates/policy/`, `templates/error/`, 스크립트는 `static/js/review.js`를 쓴다. 먼저 `docs/team/README.md`를 읽는다. 스펙 7.11장이 기준이다.
 
 ## 1. 리뷰

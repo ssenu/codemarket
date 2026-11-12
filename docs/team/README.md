@@ -5,7 +5,7 @@
 ## 준비
 
 1. Docker Desktop과 JDK 21을 설치한다. IntelliJ를 쓰면 프로젝트 JDK를 21로 고른다.
-2. 저장소를 받고 프로젝트 리드가 알려 준 브랜치로 이동한다.
+2. 저장소를 받고 자기 브랜치로 이동한다: 팀원 1 `feat/review`, 팀원 2 `feat/seller`, 팀원 3 `feat/admin`. 예: `git switch feat/review`. 작업 전에 `git pull`로 최신을 받는다.
 3. `docker compose up -d db`로 DB를 띄운다.
    이전에 만든 DB 볼륨이 있어 `codemarket_test`가 없다는 오류가 나면 `docker compose down -v`로 볼륨을 지우고 다시 띄운다. 로컬 DB 데이터가 모두 지워진다.
 4. 프로젝트 리드가 엔티티를 바꾸면 `docker compose down -v`를 한 번 실행한다. `ddl-auto: update`는 데이터가 있는 테이블의 이름 변경과 새 제약을 반영하지 않는다. `docker compose up`과 `bootRun`은 파일 저장 위치가 달라서, 바꿔 쓰면 샘플 파일이 없을 수 있다. 이때도 `down -v`로 새로 시작한다.

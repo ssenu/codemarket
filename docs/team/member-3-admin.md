@@ -1,5 +1,7 @@
 # 팀원 3: 관리자, 제작자 목록
 
+담당 `kiimth236`, 브랜치 `feat/admin`. 이 브랜치에서 작업하고 `main`으로 PR을 보낸다.
+
 폴더는 `admin/`, `creator/`, 템플릿은 `templates/admin/`, `templates/creator/`를 쓴다. 먼저 `docs/team/README.md`를 읽는다. 스펙 7.10장이 기준이다. 시안은 `design/admin.html`과 `design/index.html`의 제작자 카드다. 테이블을 만들지 않는다.
 
 `/admin/**`와 `/api/admin/**`는 이미 관리자만 들어올 수 있다. 시험은 admin@example.com으로 한다.
