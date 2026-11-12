@@ -83,7 +83,11 @@ docker compose logs -f app       # 로그. 개발 중 메일 내용도 여기 �
 
 ## 협업 규칙
 
-- `main`에 직접 올리지 않는다. 브랜치에서 작업하고 PR로 합치며, **본인(프로젝트 리드)이 승인**한다.
+- **`main`에는 누구도 직접 푸시하지 않는다.** 프로젝트 리드 본인과 Claude도 마찬가지다.
+  - 모든 작업은 자기 브랜치(팀원은 위 표의 브랜치, 리드는 `feat/*`·`fix/*`·`docs/*`)에서 하고, `main`으로 PR을 올린다.
+  - **PR 머지는 프로젝트 리드(`ssenu`)만 한다.** 팀원은 자기 PR이나 남의 PR을 머지하지 않는다. Claude도 PR을 만들기까지만 하고 머지는 리드에게 맡긴다.
+  - `main`이 바뀌면 각자 자기 브랜치에 `main`을 받아 합친다(`git pull origin main`). 강제 푸시(`--force`)는 하지 않는다.
+  - `main`에 머지되면 운영 사이트(codemarket.ssenu.cloud)에 5분 안에 자동 배포된다.
 - PR은 GitHub Actions의 `./gradlew test`를 통과해야 한다. 팀원은 자기 부분에 정상 동작 1개, 권한 1개 이상의 테스트를 쓴다.
 - 커밋 메시지는 `type: 설명` 형식이다. 예: `feat: 리뷰 작성 API 추가`. type은 feat, fix, refactor, test, docs, chore를 쓴다.
 - **팀원 코드의 경계**
