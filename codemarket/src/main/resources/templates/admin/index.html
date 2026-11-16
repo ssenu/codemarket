@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('관리자', null)}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('home')}"></header>
+
+<main class="container page">
+  <div class="layout-sidebar">
+    <aside class="sticky">
+      <div class="card card-pad mb-16"><div class="xs subtle">운영자 콘솔</div><div class="bold" th:text="'관리자 · ' + ${adminName}">관리자 · ops_kim</div></div>
+      <nav class="side-nav" aria-label="관리자 메뉴" data-admin-nav>
+        <a href="#review" data-admin-tab="review" class="active">상품 심사 <span class="badge badge-warning" th:if="${summary.pendingProducts > 0}" th:text="${summary.pendingProducts}">12</span></a>
+        <a href="#members" data-admin-tab="members">회원</a>
+      </nav>
+    </aside>
+
+    <section data-tabs>
+      <h1 class="page-title">운영 대시보드</h1>
+      <p class="page-desc">심사를 기다리는 상품을 승인하거나 반려하고, 회원 현황을 확인합니다.</p>
+
+      <div class="grid grid-3 mb-24">
+        <div class="card stat">
+          <div class="stat-label">심사 대기 상품</div>
+          <div class="stat-value" th:style="${summary.pendingProducts > 0} ? 'color:var(--warning)'" th:text="${#numbers.formatInteger(summary.pendingProducts, 1, 'COMMA')} + '건'">12건</div>
+        </div>
+        <div class="card stat">
+          <div class="stat-label">전체 회원</div>
+          <div class="stat-value" th:text="${#numbers.formatInteger(summary.totalMembers, 1, 'COMMA')} + '명'">1,032명</div>
+        </div>
+        <div class="card stat">
+          <div class="stat-label">이번 주 주문</div>
+          <div class="stat-value" th:text="${#numbers.formatInteger(summary.weeklyOrders, 1, 'COMMA')} + '건'">214건</div>
+          <div class="stat-delta muted">월요일 0시부터 결제된 주문</div>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="review">상품 심사<span class="count" th:text="${summary.pendingProducts}">12</span></button>
+        <button type="button" class="tab" data-tab="members">회원<span class="count" th:text="${members.total}">1,032</span></button>
+      </div>
+
+      <div class="tab-panel active" data-panel="review">
+        <div class="card" th:if="${!#lists.isEmpty(reviews)}">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>상품</th><th>판매자</th><th>요청</th><th>요청 시각</th><th>대기</th><th><span class="visually-hidden">처리</span></th></tr></thead>
+              <tbody>
+                <tr th:each="r : ${reviews}">
+                  <td><div class="row">
+                    <span class="badge" th:classappend="${r.executable} ? 'badge-exe' : 'badge-src'" th:text="${r.executable} ? '실행파일' : '소스코드'">소스코드</span>
+                    <b class="small" th:text="${r.title}">Flask 관리자 대시보드 템플릿</b>
+                  </div></td>
+                  <td class="small" th:text="${r.sellerNickname}">김민준</td>
+                  <td><span class="badge" th:classappend="${r.resubmission} ? 'badge-gray' : 'badge-primary'" th:text="${r.resubmission} ? '재심사' : '신규 등록'">신규 등록</span></td>
+                  <td class="small" th:text="${#temporals.format(r.requestedAt, 'MM-dd HH:mm')}">11-05 09:30</td>
+                  <td class="small" th:text="${r.waiting}">3시간</td>
+                  <td><div class="row">
+                    <a th:href="@{/products/{id}(id=${r.productId})}" class="btn btn-ghost btn-sm">보기</a>
+                    <button type="button" class="btn btn-success btn-sm" th:attr="data-approve=${r.productId},data-title=${r.title}">승인</button>
+                    <button type="button" class="btn btn-danger btn-sm" data-modal-open="reject-modal" th:attr="data-reject=${r.productId},data-title=${r.title}">반려</button>
+                  </div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card card-pad" th:if="${#lists.isEmpty(reviews)}" style="text-align:center">
+          <p class="bold mb-8">심사를 기다리는 상품이 없습니다.</p>
+          <p class="small muted">판매자가 심사를 요청하면 여기에 표시됩니다.</p>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="members">
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>닉네임</th><th>이메일</th><th>역할</th><th>상태</th><th>가입일</th></tr></thead>
+              <tbody>
+                <tr th:each="m : ${members.rows}">
+                  <td class="small"><b th:text="${m.nickname}">김민준</b></td>
+                  <td class="small" th:text="${m.maskedEmail}">k***@example.com</td>
+                  <td><span class="badge" th:classappend="${m.admin} ? 'badge-primary' : 'badge-gray'" th:text="${m.admin} ? '관리자' : '회원'">회원</span></td>
+                  <td><span class="badge" th:classappend="${m.active} ? 'badge-success' : 'badge-gray'" th:text="${m.active} ? '활동' : '탈퇴'">활동</span></td>
+                  <td class="small" th:text="${#temporals.format(m.joinedAt, 'yyyy-MM-dd')}">2026-11-05</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <nav class="pagination" aria-label="회원 목록 페이지" th:if="${!#lists.isEmpty(members.pages)}">
+          <a th:if="${members.previousUrl != null}" th:href="@{${members.previousUrl}}" aria-label="이전 페이지"><th:block th:replace="~{layout/icons :: iconc('arrow-left', 'icon-sm')}"></th:block></a>
+          <a th:each="p : ${members.pages}" th:href="@{${p.url}}" th:classappend="${p.active} ? 'active'" th:attr="aria-current=${p.active} ? 'page'" th:text="${p.number}">1</a>
+          <a th:if="${members.nextUrl != null}" th:href="@{${members.nextUrl}}" aria-label="다음 페이지"><th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
+        </nav>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="modal-backdrop" id="reject-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rj-title">
+    <div class="modal-head"><h3 id="rj-title">상품 반려</h3><button type="button" class="icon-btn" data-modal-close aria-label="닫기"><th:block th:replace="~{layout/icons :: icon('x')}"></th:block></button></div>
+    <div class="modal-body">
+      <p class="small muted mb-16" data-reject-title></p>
+      <div class="field"><label class="label" for="rj-reason">판매자에게 전달할 반려 사유<span class="req">*</span></label>
+        <textarea class="textarea" id="rj-reason" maxlength="500" placeholder="수정이 필요한 부분을 구체적으로 적어 주세요."></textarea>
+        <span class="hint">500자 이내. 판매자에게 알림으로 전달됩니다.</span></div>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-ghost" data-modal-close>취소</button><button type="button" class="btn btn-danger" data-reject-submit>반려하기</button></div>
+  </div>
+</div>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<script th:src="@{/js/admin.js}"></script>
+</body>
+</html>
