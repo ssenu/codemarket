@@ -11,4 +11,8 @@ public interface ReviewAuthorRepository extends Repository<User, Long> {
 
     @Query("select u from User u where u.id = :id")
     Optional<User> findUser(@Param("id") long id);
+
+    /** dev 샘플 리뷰(DevReviewLoader)가 샘플 계정을 찾을 때만 쓴다. */
+    @Query("select u from User u where u.email = :email")
+    Optional<User> findByEmail(@Param("email") String email);
 }

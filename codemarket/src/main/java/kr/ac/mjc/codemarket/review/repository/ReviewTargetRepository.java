@@ -1,5 +1,6 @@
 package kr.ac.mjc.codemarket.review.repository;
 
+import java.util.List;
 import java.util.Optional;
 import kr.ac.mjc.codemarket.market.model.Product;
 import org.springframework.data.jpa.repository.Query;
@@ -14,4 +15,8 @@ public interface ReviewTargetRepository extends Repository<Product, Long> {
 
     @Query("select p from Product p join fetch p.seller where p.id = :id")
     Optional<Product> findProduct(@Param("id") long id);
+
+    /** dev 샘플 리뷰(DevReviewLoader)가 샘플 상품을 이름으로 찾을 때만 쓴다. */
+    @Query("select p from Product p join fetch p.seller where p.title = :title")
+    List<Product> findByTitle(@Param("title") String title);
 }
