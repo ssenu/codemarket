@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- 정책 페이지 머리: 제목, 초안 안내, 네 정책 사이를 오가는 탭. active는 terms | privacy | refund | safe-trade -->
+<th:block th:fragment="top(active)">
+  <h1 class="page-title" th:text="${policyTitle}">이용약관</h1>
+  <div class="alert alert-warning mb-16" role="note">
+    <th:block th:replace="~{layout/icons :: icon('info')}"></th:block>
+    <span>수업 과제용 초안입니다. 실제 서비스의 법적 효력이 있는 약관이 아닙니다.</span>
+  </div>
+  <nav class="tabs mb-16" aria-label="정책 안내">
+    <a class="tab" th:href="@{/policies/terms}" th:classappend="${active == 'terms'} ? 'active'" th:attrappend="aria-current=${active == 'terms'} ? 'page'">이용약관</a>
+    <a class="tab" th:href="@{/policies/privacy}" th:classappend="${active == 'privacy'} ? 'active'" th:attrappend="aria-current=${active == 'privacy'} ? 'page'">개인정보처리방침</a>
+    <a class="tab" th:href="@{/policies/refund}" th:classappend="${active == 'refund'} ? 'active'" th:attrappend="aria-current=${active == 'refund'} ? 'page'">환불 정책</a>
+    <a class="tab" th:href="@{/policies/safe-trade}" th:classappend="${active == 'safe-trade'} ? 'active'" th:attrappend="aria-current=${active == 'safe-trade'} ? 'page'">안전거래 정책</a>
+  </nav>
+</th:block>
+
+</body>
+</html>

@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('일시적인 오류가 발생했습니다', null)}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('home')}"></header>
+<main th:replace="~{error/fragments :: box('alert', '일시적인 오류가 발생했습니다', '요청을 처리하는 중에 문제가 생겼습니다. 잠시 뒤에 다시 시도해 주세요.')}"></main>
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+</body>
+</html>

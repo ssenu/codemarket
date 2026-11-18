@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('페이지를 찾을 수 없습니다', null)}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('home')}"></header>
+<main th:replace="~{error/fragments :: box('search', '페이지를 찾을 수 없습니다', '주소가 바뀌었거나, 삭제되었거나, 공개되지 않은 페이지입니다.')}"></main>
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+</body>
+</html>

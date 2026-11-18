@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('요청을 처리할 수 없습니다', null)}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('home')}"></header>
+<main th:replace="~{error/fragments :: box('info', '요청을 처리할 수 없습니다', '요청한 내용을 확인한 뒤 다시 시도해 주세요.')}"></main>
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+</body>
+</html>
