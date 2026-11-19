@@ -1,0 +1,13 @@
+/* 제작자 목록(O05). 공통 스타일은 style.css를 쓰고 검색 줄만 여기서 정한다. */
+.creator-search { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+.creator-search .input { flex: 1 1 240px; min-width: 0; }
+.creator-search .select { flex: 0 1 180px; min-width: 0; }
+.creator-search .checkbox { align-items: center; white-space: nowrap; }
+.creator-search .checkbox input { margin-top: 0; }
+.creator-card .headline { overflow-wrap: anywhere; }
+.creator-card .row > div { min-width: 0; }
+
+@media (max-width: 640px) {
+  .creator-search .input, .creator-search .select { flex: 1 1 100%; }
+  .creator-search .btn { flex: 1; }
+}

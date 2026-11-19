@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('제작자', '/css/creator.css')}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('creators')}"></header>
+
+<main class="container page">
+  <h1 class="page-title">제작자</h1>
+  <p class="page-desc">상품을 만든 판매자를 둘러보고, 외주를 맡길 제작자를 찾아보세요.</p>
+
+  <form class="creator-search" th:action="@{/creators}" method="get" role="search">
+    <input class="input" type="search" name="q" th:value="${creators.query.q}" maxlength="60" placeholder="닉네임, 소개로 검색" aria-label="제작자 검색" enterkeyhint="search">
+    <select class="select" name="tech" aria-label="기술 스택">
+      <option value="">기술 스택 전체</option>
+      <option th:each="t : ${creators.techOptions}" th:value="${t}" th:text="${t}" th:selected="${t == creators.query.tech}">Python</option>
+    </select>
+    <label class="checkbox"><input type="checkbox" name="available" value="true" th:checked="${creators.query.available}"><span>외주 가능만</span></label>
+    <button class="btn btn-primary" type="submit">검색</button>
+  </form>
+
+  <div class="row-between wrap mb-16">
+    <span class="small muted">제작자 <b style="color:var(--text)" th:text="${#numbers.formatInteger(creators.total, 1, 'COMMA')}">12</b>명</span>
+    <a th:if="${creators.query.q != null or creators.query.tech != null or creators.query.available}" th:href="@{/creators}" class="small muted">조건 초기화</a>
+  </div>
+
+  <div class="grid grid-3" th:if="${!#lists.isEmpty(creators.creators)}">
+    <a th:each="c : ${creators.creators}" th:href="@{/creators/{id}(id=${c.userId})}" class="card card-hover creator-card">
+      <div class="row">
+        <span class="avatar" th:text="${c.initial}" aria-hidden="true">박</span>
+        <div><div class="bold" th:text="${c.nickname}">박지훈</div><div class="small muted headline" th:text="${c.headline}">업무 자동화 · 데스크톱 앱</div></div>
+      </div>
+      <div class="row wrap" th:if="${!#lists.isEmpty(c.techStack)}"><span class="tag" th:each="tech : ${c.techStack}" th:text="${tech}">Python</span></div>
+      <div class="stat-row">
+        <span th:if="${c.ratingAvg != null}"><th:block th:replace="~{layout/icons :: iconc('star', 'icon-fill')}"></th:block> <span class="visually-hidden">평점 </span><b th:text="${c.ratingAvg}">4.9</b> <span class="subtle" th:text="'(' + ${c.ratingCount} + ')'">(12)</span></span>
+        <span th:if="${c.ratingAvg == null}" class="subtle">리뷰 없음</span>
+        <span>상품 <b th:text="${c.productCount}">6</b>개</span>
+      </div>
+      <div class="row-between">
+        <span th:if="${c.outsourcingAvailable}" class="badge badge-success"><span class="status-dot" aria-hidden="true"></span>외주 가능</span>
+        <span th:if="${!c.outsourcingAvailable}" class="badge badge-gray">외주 받지 않음</span>
+      </div>
+    </a>
+  </div>
+
+  <div class="card card-pad" th:if="${#lists.isEmpty(creators.creators)}" style="text-align:center">
+    <p class="bold mb-8">조건에 맞는 제작자가 없습니다.</p>
+    <p class="small muted">검색어나 기술 스택을 바꿔 다시 찾아 보세요.</p>
+  </div>
+
+  <nav class="pagination" aria-label="페이지" th:if="${!#lists.isEmpty(creators.pages)}">
+    <a th:if="${creators.previousUrl != null}" th:href="@{${creators.previousUrl}}" aria-label="이전 페이지"><th:block th:replace="~{layout/icons :: iconc('arrow-left', 'icon-sm')}"></th:block></a>
+    <a th:each="p : ${creators.pages}" th:href="@{${p.url}}" th:classappend="${p.active} ? 'active'" th:attr="aria-current=${p.active} ? 'page'" th:text="${p.number}">1</a>
+    <a th:if="${creators.nextUrl != null}" th:href="@{${creators.nextUrl}}" aria-label="다음 페이지"><th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
+  </nav>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+</body>
+</html>
