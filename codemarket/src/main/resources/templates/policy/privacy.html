@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head(${policyTitle}, null)}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('home')}"></header>
+
+<main class="container page">
+  <th:block th:replace="~{policy/fragments :: top('privacy')}"></th:block>
+
+  <article class="card card-pad prose">
+    <h2>1. 수집하는 정보</h2>
+    <ul>
+      <li><b>가입할 때:</b> 이메일, 비밀번호(복원할 수 없는 형태로 저장), 닉네임, 약관 동의 시각</li>
+      <li><b>구글로 가입할 때:</b> 구글 계정의 고유 번호와 이메일</li>
+      <li><b>판매자로 등록할 때:</b> 판매자 유형, 소개, 기술 스택, 포트폴리오 주소</li>
+      <li><b>서비스를 쓰면서:</b> 주문과 결제 기록, 외주 요청과 채팅, 이슈와 리뷰, AI 견적에 입력한 설명</li>
+      <li><b>자동으로:</b> 로그인 세션 쿠키, 횟수 제한을 위해 변환한 IP 값</li>
+    </ul>
+
+    <h2>2. 이용 목적</h2>
+    <ul>
+      <li>회원 식별, 로그인, 비밀번호 재설정</li>
+      <li>상품 판매, 라이선스 발급, 다운로드 권한 확인</li>
+      <li>외주 계약과 단계별 정산</li>
+      <li>알림과 인증 메일 발송</li>
+      <li>무리한 반복 요청과 부정 이용 방지</li>
+    </ul>
+
+    <h2>3. 보관 기간</h2>
+    <ul>
+      <li>회원 정보는 탈퇴할 때까지 보관합니다. 탈퇴하면 이메일, 비밀번호, 프로필을 바로 지웁니다.</li>
+      <li>거래, 계약, 채팅 기록은 분쟁 해결을 위해 탈퇴한 뒤에도 남깁니다.</li>
+      <li>AI 견적에 입력한 설명은 탈퇴한 뒤에도 남을 수 있습니다. 개인정보를 적지 말아 주세요.</li>
+      <li>인증 코드와 비밀번호 재설정 링크는 정해진 시간이 지나면 쓸 수 없습니다.</li>
+    </ul>
+
+    <h2>4. 외부에 맡기는 일</h2>
+    <ul>
+      <li><b>메일 발송:</b> 인증 메일과 안내 메일을 보내기 위해 받는 사람의 이메일을 메일 발송 서비스에 전달합니다.</li>
+      <li><b>AI 견적:</b> 견적을 계산하기 위해 입력한 설명을 AI 서비스에 전달합니다.</li>
+    </ul>
+    <p>법령에 따른 요청이 아니면 이 밖의 제3자에게 개인정보를 제공하지 않습니다.</p>
+
+    <h2>5. 계약 전 연락처 보호</h2>
+    <p>결제가 끝난 계약이 없는 채팅과 외주 요청에서는 전화번호, 이메일, 계좌번호, 외부 메신저 아이디를 자동으로 가립니다. 가린 원문은 저장하지 않습니다.</p>
+
+    <h2>6. 회원의 권리</h2>
+    <p>회원은 내 정보에서 자기 정보를 확인하고, 프로필과 비밀번호를 고치거나 탈퇴할 수 있습니다.</p>
+  </article>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+</body>
+</html>

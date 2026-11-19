@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('접근할 수 없는 페이지입니다', null)}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('home')}"></header>
+<main th:replace="~{error/fragments :: box('lock', '접근할 수 없는 페이지입니다', '이 페이지를 볼 권한이 없습니다. 다른 계정으로 로그인했는지 확인해 주세요.')}"></main>
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+</body>
+</html>
