@@ -1,7 +1,6 @@
 package kr.ac.mjc.codemarket.common.dev;
 
 import java.io.ByteArrayInputStream;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -165,7 +164,6 @@ public class DevDataLoader implements ApplicationRunner {
 
         Product excelBot = product(jihun, ProductType.EXECUTABLE, ProductCategory.AUTOMATION, "ExcelBot Pro",
                 "엑셀 반복작업 자동화", "반복되는 엑셀 작업을 클릭 몇 번으로 끝냅니다.", List.of("Python", "C#"), now);
-        excelBot.updateRating(new BigDecimal("4.8"), 312);
         LicenseTier excelOne = tier(excelBot, LicenseTierType.KEY, 29_000, 1);
         tier(excelBot, LicenseTierType.KEY, 59_000, 3);
         excelBot.updateMinPrice(29_000);
@@ -174,7 +172,6 @@ public class DevDataLoader implements ApplicationRunner {
 
         Product shop = product(seoyeon, ProductType.SOURCE, ProductCategory.WEB_TEMPLATE, "Next.js 쇼핑몰 스타터",
                 "결제 연동까지 끝낸 쇼핑몰 템플릿", "상품, 장바구니, 결제가 연결된 쇼핑몰 소스코드입니다.", List.of("Next.js", "TypeScript"), now);
-        shop.updateRating(new BigDecimal("4.6"), 128);
         LicenseTier shopPersonal = tier(shop, LicenseTierType.PERSONAL, 89_000, null);
         tier(shop, LicenseTierType.COMMERCIAL, 190_000, null);
         tier(shop, LicenseTierType.EXTENDED, 390_000, null);
@@ -183,7 +180,6 @@ public class DevDataLoader implements ApplicationRunner {
 
         Product discordBot = product(haeun, ProductType.SOURCE, ProductCategory.AI_DATA, "디스코드 운영 봇",
                 "Python으로 만든 서버 운영 봇", "입장 안내, 경고, 로그를 자동으로 처리합니다.", List.of("Python"), now);
-        discordBot.updateRating(new BigDecimal("4.9"), 204);
         tier(discordBot, LicenseTierType.PERSONAL, 19_000, null);
         tier(discordBot, LicenseTierType.COMMERCIAL, 49_000, null);
         discordBot.updateMinPrice(19_000);

@@ -1,10 +1,12 @@
 package kr.ac.mjc.codemarket.review.dev;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import kr.ac.mjc.codemarket.market.model.Product;
+import kr.ac.mjc.codemarket.market.service.ProductService;
 import kr.ac.mjc.codemarket.order.service.OrderQueryService;
 import kr.ac.mjc.codemarket.review.model.Review;
 import kr.ac.mjc.codemarket.review.repository.ReviewAuthorRepository;
@@ -25,7 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
  * <ul>
  *   <li>리뷰 규칙을 샘플도 지킨다: 샘플 데이터(DevDataLoader)에서 실제로 결제한 조합(김민준의 ExcelBot Pro, Next.js 쇼핑몰 스타터)에만 쓴다.
  *       구매 기록이 없으면 건너뛴다. 리뷰를 늘리려고 주문을 새로 만들지 않는다(판매 수, 정산, 알림 샘플이 바뀐다).</li>
- *   <li>상품의 샘플 평점(예: 4.8, 312개)은 그대로 둔다. 실제 리뷰를 쓰거나 고치면 그때 ProductService.updateRating이 다시 계산한다.</li>
+ *   <li>샘플 상품에는 지어낸 평점이 없다. 리뷰를 넣은 상품은 ReviewService와 같은 방식으로 review 테이블에서 평균과 개수를 세어
+ *       ProductService.updateRating을 부른다. 그래서 상품 화면의 별점과 리뷰 탭의 숫자가 처음부터 같다.</li>
  *   <li>DevDataLoader(ApplicationRunner)가 끝난 뒤에 돌도록 ApplicationReadyEvent에서 실행한다. review 테이블이 비어 있을 때만 넣는다.</li>
  * </ul>
  */
@@ -39,14 +42,16 @@ public class DevReviewLoader {
     private final ReviewTargetRepository products;
     private final ReviewAuthorRepository users;
     private final OrderQueryService orderQueries;
+    private final ProductService productService;
     private final Clock clock;
 
     public DevReviewLoader(ReviewRepository reviews, ReviewTargetRepository products, ReviewAuthorRepository users,
-            OrderQueryService orderQueries, Clock clock) {
+            OrderQueryService orderQueries, ProductService productService, Clock clock) {
         this.reviews = reviews;
         this.products = products;
         this.users = users;
         this.orderQueries = orderQueries;
+        this.productService = productService;
         this.clock = clock;
     }
 
@@ -85,6 +90,15 @@ public class DevReviewLoader {
         if (found.isEmpty() || !orderQueries.hasPurchased(buyer.getId(), found.getFirst().getId())) {
             return null;
         }
-        return reviews.save(new Review(found.getFirst(), buyer, rating, body));
+        Review review = reviews.saveAndFlush(new Review(found.getFirst(), buyer, rating, body));
+        refreshRating(found.getFirst().getId());
+        return review;
+    }
+
+    /** ReviewService.refreshRating과 같다. 상품의 평점은 review 테이블 기준으로만 정한다. */
+    private void refreshRating(long productId) {
+        ReviewRepository.RatingStats stats = reviews.stats(productId);
+        BigDecimal average = stats.getAverage() == null ? BigDecimal.ZERO : BigDecimal.valueOf(stats.getAverage());
+        productService.updateRating(productId, average, (int) stats.getCount());
     }
 }
