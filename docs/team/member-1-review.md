@@ -33,7 +33,7 @@
 
 화면은 `static/js/review.js`가 채운다. 프로젝트 리드가 M02와 O01에 `<div id="reviews" data-product-id="1"></div>` 또는 `data-seller-id="1"`(판매자의 사용자 id, `users.id`. `/creators/{userId}`와 같은 id)과 스크립트 태그를 넣는다. 파일이 없어도 페이지는 깨지지 않아야 한다. 시안은 `design/product.html`의 리뷰 탭이다. 사용자 입력은 `textContent`로 넣는다. `innerHTML`에 그대로 넣지 않는다.
 
-샘플 리뷰가 필요하면 `dev` 프로필에서만 도는 자기 `ApplicationRunner`를 `review/` 안에 만든다. 샘플 상품의 평점과 리뷰 수는 샘플 데이터가 넣은 값이고 `review` 행은 없다. 리뷰를 쓰면 `updateRating`이 실제 리뷰 기준으로 다시 계산하므로 값이 바뀌는 것이 정상이다.
+샘플 리뷰가 필요하면 `dev` 프로필에서만 도는 자기 `ApplicationRunner`를 `review/` 안에 만든다. 샘플 상품에는 지어낸 평점이 없다(모두 0점, 0개). 샘플 리뷰를 넣은 상품은 `updateRating`으로 평점을 리뷰 기준으로 맞춘다(`review/dev/DevReviewLoader`).
 
 ## 2. 정책 안내
 

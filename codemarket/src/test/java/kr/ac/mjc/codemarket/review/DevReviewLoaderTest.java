@@ -2,8 +2,11 @@ package kr.ac.mjc.codemarket.review;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.math.BigDecimal;
 import java.util.List;
 import kr.ac.mjc.codemarket.market.model.Product;
+import kr.ac.mjc.codemarket.market.repository.ProductRepository;
+import kr.ac.mjc.codemarket.market.service.ProductService;
 import kr.ac.mjc.codemarket.order.service.OrderQueryService;
 import kr.ac.mjc.codemarket.review.dev.DevReviewLoader;
 import kr.ac.mjc.codemarket.review.model.Review;
@@ -17,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** dev 샘플 리뷰는 실제로 결제한 조합에만, review 테이블이 비어 있을 때 한 번만 들어간다. 상품의 평점은 건드리지 않는다. */
+/** dev 샘플 리뷰는 실제로 결제한 조합에만, review 테이블이 비어 있을 때 한 번만 들어간다. 넣은 상품의 평점은 리뷰 기준으로 다시 센다. */
 class DevReviewLoaderTest extends IntegrationTestBase {
 
     @Autowired
@@ -29,6 +32,10 @@ class DevReviewLoaderTest extends IntegrationTestBase {
     @Autowired
     private OrderQueryService orderQueries;
     @Autowired
+    private ProductService productService;
+    @Autowired
+    private ProductRepository productRows;
+    @Autowired
     private TransactionTemplate tx;
 
     private DevReviewLoader loader;
@@ -36,7 +43,7 @@ class DevReviewLoaderTest extends IntegrationTestBase {
     @BeforeEach
     void setUp() {
         // 테스트는 dev 프로필이 아니라 빈이 없으므로 직접 만든다. load()는 트랜잭션 안에서 부른다.
-        loader = new DevReviewLoader(reviews, products, users, orderQueries, clock);
+        loader = new DevReviewLoader(reviews, products, users, orderQueries, productService, clock);
     }
 
     private void load() {
@@ -62,6 +69,10 @@ class DevReviewLoaderTest extends IntegrationTestBase {
             assertThat(r.getSellerReply()).isNotBlank();
         });
         assertThat(reviews.existsByProductIdAndAuthorId(excel.getId(), minjun.getId())).isTrue();
+        // 상품의 별점은 리뷰 탭과 같은 숫자다.
+        Product saved = productRows.findById(excel.getId()).orElseThrow();
+        assertThat(saved.getRatingCount()).isEqualTo(1);
+        assertThat(saved.getRatingAvg()).isEqualByComparingTo(new BigDecimal("5.0"));
     }
 
     @Test
