@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('판매자 대시보드', '/css/seller.css')}"></head>
+<body>
+<header th:replace="~{layout/fragments :: gnb('home')}"></header>
+
+<main class="container page">
+  <div class="layout-sidebar">
+    <aside th:replace="~{layout/fragments :: sellerNav('dashboard')}"></aside>
+
+    <section class="seller-main">
+      <div class="row-between wrap mb-24">
+        <div>
+          <h1 class="page-title">대시보드</h1>
+          <p class="muted" th:text="${page.today} + ' 기준'">2026년 11월 24일 기준</p>
+        </div>
+        <a th:href="@{/seller/products/new}" class="btn btn-primary">새 상품 등록</a>
+      </div>
+
+      <div class="grid grid-4 mb-24">
+        <div class="card stat">
+          <div class="stat-label">이번 달 매출</div>
+          <div class="stat-value" th:text="${page.tiles.monthSales}">₩1,284,000</div>
+          <div class="stat-delta muted" th:text="${page.tiles.monthSalesNote}">11월 1일부터 오늘까지</div>
+        </div>
+        <div class="card stat">
+          <div class="stat-label" th:text="${page.tiles.upcomingTitle}">정산 예정 (11/25 수)</div>
+          <div class="stat-value" th:text="${page.tiles.upcomingAmount}">₩773,697</div>
+          <div class="stat-delta muted"><a th:href="@{/seller/settlements}" th:text="${page.tiles.upcomingNote}">수수료·원천징수 공제 후</a></div>
+        </div>
+        <div class="card stat">
+          <div class="stat-label">진행 중 외주</div>
+          <div class="stat-value" th:text="${page.tiles.activeContracts} + '건'">2건</div>
+          <div class="stat-delta muted" th:text="${page.tiles.activeNote}">납품 대기 1 · 승인 대기 1</div>
+        </div>
+        <div class="card stat">
+          <div class="stat-label">미응답 이슈</div>
+          <div class="stat-value" th:classappend="${page.tiles.unansweredIssues > 0} ? 'seller-warn'" th:text="${page.tiles.unansweredIssues} + '건'">3건</div>
+          <div class="stat-delta" th:classappend="${page.tiles.overdueIssues > 0} ? 'down' : 'muted'" th:text="${page.tiles.unansweredNote}">1건 72시간 지남</div>
+        </div>
+      </div>
+
+      <div class="grid grid-2 mb-24 seller-chart-row">
+        <div class="card">
+          <div class="card-head"><h3>월별 매출</h3><span class="small muted">최근 6개월</span></div>
+          <div class="card-body">
+            <div class="bar-chart" role="img" th:attr="aria-label=|최근 6개월 매출: ${#strings.listJoin(page.bars.![month + ' ' + amount], ', ')}|">
+              <div th:each="bar : ${page.bars}" class="bar" th:classappend="${bar.current} ? 'hl'"
+                   th:style="|height:${bar.percent}%|" th:title="|${bar.month} ${bar.amount}|"></div>
+            </div>
+            <div class="bar-labels"><span th:each="bar : ${page.bars}" th:text="${bar.month}">6월</span></div>
+            <div class="row wrap small muted mt-16">
+              <span>이번 달</span><span th:text="'마켓 ' + ${page.marketThisMonth}">마켓 ₩534,000</span><span>·</span>
+              <span th:text="'외주 ' + ${page.outsourcingThisMonth}">외주 ₩750,000</span>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>신뢰 지표</h3></div>
+          <div class="card-body stack">
+            <div>
+              <div class="row-between small mb-8"><span>이슈 응답률 (72시간)</span><b th:text="${page.trust.responseRateLabel}">92%</b></div>
+              <div class="progress"><span th:style="|width:${page.trust.responseRate ?: 0}%|"></span></div>
+            </div>
+            <div>
+              <div class="row-between small"><span>평균 이슈 해결 시간</span><b th:text="${page.trust.avgResolveLabel}">2.4일</b></div>
+            </div>
+            <div class="xs muted">지표는 공개 프로필에 표시됩니다. 첫 댓글을 달아야 답한 것으로 셉니다.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mb-24" id="requests">
+        <div class="card-head">
+          <h3>외주 요청함</h3>
+          <a th:href="@{/outsourcing}" class="small muted">공개 요청 둘러보기 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
+        </div>
+        <div class="list-item" th:each="req : ${page.requests}">
+          <span class="avatar avatar-sm" aria-hidden="true" th:text="${req.clientInitial}">이</span>
+          <div class="seller-grow">
+            <div class="row wrap">
+              <span class="badge" th:classappend="${req.targeted} ? 'badge-primary' : 'badge-gray'" th:text="${req.targeted} ? '지정 요청' : '공개 요청'">지정 요청</span>
+              <b th:text="${req.title}">쇼핑몰 재고 자동 동기화 스크립트</b>
+            </div>
+            <div class="xs muted mt-8" th:text="|${req.clientName} · 예산 ${req.budget} · ${req.due} · ${req.ago}|">이서연 · 예산 협의 · 2시간 전</div>
+          </div>
+          <a th:href="@{/chat/{id}(id=${req.roomId})}" class="btn btn-primary btn-sm">견적 보내기</a>
+        </div>
+        <div class="list-item" th:each="contract : ${page.contracts}">
+          <span class="avatar avatar-sm" aria-hidden="true" th:text="${contract.clientInitial}">박</span>
+          <div class="seller-grow">
+            <div class="row wrap"><span class="badge badge-success">진행 중</span><b th:text="${contract.title}">미용실 예약 관리 앱</b></div>
+            <div class="xs muted mt-8" th:text="|의뢰인 ${contract.clientName} · ${contract.progress}|">의뢰인 박지민 · 마일스톤 1/2 승인</div>
+          </div>
+          <a th:href="@{/contracts/{id}(id=${contract.id})}" class="btn btn-ghost btn-sm">계약 보기</a>
+        </div>
+        <div class="card-body muted small" th:if="${#lists.isEmpty(page.requests) and #lists.isEmpty(page.contracts)}">
+          받은 외주 요청과 진행 중인 계약이 없습니다.
+        </div>
+      </div>
+
+      <div class="card mb-24" id="issues">
+        <div class="card-head"><h3>이슈함 · 응답 필요</h3><span class="small muted">72시간 안의 첫 댓글이 응답률에 반영됩니다</span></div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(page.issues)}">
+          <table class="table seller-stack">
+            <thead><tr><th>이슈</th><th>상품</th><th>유형</th><th>경과</th><th><span class="visually-hidden">응답</span></th></tr></thead>
+            <tbody>
+              <tr th:each="issue : ${page.issues}">
+                <td>
+                  <b th:text="${issue.title}">대용량 PDF 변환 시 메모리 오류</b> <span class="subtle" th:text="'#' + ${issue.id}">#28</span>
+                  <span th:if="${issue.privateIssue}" class="badge badge-gray">비공개</span>
+                </td>
+                <td class="small" data-label="상품" th:text="${issue.productTitle}">PDF 일괄 변환기</td>
+                <td data-label="유형"><span class="badge" th:classappend="${issue.typeBadge}" th:text="${issue.typeLabel}">버그</span></td>
+                <td data-label="경과"><span class="badge" th:classappend="${issue.elapsedBadge}" th:text="${issue.elapsed}">68시간</span></td>
+                <td>
+                  <a th:href="@{/products/{p}/issues/{i}(p=${issue.productId},i=${issue.id})}" class="btn btn-sm"
+                     th:classappend="${issue.urgent} ? 'btn-primary' : 'btn-outline'">응답</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-body small muted" th:if="${page.moreIssues > 0}" th:text="|오래된 순으로 ${#lists.size(page.issues)}건을 보여 줍니다. ${page.moreIssues}건이 더 있습니다.|"></div>
+        <div class="card-body muted small" th:if="${#lists.isEmpty(page.issues)}">답하지 않은 이슈가 없습니다.</div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h3>최근 주문</h3>
+            <a th:href="@{/seller/settlements}" class="small muted">정산 내역 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
+          </div>
+          <div class="table-wrap" th:if="${!#lists.isEmpty(page.orders)}">
+            <table class="table seller-stack">
+              <thead><tr><th>상품</th><th>구매자</th><th class="num">금액</th><th>상태</th></tr></thead>
+              <tbody>
+                <tr th:each="order : ${page.orders}">
+                  <td class="small" th:text="|${order.productTitle} · ${order.tierLabel}|">Flask 템플릿 · 상업용</td>
+                  <td class="small" data-label="구매자" th:text="${order.buyer}">정**</td>
+                  <td class="num" data-label="금액" th:text="${order.amount}">₩99,000</td>
+                  <td data-label="상태"><span class="badge" th:classappend="${order.statusBadge}" th:text="${order.statusLabel}">구매 확정</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card-body muted small" th:if="${#lists.isEmpty(page.orders)}">아직 들어온 주문이 없습니다.</div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>상품 상태</h3>
+            <a th:href="@{/seller/products}" class="small muted">상품 관리 <th:block th:replace="~{layout/icons :: iconc('arrow-right', 'icon-sm')}"></th:block></a>
+          </div>
+          <div class="list-item" th:each="product : ${page.products}">
+            <div class="seller-grow">
+              <div class="row wrap">
+                <span class="badge" th:classappend="${product.executable} ? 'badge-exe' : 'badge-src'" th:text="${product.typeLabel}">실행파일</span>
+                <a th:href="@{/seller/products/{id}/edit(id=${product.id})}" class="bold small" th:text="${product.title}">PDF 일괄 변환기</a>
+              </div>
+              <div class="xs muted mt-8" th:if="${product.rejectReason == null}" th:text="|${product.price} · 판매 ${product.salesCount}|">₩15,000~ · 판매 214</div>
+              <div class="xs mt-8 seller-danger" th:if="${product.rejectReason != null}" th:text="'반려 사유: ' + ${product.rejectReason}">반려 사유</div>
+            </div>
+            <span class="badge" th:classappend="${product.statusBadge}" th:text="${product.statusLabel}">공개</span>
+          </div>
+          <div class="card-body" th:if="${#lists.isEmpty(page.products)}">
+            <p class="muted small mb-8">아직 등록한 상품이 없습니다.</p>
+            <a th:href="@{/seller/products/new}" class="btn btn-primary btn-sm">첫 상품 등록하기</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+</body>
+</html>
