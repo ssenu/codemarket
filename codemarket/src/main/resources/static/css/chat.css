@@ -48,6 +48,7 @@
   /* 방 화면은 머리에 뒤로 가기가 있어 GNB를 숨기고 그만큼 높이를 쓴다. 목록(/chat)은 그대로. */
   body:has(#chat-room) .gnb { display: none; }
   body:has(#chat-room) .chat-layout { height: 100dvh; }
+  .chat-layout.no-room { height: calc(100dvh - 64px - 56px - env(safe-area-inset-bottom)); }
   .chat-layout.no-room .chat-list { display: block; }
   .chat-layout.no-room .chat-placeholder { display: none; }
   .chat-back { display: inline-grid; }

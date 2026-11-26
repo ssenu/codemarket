@@ -89,7 +89,31 @@
     </div>
     <p class="biz"><span th:text="${appName}">Codemarket</span>는 수업 과제로 만든 서비스이며 실제 결제가 이루어지지 않습니다.</p>
   </div>
+  <nav th:replace="~{layout/fragments :: tabbar}"></nav>
 </footer>
+
+<!-- 좁은 화면(720px 이하)의 하단 탭 바. 켜질 탭은 navTab(GlobalModelAdvice, NavTab)이다. PC에서는 보이지 않는다(style.css "하단 탭 바").
+     푸터 조각이 이 조각을 넣고, 푸터가 없는 채팅 목록(chat/chat.html)은 직접 넣는다. -->
+<nav th:fragment="tabbar" class="tabbar" aria-label="하단 메뉴">
+  <a th:href="@{/home}" class="tabbar-item" th:classappend="${navTab == 'home'} ? 'active'" th:aria-current="${navTab == 'home'} ? 'page'"><th:block
+      th:replace="~{layout/icons :: iconc('home', 'tabbar-icon')}"></th:block><span>홈</span></a>
+  <a th:href="@{/market}" class="tabbar-item" th:classappend="${navTab == 'market'} ? 'active'" th:aria-current="${navTab == 'market'} ? 'page'"><th:block
+      th:replace="~{layout/icons :: iconc('grid', 'tabbar-icon')}"></th:block><span>마켓</span></a>
+  <a th:href="@{/outsourcing}" class="tabbar-item" th:classappend="${navTab == 'outsourcing'} ? 'active'" th:aria-current="${navTab == 'outsourcing'} ? 'page'"><th:block
+      th:replace="~{layout/icons :: iconc('cat-utility', 'tabbar-icon')}"></th:block><span>외주</span></a>
+  <th:block th:if="${currentUser != null}">
+    <a th:href="@{/chat}" class="tabbar-item" th:classappend="${navTab == 'chat'} ? 'active'" th:aria-current="${navTab == 'chat'} ? 'page'"
+       th:aria-label="${headerBadges.chats > 0} ? '채팅, 안 읽은 대화 ' + ${headerBadges.chats} + '개'"><th:block
+        th:replace="~{layout/icons :: iconc('chat', 'tabbar-icon')}"></th:block><span th:if="${headerBadges.chats > 0}" class="tabbar-dot" aria-hidden="true"></span><span>채팅</span></a>
+    <a th:href="@{/me}" class="tabbar-item" th:classappend="${navTab == 'me'} ? 'active'" th:aria-current="${navTab == 'me'} ? 'page'"><th:block
+        th:replace="~{layout/icons :: iconc('user', 'tabbar-icon')}"></th:block><span>내 정보</span></a>
+  </th:block>
+  <th:block th:if="${currentUser == null}">
+    <a th:href="@{/ai/estimate}" class="tabbar-item" th:classappend="${navTab == 'ai'} ? 'active'" th:aria-current="${navTab == 'ai'} ? 'page'"><th:block
+        th:replace="~{layout/icons :: iconc('ai', 'tabbar-icon')}"></th:block><span>AI 견적</span></a>
+    <a th:href="@{/login}" class="tabbar-item"><th:block th:replace="~{layout/icons :: iconc('login', 'tabbar-icon')}"></th:block><span>로그인</span></a>
+  </th:block>
+</nav>
 
 </body>
 </html>

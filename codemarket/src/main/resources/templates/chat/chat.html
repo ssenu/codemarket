@@ -120,6 +120,7 @@
     <input class="input mt-8" data-field="description" maxlength="1000" placeholder="설명 (선택)" aria-label="단계 설명">
   </div>
 </template>
+<th:block th:if="${page.room == null}"><nav th:replace="~{layout/fragments :: tabbar}"></nav></th:block>
 <script th:src="@{/js/chat.js}"></script>
 <script th:if="${page.room != null and page.room.canQuote}" th:src="@{/js/quote-form.js}"></script>
 </body>
