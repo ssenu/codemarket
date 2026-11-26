@@ -562,11 +562,13 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
   .tabbar-item.active { color: var(--primary); font-weight: 700; }
   .tabbar-item.active .tabbar-icon { fill: var(--primary-50); stroke-width: 1.7; }
   .tabbar-dot { position: absolute; top: 7px; left: calc(50% + 6px); width: 8px; height: 8px; border-radius: 999px; background: var(--danger); border: 2px solid var(--bg); }
-  /* 내용이 탭 바에 가리지 않게 아래를 비운다. 하단 구매·결제 바가 있는 화면은 그 바가 자리를 쓴다. */
-  body:has(.tabbar):not(:has(.bottom-bar)) { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
-  /* 숨기는 경우: 하단 구매·결제 바가 있을 때, 글자를 입력하는 칸에 초점이 있을 때(키보드 위에 뜨지 않게). */
-  body:has(.bottom-bar) .tabbar,
+  /* 내용이 탭 바에 가리지 않게 아래를 비운다. 하단 구매·결제 바나 상품 폼의 저장 줄(product-form.css)이 있는 화면은 그 줄이 자리를 쓴다. */
+  body:has(.tabbar):not(:has(.bottom-bar, #product-form)) { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
+  /* 숨기는 경우: 하단 구매·결제 바나 상품 폼의 저장 줄이 아래에 붙을 때, 글자를 입력하는 칸에 초점이 있을 때(키보드 위에 뜨지 않게). */
+  body:has(.bottom-bar) .tabbar, body:has(#product-form) .tabbar,
   body:has(input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="file"]):focus, textarea:focus, select:focus) .tabbar { display: none; }
+  /* 오류 알림(api.js #api-error, 인라인 bottom:24px)은 보이는 탭 바 위로 올린다. */
+  body:has(.tabbar):not(:has(.bottom-bar, #product-form)) #api-error { bottom: calc(72px + env(safe-area-inset-bottom)) !important; }
 }
 
 /* ---------- 나타나기 (app.js) ----------

@@ -97,6 +97,8 @@ class MobileNavigationTest extends IntegrationTestBase {
         int shown = css.indexOf(".tabbar { display: grid;");
         assertThat(shown).isGreaterThan(css.lastIndexOf("@media (max-width: 720px)")).isLessThan(css.indexOf("@media print"));
         assertThat(css.indexOf(".tabbar { display: grid;")).isEqualTo(css.lastIndexOf(".tabbar { display: grid;"));
+        assertThat(css).contains("body:has(.bottom-bar) .tabbar, body:has(#product-form) .tabbar,", ".tabbar { display: none !important; }",
+                "body:has(.tabbar):not(:has(.bottom-bar, #product-form)) { padding-bottom:");
     }
 
     /** 햄버거 메뉴는 없어졌다(주 메뉴는 탭 바). 헤더의 채팅 링크는 좁은 화면에서 숨기려고 gnb-chat 클래스를 단다. */
@@ -119,11 +121,14 @@ class MobileNavigationTest extends IntegrationTestBase {
         User seller = testUsers.createSeller("seller@example.com", "이서연");
         User admin = testUsers.createAdmin("admin@example.com", "운영자");
 
-        assertThat(page(get("/me").with(user(testUsers.principal(member)))))
+        String mine = page(get("/me").with(user(testUsers.principal(member))));
+        assertThat(mine)
                 .contains("<nav class=\"my-shortcuts\" aria-label=\"바로가기\">", "<a href=\"/notifications\" class=\"btn btn-outline btn-sm\" data-shortcut=\"notifications\">")
                 .doesNotContain("data-shortcut=\"seller\"", "data-shortcut=\"admin\"")
                 .contains("<button type=\"button\" class=\"theme-switch\" data-theme-toggle aria-pressed=\"false\">",
                         "<form action=\"/logout\" method=\"post\" class=\"my-logout\">");
+        int logout = mine.indexOf("<form action=\"/logout\" method=\"post\" class=\"my-logout\">");
+        assertThat(mine.substring(logout, mine.indexOf("</form>", logout))).contains("name=\"_csrf\"");
         assertThat(page(get("/me").with(user(testUsers.principal(seller)))))
                 .contains("<a href=\"/seller\" class=\"btn btn-outline btn-sm\" data-shortcut=\"seller\">")
                 .doesNotContain("data-shortcut=\"admin\"");
@@ -132,5 +137,8 @@ class MobileNavigationTest extends IntegrationTestBase {
 
         String css = page(get("/css/mypage.css"));
         assertThat(css.indexOf(".my-shortcuts, .my-device { display: none; }")).isNotNegative().isLessThan(css.indexOf("@media"));
+        int narrow = css.indexOf("@media (max-width: 720px)");
+        assertThat(css.indexOf(".my-shortcuts { display: flex;")).isGreaterThan(narrow);
+        assertThat(css.indexOf(".my-device { display: block; }")).isGreaterThan(narrow);
     }
 }

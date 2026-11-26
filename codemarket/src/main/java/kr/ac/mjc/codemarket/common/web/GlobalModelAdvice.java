@@ -1,9 +1,9 @@
 package kr.ac.mjc.codemarket.common.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import kr.ac.mjc.codemarket.common.config.AppProperties;
 import kr.ac.mjc.codemarket.common.security.UserPrincipal;
 import kr.ac.mjc.codemarket.notification.service.NotificationService;
-import jakarta.servlet.http.HttpServletRequest;
 import kr.ac.mjc.codemarket.outsourcing.service.UnreadChats;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ControllerAdvice;
