@@ -19,7 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.util.StringUtils;
 
-/** 모든 화면이 함께 쓰는 레이아웃: 파비콘, 화면마다 하나인 본문 영역(main), 좁은 화면의 테마 전환 버튼, 공통 CSS의 여백과 탭. */
+/** 모든 화면이 함께 쓰는 레이아웃: 파비콘, 화면마다 하나인 본문 영역(main), 공통 CSS의 여백과 탭. */
 class LayoutTest extends IntegrationTestBase {
 
     @Autowired
@@ -48,12 +48,10 @@ class LayoutTest extends IntegrationTestBase {
     }
 
     @Test
-    void theHeaderLinksTheFaviconAndPutsAThemeToggleInTheMobileMenu() throws Exception {
+    void theHeaderLinksTheFavicon() throws Exception {
         assertThat(page(get("/")))
                 .contains("<link rel=\"icon\" type=\"image/svg+xml\" href=\"/images/favicon.svg\">")
-                .doesNotContain("href=\"data:,\"")
-                .contains("aria-controls=\"gnb-menu\" aria-expanded=\"false\" data-menu-toggle", "menu-icon-open", "menu-icon-close", "<nav class=\"gnb-menu\" id=\"gnb-menu\"")
-                .contains("<button type=\"button\" class=\"gnb-theme\" data-theme-toggle><span aria-hidden=\"true\"><svg class=\"icon\" aria-hidden=\"true\" focusable=\"false\"><use href=\"/images/icons.svg#i-theme\"/></svg></span> 다크 모드 전환</button>");
+                .doesNotContain("href=\"data:,\"");
     }
 
     @Test
@@ -81,13 +79,12 @@ class LayoutTest extends IntegrationTestBase {
 
     /** CSS는 브라우저로 확인하고, 여기서는 고친 규칙이 되돌아가지 않았는지만 본다. */
     @Test
-    void theStyleSheetKeepsSidePaddingTabsWithoutAVerticalScrollbarAndTheMobileToggle() throws Exception {
+    void theStyleSheetKeepsSidePaddingTabsWithoutAVerticalScrollbarAndTheDarkScheme() throws Exception {
         assertThat(page(get("/css/style.css")))
                 .contains(".page { padding-top: 32px; padding-bottom: 64px; }").doesNotContain(".page { padding: 32px 0 64px; }")
                 .contains(".container { padding-left: 16px; padding-right: 16px; }")
                 .contains("box-shadow: inset 0 -1px 0 var(--border); margin-bottom: 24px; overflow-x: auto; overflow-y: hidden; }")
                 .doesNotContain("margin-bottom: -1px")
-                .contains(".gnb-theme { display: none; }", ".gnb-theme { display: block;")
                 .contains("[data-theme=\"dark\"] {\n  color-scheme: dark;");
     }
 

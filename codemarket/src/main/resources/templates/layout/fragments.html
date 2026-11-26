@@ -16,14 +16,12 @@
 
 <header th:fragment="gnb(active)" id="gnb" class="gnb">
   <div class="container gnb-inner">
-    <button type="button" class="icon-btn menu-toggle" aria-label="메뉴 열기" aria-controls="gnb-menu" aria-expanded="false" data-menu-toggle><th:block th:replace="~{layout/icons :: iconc('menu', 'menu-icon-open')}"></th:block><th:block th:replace="~{layout/icons :: iconc('x', 'menu-icon-close')}"></th:block></button>
     <a th:href="@{/home}" class="logo"><span class="logo-mark">&lt;/&gt;</span><span th:text="${appName}">Codemarket</span></a>
     <nav class="gnb-menu" id="gnb-menu" aria-label="주 메뉴">
       <a th:href="@{/market}" th:classappend="${active == 'market'} ? 'active'">마켓</a>
       <a th:href="@{/outsourcing}" th:classappend="${active == 'outsourcing'} ? 'active'">외주</a>
       <a th:href="@{/creators}" th:classappend="${active == 'creators'} ? 'active'">제작자</a>
       <a th:href="@{/ai/estimate}" class="ai" th:classappend="${active == 'ai'} ? 'active'"><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block> AI 견적</a>
-      <button type="button" class="gnb-theme" data-theme-toggle><span aria-hidden="true"><th:block th:replace="~{layout/icons :: icon('theme')}"></th:block></span> 다크 모드 전환</button>
     </nav>
     <form class="gnb-search" id="gnb-search" role="search" th:action="@{/market}" method="get">
       <input type="search" name="q" placeholder="소프트웨어 검색" aria-label="검색" enterkeyhint="search">
@@ -36,7 +34,7 @@
         <a th:href="@{/join}" class="btn btn-primary btn-sm">회원가입</a>
       </th:block>
       <th:block th:if="${currentUser != null}">
-        <a th:href="@{/chat}" class="icon-btn" th:aria-label="${headerBadges.chats > 0} ? '채팅, 안 읽은 대화 ' + ${headerBadges.chats} + '개' : '채팅'"><th:block th:replace="~{layout/icons :: icon('chat')}"></th:block><span
+        <a th:href="@{/chat}" class="icon-btn gnb-chat" th:aria-label="${headerBadges.chats > 0} ? '채팅, 안 읽은 대화 ' + ${headerBadges.chats} + '개' : '채팅'"><th:block th:replace="~{layout/icons :: icon('chat')}"></th:block><span
             th:if="${headerBadges.chats > 0}" class="dot"></span></a>
         <a th:href="@{/notifications}" class="icon-btn" th:aria-label="${headerBadges.notifications > 0} ? '알림, 안 읽은 알림 ' + ${headerBadges.notifications} + '개' : '알림'"><th:block th:replace="~{layout/icons :: icon('bell')}"></th:block><span
             th:if="${headerBadges.notifications > 0}" class="unread" style="position:absolute;top:0;right:-2px" aria-hidden="true"
@@ -89,7 +87,31 @@
     </div>
     <p class="biz"><span th:text="${appName}">Codemarket</span>는 수업 과제로 만든 서비스이며 실제 결제가 이루어지지 않습니다.</p>
   </div>
+  <nav th:replace="~{layout/fragments :: tabbar}"></nav>
 </footer>
+
+<!-- 좁은 화면(720px 이하)의 하단 탭 바. 켜질 탭은 navTab(GlobalModelAdvice, NavTab)이다. PC에서는 보이지 않는다(style.css "하단 탭 바").
+     푸터 조각이 이 조각을 넣고, 푸터가 없는 채팅 목록(chat/chat.html)은 직접 넣는다. -->
+<nav th:fragment="tabbar" class="tabbar" aria-label="하단 메뉴">
+  <a th:href="@{/home}" class="tabbar-item" th:classappend="${navTab == 'home'} ? 'active'" th:aria-current="${navTab == 'home'} ? 'page'"><th:block
+      th:replace="~{layout/icons :: iconc('home', 'tabbar-icon')}"></th:block><span>홈</span></a>
+  <a th:href="@{/market}" class="tabbar-item" th:classappend="${navTab == 'market'} ? 'active'" th:aria-current="${navTab == 'market'} ? 'page'"><th:block
+      th:replace="~{layout/icons :: iconc('grid', 'tabbar-icon')}"></th:block><span>마켓</span></a>
+  <a th:href="@{/outsourcing}" class="tabbar-item" th:classappend="${navTab == 'outsourcing'} ? 'active'" th:aria-current="${navTab == 'outsourcing'} ? 'page'"><th:block
+      th:replace="~{layout/icons :: iconc('cat-utility', 'tabbar-icon')}"></th:block><span>외주</span></a>
+  <th:block th:if="${currentUser != null}">
+    <a th:href="@{/chat}" class="tabbar-item" th:classappend="${navTab == 'chat'} ? 'active'" th:aria-current="${navTab == 'chat'} ? 'page'"
+       th:aria-label="${headerBadges.chats > 0} ? '채팅, 안 읽은 대화 ' + ${headerBadges.chats} + '개'"><th:block
+        th:replace="~{layout/icons :: iconc('chat', 'tabbar-icon')}"></th:block><span th:if="${headerBadges.chats > 0}" class="tabbar-dot" aria-hidden="true"></span><span>채팅</span></a>
+    <a th:href="@{/me}" class="tabbar-item" th:classappend="${navTab == 'me'} ? 'active'" th:aria-current="${navTab == 'me'} ? 'page'"><th:block
+        th:replace="~{layout/icons :: iconc('user', 'tabbar-icon')}"></th:block><span>내 정보</span></a>
+  </th:block>
+  <th:block th:if="${currentUser == null}">
+    <a th:href="@{/ai/estimate}" class="tabbar-item" th:classappend="${navTab == 'ai'} ? 'active'" th:aria-current="${navTab == 'ai'} ? 'page'"><th:block
+        th:replace="~{layout/icons :: iconc('ai', 'tabbar-icon')}"></th:block><span>AI 견적</span></a>
+    <a th:href="@{/login}" class="tabbar-item"><th:block th:replace="~{layout/icons :: iconc('login', 'tabbar-icon')}"></th:block><span>로그인</span></a>
+  </th:block>
+</nav>
 
 </body>
 </html>
