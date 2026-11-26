@@ -98,4 +98,17 @@ class MobileNavigationTest extends IntegrationTestBase {
         assertThat(shown).isGreaterThan(css.lastIndexOf("@media (max-width: 720px)")).isLessThan(css.indexOf("@media print"));
         assertThat(css.indexOf(".tabbar { display: grid;")).isEqualTo(css.lastIndexOf(".tabbar { display: grid;"));
     }
+
+    /** 햄버거 메뉴는 없어졌다(주 메뉴는 탭 바). 헤더의 채팅 링크는 좁은 화면에서 숨기려고 gnb-chat 클래스를 단다. */
+    @Test
+    void theHeaderHasNoHamburgerAndMarksTheChatLink() throws Exception {
+        User member = testUsers.create("member@example.com", "김민준");
+
+        String html = page(get("/home").with(user(testUsers.principal(member))));
+        assertThat(html).doesNotContain("data-menu-toggle", "menu-icon-open", "class=\"gnb-theme\"")
+                .contains("<a href=\"/chat\" class=\"icon-btn gnb-chat\"", "<nav class=\"gnb-menu\" id=\"gnb-menu\"");
+        String css = page(get("/css/style.css"));
+        assertThat(css).doesNotContain(".menu-toggle", "menu-open", ".gnb-theme")
+                .contains(".gnb-actions [data-theme-toggle], .gnb-actions .gnb-chat, .gnb-actions .dropdown, .gnb-actions .btn { display: none; }");
+    }
 }

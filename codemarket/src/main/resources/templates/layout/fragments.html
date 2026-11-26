@@ -16,14 +16,12 @@
 
 <header th:fragment="gnb(active)" id="gnb" class="gnb">
   <div class="container gnb-inner">
-    <button type="button" class="icon-btn menu-toggle" aria-label="메뉴 열기" aria-controls="gnb-menu" aria-expanded="false" data-menu-toggle><th:block th:replace="~{layout/icons :: iconc('menu', 'menu-icon-open')}"></th:block><th:block th:replace="~{layout/icons :: iconc('x', 'menu-icon-close')}"></th:block></button>
     <a th:href="@{/home}" class="logo"><span class="logo-mark">&lt;/&gt;</span><span th:text="${appName}">Codemarket</span></a>
     <nav class="gnb-menu" id="gnb-menu" aria-label="주 메뉴">
       <a th:href="@{/market}" th:classappend="${active == 'market'} ? 'active'">마켓</a>
       <a th:href="@{/outsourcing}" th:classappend="${active == 'outsourcing'} ? 'active'">외주</a>
       <a th:href="@{/creators}" th:classappend="${active == 'creators'} ? 'active'">제작자</a>
       <a th:href="@{/ai/estimate}" class="ai" th:classappend="${active == 'ai'} ? 'active'"><th:block th:replace="~{layout/icons :: icon('ai')}"></th:block> AI 견적</a>
-      <button type="button" class="gnb-theme" data-theme-toggle><span aria-hidden="true"><th:block th:replace="~{layout/icons :: icon('theme')}"></th:block></span> 다크 모드 전환</button>
     </nav>
     <form class="gnb-search" id="gnb-search" role="search" th:action="@{/market}" method="get">
       <input type="search" name="q" placeholder="소프트웨어 검색" aria-label="검색" enterkeyhint="search">
@@ -36,7 +34,7 @@
         <a th:href="@{/join}" class="btn btn-primary btn-sm">회원가입</a>
       </th:block>
       <th:block th:if="${currentUser != null}">
-        <a th:href="@{/chat}" class="icon-btn" th:aria-label="${headerBadges.chats > 0} ? '채팅, 안 읽은 대화 ' + ${headerBadges.chats} + '개' : '채팅'"><th:block th:replace="~{layout/icons :: icon('chat')}"></th:block><span
+        <a th:href="@{/chat}" class="icon-btn gnb-chat" th:aria-label="${headerBadges.chats > 0} ? '채팅, 안 읽은 대화 ' + ${headerBadges.chats} + '개' : '채팅'"><th:block th:replace="~{layout/icons :: icon('chat')}"></th:block><span
             th:if="${headerBadges.chats > 0}" class="dot"></span></a>
         <a th:href="@{/notifications}" class="icon-btn" th:aria-label="${headerBadges.notifications > 0} ? '알림, 안 읽은 알림 ' + ${headerBadges.notifications} + '개' : '알림'"><th:block th:replace="~{layout/icons :: icon('bell')}"></th:block><span
             th:if="${headerBadges.notifications > 0}" class="unread" style="position:absolute;top:0;right:-2px" aria-hidden="true"
