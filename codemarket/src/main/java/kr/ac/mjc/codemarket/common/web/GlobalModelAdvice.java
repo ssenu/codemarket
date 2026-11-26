@@ -3,6 +3,7 @@ package kr.ac.mjc.codemarket.common.web;
 import kr.ac.mjc.codemarket.common.config.AppProperties;
 import kr.ac.mjc.codemarket.common.security.UserPrincipal;
 import kr.ac.mjc.codemarket.notification.service.NotificationService;
+import jakarta.servlet.http.HttpServletRequest;
 import kr.ac.mjc.codemarket.outsourcing.service.UnreadChats;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -36,5 +37,11 @@ public class GlobalModelAdvice {
     @ModelAttribute("headerBadges")
     public HeaderBadges headerBadges(@AuthenticationPrincipal UserPrincipal principal) {
         return principal == null ? null : new HeaderBadges(principal.getId(), notifications, chats);
+    }
+
+    /** 좁은 화면 하단 탭 바에서 켜질 탭(NavTab). 표에 없는 경로면 null이다. */
+    @ModelAttribute("navTab")
+    public String navTab(HttpServletRequest request, @AuthenticationPrincipal UserPrincipal principal) {
+        return NavTab.of(request.getRequestURI().substring(request.getContextPath().length()), principal != null);
     }
 }
