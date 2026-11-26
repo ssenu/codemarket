@@ -33,7 +33,7 @@
 | 채팅 | `/chat`, `/chat/**` |
 | 내 정보 | `/me`, `/seller/**`, `/admin`, `/admin/**` |
 
-켜진 탭은 `aria-current="page"`, 글자와 아이콘이 `--primary`, 아이콘 안쪽이 `--primary-50`이다. 꺼진 탭 글자색은 흰 바탕에서 4.5:1을 넘는 회색(라이트 `#64748b`, 다크는 `--text-2`)이다.
+켜진 탭은 `aria-current="page"`, 글자와 아이콘이 `--primary`, 아이콘 안쪽이 `--primary-50`이다. 꺼진 탭 글자색은 `--text-2`(라이트 `#475569`, 다크 `#94a3b8`)로, 바탕과 4.5:1을 넘는다.
 
 ### 채팅 표시
 
@@ -84,7 +84,7 @@
 
 - **`layout/fragments.html`**
   - 새 조각 `tabbar`: `currentUser`, `headerBadges`, `navTab`을 읽어 탭 바를 그린다.
-  - `footer` 조각은 `<th:block th:fragment="footer">` 안에 지금의 `<footer>`와 `tabbar`를 함께 둔다. 푸터를 쓰는 30개 화면이 템플릿 수정 없이 탭 바를 얻는다.
+  - `footer` 조각(`<footer>`) 안 맨 끝에 `tabbar`를 넣는다. 탭 바는 `position: fixed`라 푸터 안에 있어도 화면 아래에 붙는다. 조각 이름 `footer`가 요소 이름과 같아 바깥을 `th:block`으로 감싸면 선택이 모호해지므로 감싸지 않는다. 푸터를 쓰는 30개 화면이 템플릿 수정 없이 탭 바를 얻는다.
   - 헤더(`gnb`)에서 햄버거 버튼과 모바일 다크 모드 버튼을 지운다.
 - **`chat/chat.html`**: 푸터가 없으므로 대화방이 열려 있지 않을 때(`page.room == null`)만 `tabbar`를 넣는다.
 - **`common/web/NavTab`**: 요청 경로와 로그인 여부로 켜질 탭 이름(`home`, `market`, `outsourcing`, `ai`, `chat`, `me`, 없으면 `null`)을 정하는 순수 함수. 위 "켜지는 탭" 표가 기준이다.
