@@ -3,6 +3,18 @@
 .my-out-body { flex: 1; min-width: 0; }
 .my-out-title { min-width: 0; overflow-wrap: anywhere; }
 
+/* 좁은 화면 전용(720px 이하): 바로가기 줄과 설정 탭의 "화면과 로그아웃" 카드. PC는 헤더에 같은 기능이 있어 숨긴다. */
+.my-shortcuts, .my-device { display: none; }
+.theme-switch { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0; border: 0;
+  background: none; color: var(--text); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.theme-switch-track { display: flex; width: 44px; height: 26px; padding: 3px; box-sizing: border-box; border-radius: 999px; background: var(--border-strong); transition: background .15s; }
+.theme-switch-track::after { content: ""; width: 20px; height: 20px; border-radius: 999px; background: #fff; box-shadow: var(--shadow-sm); transition: transform .15s; }
+.theme-switch[aria-pressed="true"] .theme-switch-track { background: var(--primary); }
+.theme-switch[aria-pressed="true"] .theme-switch-track::after { transform: translateX(18px); }
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch-track, .theme-switch-track::after { transition: none; }
+}
+
 /* 좁은 화면: 위 탭이 같은 메뉴라 옆 메뉴는 숨기고, 프로필 카드는 한 줄로 줄인다. */
 @media (max-width: 960px) {
   /* 위 탭과 겹치는 링크만 숨기고, 탭에 없는 "내 상품 관리" 링크(판매자)는 남긴다. */
@@ -15,4 +27,6 @@
 }
 @media (max-width: 720px) {
   [data-action="save-profile"], [data-action="save-seller"] { width: 100%; }
+  .my-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .my-device { display: block; }
 }

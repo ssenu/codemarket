@@ -15,6 +15,13 @@
         </div>
         <div class="row wrap mt-16"><span class="badge badge-primary">구매자</span><span th:if="${me.sellerForm != null}" class="badge badge-success">판매자</span></div>
       </div>
+      <!-- 좁은 화면(720px 이하)에서만 보인다. PC는 헤더의 알림 버튼과 아바타 메뉴에 같은 링크가 있다. -->
+      <nav class="my-shortcuts" aria-label="바로가기">
+        <a th:href="@{/notifications}" class="btn btn-outline btn-sm" data-shortcut="notifications"><th:block th:replace="~{layout/icons :: icon('bell')}"></th:block> 알림<span
+            th:if="${headerBadges.notifications > 0}" class="badge badge-primary" th:text="${headerBadges.notificationLabel}">3</span></a>
+        <a th:if="${me.sellerForm != null}" th:href="@{/seller}" class="btn btn-outline btn-sm" data-shortcut="seller">판매자 센터</a>
+        <a th:if="${currentUser.admin}" th:href="@{/admin}" class="btn btn-outline btn-sm" data-shortcut="admin">관리자</a>
+      </nav>
       <nav class="side-nav" aria-label="내 정보 메뉴">
         <div class="side-title">내 활동</div>
         <a href="#purchases">구매 내역 · 라이선스 <span class="badge badge-gray" th:text="${#lists.size(purchases)}">3</span></a>
@@ -255,6 +262,14 @@
               <div class="field" th:if="${me.hasPassword}"><label class="label" for="withdraw-password">비밀번호 확인</label><input id="withdraw-password" type="password" class="input" autocomplete="current-password"></div>
               <div class="field" th:unless="${me.hasPassword}"><label class="label" for="withdraw-confirm">확인 문구</label><input id="withdraw-confirm" class="input" placeholder="탈퇴합니다" autocomplete="off"><span class="hint">탈퇴하려면 <b>탈퇴합니다</b>를 입력해 주세요.</span></div>
               <button type="button" class="btn btn-ghost btn-sm subtle" data-action="withdraw">회원 탈퇴</button>
+            </div>
+          </div>
+          <!-- 좁은 화면(720px 이하)에서만 보인다. PC는 헤더에 다크 모드 버튼과 아바타 메뉴의 로그아웃이 있다. -->
+          <div class="card my-device">
+            <div class="card-head"><h3>화면과 로그아웃</h3></div>
+            <div class="card-body stack">
+              <button type="button" class="theme-switch" data-theme-toggle aria-pressed="false"><span>다크 모드</span><span class="theme-switch-track" aria-hidden="true"></span></button>
+              <form th:action="@{/logout}" method="post" class="my-logout"><button class="btn btn-outline btn-block">로그아웃</button></form>
             </div>
           </div>
         </div>

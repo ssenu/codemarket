@@ -111,4 +111,26 @@ class MobileNavigationTest extends IntegrationTestBase {
         assertThat(css).doesNotContain(".menu-toggle", "menu-open", ".gnb-theme")
                 .contains(".gnb-actions [data-theme-toggle], .gnb-actions .gnb-chat, .gnb-actions .dropdown, .gnb-actions .btn { display: none; }");
     }
+
+    /** /me에는 휴대폰에서만 보이는 바로가기 줄과 "화면과 로그아웃" 카드가 있다. 판매자·관리자 바로가기는 그 사람에게만. */
+    @Test
+    void myPageHasPhoneOnlyShortcutsAndAThemeAndLogoutCard() throws Exception {
+        User member = testUsers.create("member@example.com", "김민준");
+        User seller = testUsers.createSeller("seller@example.com", "이서연");
+        User admin = testUsers.createAdmin("admin@example.com", "운영자");
+
+        assertThat(page(get("/me").with(user(testUsers.principal(member)))))
+                .contains("<nav class=\"my-shortcuts\" aria-label=\"바로가기\">", "<a href=\"/notifications\" class=\"btn btn-outline btn-sm\" data-shortcut=\"notifications\">")
+                .doesNotContain("data-shortcut=\"seller\"", "data-shortcut=\"admin\"")
+                .contains("<button type=\"button\" class=\"theme-switch\" data-theme-toggle aria-pressed=\"false\">",
+                        "<form action=\"/logout\" method=\"post\" class=\"my-logout\">");
+        assertThat(page(get("/me").with(user(testUsers.principal(seller)))))
+                .contains("<a href=\"/seller\" class=\"btn btn-outline btn-sm\" data-shortcut=\"seller\">")
+                .doesNotContain("data-shortcut=\"admin\"");
+        assertThat(page(get("/me").with(user(testUsers.principal(admin)))))
+                .contains("<a href=\"/admin\" class=\"btn btn-outline btn-sm\" data-shortcut=\"admin\">");
+
+        String css = page(get("/css/mypage.css"));
+        assertThat(css.indexOf(".my-shortcuts, .my-device { display: none; }")).isNotNegative().isLessThan(css.indexOf("@media"));
+    }
 }
