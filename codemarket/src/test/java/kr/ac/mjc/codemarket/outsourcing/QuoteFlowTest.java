@@ -197,7 +197,7 @@ class QuoteFlowTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.data[1].quote.statusLabel").value("수락됨"))
                 .andExpect(jsonPath("$.data[1].quote.canRespond").value(false));
         assertThat(jdbc.queryForList("select concat(user_id, ' ', message, ' ', link) from notification where type = 'QUOTE_ACCEPTED'",
-                String.class)).containsExactly(seller.getId() + " 김민준님이 견적을 수락했습니다. 계약서를 확인하고 동의해 주세요. /contracts/" + contractId);
+                String.class)).containsExactly(seller.getId() + " 김민준님이 견적을 수락했습니다. 계약서를 확인하고 서명해 주세요. /contracts/" + contractId);
     }
 
     @Test

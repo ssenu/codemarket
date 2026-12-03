@@ -7,7 +7,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import kr.ac.mjc.codemarket.outsourcing.dto.AgreeRequest;
-import kr.ac.mjc.codemarket.support.Signatures;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -18,6 +17,7 @@ import kr.ac.mjc.codemarket.outsourcing.repository.ContractRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.DeliveryRepository;
 import kr.ac.mjc.codemarket.outsourcing.service.ContractService;
 import kr.ac.mjc.codemarket.support.IntegrationTestBase;
+import kr.ac.mjc.codemarket.support.Signatures;
 import kr.ac.mjc.codemarket.support.TestOutsourcing;
 import kr.ac.mjc.codemarket.user.model.User;
 import org.junit.jupiter.api.BeforeEach;

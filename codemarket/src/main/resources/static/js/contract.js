@@ -1,4 +1,4 @@
-/* 계약(O04). 계약서 동의, 결제(확인 창), 취소, 마일스톤 납품·승인·수정 요청·수정 시작. 성공하면 화면을 다시 불러 바뀐 상태를 보인다. */
+/* 계약(O04). 결제(확인 창), 취소, 마일스톤 납품·승인·수정 요청·수정 시작. 계약서 서명은 contract-sign.js가 맡는다. 성공하면 화면을 다시 불러 바뀐 상태를 보인다. */
 document.addEventListener("DOMContentLoaded", () => {
   const root = document.getElementById("contract");
   if (!root) return;

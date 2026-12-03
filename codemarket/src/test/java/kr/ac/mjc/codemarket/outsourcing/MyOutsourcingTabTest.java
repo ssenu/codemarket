@@ -69,13 +69,13 @@ class MyOutsourcingTabTest extends IntegrationTestBase {
 
         String clientView = me(client);
         assertThat(clientView).contains("data-tab=\"outsourcing\"", "href=\"#outsourcing\"", "/css/mypage.css", "미용실 예약 앱", "관리자 웹",
-                        "의뢰 · 제작자 이서연", "계약서 동의 필요", "승인 대기 · D-7", "href=\"/contracts/" + draft + "\"",
+                        "의뢰 · 제작자 이서연", "계약서 서명 필요", "승인 대기 · D-7", "href=\"/contracts/" + draft + "\"",
                         "href=\"/chat/" + startedRoom + "\"", "₩1,000,000", "승인한 단계 0 / 2",
                         "내가 올린 요청", "공개 요청 · 모집 중", "헬스장 출석 앱", "받은 제안 1건", "예산 ₩4,000,000 ~ ₩6,000,000",
                         "지정 요청 · 매칭 완료", "href=\"/outsourcing/" + board + "\"")
                 .doesNotContain("내가 보낸 제안", "아직 외주가 없습니다.");
 
-        assertThat(me(seller)).contains("제작 · 의뢰인 김민준", "의뢰인 확인 중", "계약서 동의 필요").doesNotContain("내가 올린 요청");
+        assertThat(me(seller)).contains("제작 · 의뢰인 김민준", "의뢰인 확인 중", "계약서 서명 필요").doesNotContain("내가 올린 요청");
         assertThat(me(other)).contains("내가 보낸 제안", "헬스장 출석 앱", "₩4,500,000", "검토 중");
     }
 

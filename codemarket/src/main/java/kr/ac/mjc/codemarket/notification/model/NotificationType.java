@@ -7,7 +7,7 @@ public enum NotificationType {
     PROPOSAL_RECEIVED,
     PROPOSAL_SELECTED,
     QUOTE_RECEIVED,
-    /** 제작자에게: 의뢰인이 견적을 수락해 계약서가 만들어졌다. 계약서에 동의해야 결제로 넘어간다. */
+    /** 제작자에게: 의뢰인이 견적을 수락해 계약서가 만들어졌다. 계약서에 서명해야 결제로 넘어간다. */
     QUOTE_ACCEPTED,
     CONTRACT_AGREED,
     CONTRACT_PAID,

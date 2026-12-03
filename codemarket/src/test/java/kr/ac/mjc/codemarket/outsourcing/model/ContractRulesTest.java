@@ -12,7 +12,7 @@ import kr.ac.mjc.codemarket.common.error.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
-/** 외주 단계에서 Contract에 더한 규칙: 한 사람은 한 번만 동의하고, 수수료율은 0 이상 1 미만이며, 마일스톤 목록은 밖에서 고칠 수 없다. */
+/** 외주 단계에서 Contract에 더한 규칙: 한 사람은 한 번만 서명하고, 수수료율은 0 이상 1 미만이며, 마일스톤 목록은 밖에서 고칠 수 없다. */
 class ContractRulesTest {
 
     private static Contract draft() {

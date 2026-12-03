@@ -184,8 +184,9 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
   height: 40px; padding: 0 16px; border-radius: var(--radius-sm); border: 1px solid transparent;
   font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s;
 }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn-primary { background: var(--primary); color: #fff; }
-.btn-primary:hover { background: var(--primary-600); }
+.btn-primary:not(:disabled):hover { background: var(--primary-600); }
 [data-theme="dark"] .btn-primary { color: #0b1120; }
 .btn-ai { background: var(--ai); color: #fff; }
 [data-theme="dark"] .btn-ai { color: #0b1120; }

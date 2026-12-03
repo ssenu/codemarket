@@ -43,7 +43,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 계약 동의, 결제, 취소(스펙 7.5): 양측 동의 → 결제 대기 → 의뢰인 결제 → 진행 중. 결제는 상품 결제와 같은 안전 규칙을 따른다
+ * 계약 서명, 결제, 취소(스펙 7.5): 양측 서명 → 결제 대기 → 의뢰인 결제 → 진행 중. 결제는 상품 결제와 같은 안전 규칙을 따른다
  * (행 잠금, 한 번만 결제, 승인 뒤 롤백이면 승인 취소). 판매자 탈퇴와 겹쳐도 둘 다 성공하지 않는다.
  */
 @ExtendWith(OutputCaptureExtension.class)

@@ -20,6 +20,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let mode = "draw";
   let strokes = [];
   let current = null;
+  let pointerId = null;
+  let sending = false;
 
   const points = () => strokes.reduce((sum, stroke) => sum + stroke.length / 2, 0);
 
@@ -33,6 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function update() {
+    if (sending) return;
     submit.disabled = mode === "draw" ? ink() < MIN_INK : nameInput.value.trim() !== name;
   }
 
@@ -76,22 +79,29 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   canvas.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || strokes.length >= MAX_STROKES || points() >= MAX_POINTS) return;
+    if (current || e.button !== 0 || strokes.length >= MAX_STROKES || points() >= MAX_POINTS) return;
     e.preventDefault();
-    canvas.setPointerCapture(e.pointerId);
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      /* 캡처하지 못해도 칸 안에서는 계속 그린다. */
+    }
+    pointerId = e.pointerId;
     current = point(e);
     strokes.push(current);
     draw();
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (!current || points() >= MAX_POINTS) return;
+    if (!current || e.pointerId !== pointerId || points() >= MAX_POINTS) return;
     const [x, y] = point(e);
     if (Math.hypot(x - current[current.length - 2], y - current[current.length - 1]) < STEP) return;
     current.push(x, y);
     draw();
   });
-  const finish = () => {
+  const finish = (e) => {
+    if (e.pointerId !== pointerId) return;
     current = null;
+    pointerId = null;
   };
   canvas.addEventListener("pointerup", finish);
   canvas.addEventListener("pointercancel", finish);
@@ -99,6 +109,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   modal.querySelector("[data-sign-clear]").addEventListener("click", () => {
     strokes = [];
+    current = null;
+    pointerId = null;
     draw();
   });
 
@@ -116,15 +128,21 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   nameInput.addEventListener("input", update);
   nameInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !submit.disabled) submit.click();
+    if (e.key === "Enter" && !e.isComposing && !submit.disabled) submit.click();
   });
 
-  submit.addEventListener("click", () => {
+  submit.addEventListener("click", async () => {
     const body = mode === "draw" ? { strokes } : { typedName: nameInput.value.trim() };
-    api.busy(submit, async () => {
-      await api.post(`/api/contracts/${contractId}/agree`, body);
-      location.reload();
-      await new Promise(() => {});
-    });
+    sending = true;
+    try {
+      await api.busy(submit, async () => {
+        await api.post(`/api/contracts/${contractId}/agree`, body);
+        location.reload();
+        await new Promise(() => {});
+      });
+    } finally {
+      sending = false; // 실패했을 때만 여기에 온다(성공하면 화면을 다시 불러온다).
+      update();
+    }
   });
 });

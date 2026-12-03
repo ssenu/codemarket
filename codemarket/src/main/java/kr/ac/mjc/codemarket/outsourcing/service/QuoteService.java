@@ -113,7 +113,7 @@ public class QuoteService {
         Contract contract = contracts.save(Contract.fromQuote(quote, room, title, snapshot, items));
         chatLog.post(Message.contract(room, contract), clientId);
         notifications.notify(seller.getId(), NotificationType.QUOTE_ACCEPTED,
-                "%s님이 견적을 수락했습니다. 계약서를 확인하고 동의해 주세요.".formatted(client.getNickname()), "/contracts/" + contract.getId());
+                "%s님이 견적을 수락했습니다. 계약서를 확인하고 서명해 주세요.".formatted(client.getNickname()), "/contracts/" + contract.getId());
         return new Accepted(contract.getId(), "/contracts/" + contract.getId());
     }
 
