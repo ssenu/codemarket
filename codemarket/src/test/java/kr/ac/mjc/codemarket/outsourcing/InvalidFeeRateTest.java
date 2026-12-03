@@ -8,10 +8,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import kr.ac.mjc.codemarket.outsourcing.model.ContractStatus;
 import kr.ac.mjc.codemarket.support.IntegrationTestBase;
+import kr.ac.mjc.codemarket.support.Signatures;
 import kr.ac.mjc.codemarket.support.TestOutsourcing;
 import kr.ac.mjc.codemarket.user.model.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 
@@ -30,7 +32,8 @@ class InvalidFeeRateTest extends IntegrationTestBase {
         User seller = testUsers.createSeller("seller@example.com", "이서연");
         long contractId = outsourcing.draftContract(outsourcing.requestRoom(client, seller, "미용실 예약 앱"));
         for (User party : new User[] {client, seller}) {
-            mvc.perform(post("/api/contracts/" + contractId + "/agree").with(user(testUsers.principal(party))).with(csrf()))
+            mvc.perform(post("/api/contracts/" + contractId + "/agree").with(user(testUsers.principal(party))).with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON).content(Signatures.JSON))
                     .andExpect(status().isOk());
         }
 

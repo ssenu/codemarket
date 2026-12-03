@@ -23,6 +23,7 @@ import kr.ac.mjc.codemarket.outsourcing.repository.OutsourcingRequestRepository;
 import kr.ac.mjc.codemarket.support.FakePaymentGateway.Refund;
 import kr.ac.mjc.codemarket.support.IntegrationTestBase;
 import kr.ac.mjc.codemarket.support.Races;
+import kr.ac.mjc.codemarket.support.Signatures;
 import kr.ac.mjc.codemarket.support.TestOutsourcing;
 import kr.ac.mjc.codemarket.support.TestUsers;
 import kr.ac.mjc.codemarket.user.model.User;
@@ -35,12 +36,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 계약 동의, 결제, 취소(스펙 7.5): 양측 동의 → 결제 대기 → 의뢰인 결제 → 진행 중. 결제는 상품 결제와 같은 안전 규칙을 따른다
+ * 계약 서명, 결제, 취소(스펙 7.5): 양측 서명 → 결제 대기 → 의뢰인 결제 → 진행 중. 결제는 상품 결제와 같은 안전 규칙을 따른다
  * (행 잠금, 한 번만 결제, 승인 뒤 롤백이면 승인 취소). 판매자 탈퇴와 겹쳐도 둘 다 성공하지 않는다.
  */
 @ExtendWith(OutputCaptureExtension.class)
@@ -79,7 +82,11 @@ class ContractPaymentTest extends IntegrationTestBase {
     }
 
     private ResultActions act(User as, long id, String action) throws Exception {
-        return mvc.perform(post("/api/contracts/" + id + "/" + action).with(user(testUsers.principal(as))).with(csrf()));
+        MockHttpServletRequestBuilder request = post("/api/contracts/" + id + "/" + action).with(user(testUsers.principal(as))).with(csrf());
+        if (action.equals("agree")) {
+            request.contentType(MediaType.APPLICATION_JSON).content(Signatures.JSON);
+        }
+        return mvc.perform(request);
     }
 
     private void bothAgree(long id) throws Exception {
@@ -123,22 +130,22 @@ class ContractPaymentTest extends IntegrationTestBase {
         assertThat(jdbc.queryForList("select concat(payer_id, ' ', amount, ' ', status) from payment where contract_id = ?", String.class,
                 contractId)).containsExactly(client.getId() + " 1000000 PAID");
         assertThat(jdbc.queryForList("select body from message where room_id = ? and type = 'SYSTEM' order by id", String.class, roomId))
-                .endsWith("김민준님이 계약서에 동의했습니다.",
-                        "이서연님이 계약서에 동의했습니다. 양측이 동의해 의뢰인이 결제하면 계약이 시작됩니다.",
+                .endsWith("김민준님이 계약서에 서명했습니다.",
+                        "이서연님이 계약서에 서명했습니다. 양측이 서명해 의뢰인이 결제하면 계약이 시작됩니다.",
                         "결제가 끝나 계약이 시작되었습니다. 대금(₩1,000,000)은 단계를 승인할 때까지 보관됩니다.");
         String link = " /contracts/" + contractId;
         assertThat(notifications("CONTRACT_AGREED")).containsExactly(
-                seller.getId() + " 김민준님이 '미용실 예약 앱' 계약서에 동의했습니다. 계약서를 확인하고 동의해 주세요." + link,
-                client.getId() + " 양측이 '미용실 예약 앱' 계약서에 동의했습니다. 결제하면 계약이 시작됩니다." + link);
+                seller.getId() + " 김민준님이 '미용실 예약 앱' 계약서에 서명했습니다. 계약서를 확인하고 서명해 주세요." + link,
+                client.getId() + " 양측이 '미용실 예약 앱' 계약서에 서명했습니다. 결제하면 계약이 시작됩니다." + link);
         assertThat(notifications("CONTRACT_PAID")).containsExactly(
                 seller.getId() + " 김민준님이 '미용실 예약 앱' 계약을 결제했습니다. 첫 단계를 시작해 주세요." + link);
     }
 
     @Test
     void onlyTheClientPaysAndOnlyOnceBothHaveAgreed() throws Exception {
-        act(client, "pay").andExpect(status().isConflict()).andExpect(jsonPath("$.message").value("양측이 계약서에 동의해야 결제할 수 있습니다."));
+        act(client, "pay").andExpect(status().isConflict()).andExpect(jsonPath("$.message").value("양측이 계약서에 서명해야 결제할 수 있습니다."));
         act(client, "agree").andExpect(status().isOk());
-        act(client, "agree").andExpect(status().isConflict()).andExpect(jsonPath("$.message").value("이미 동의했습니다."));
+        act(client, "agree").andExpect(status().isConflict()).andExpect(jsonPath("$.message").value("이미 서명했습니다."));
         act(seller, "agree").andExpect(status().isOk());
 
         act(seller, "pay").andExpect(status().isForbidden());

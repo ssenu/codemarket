@@ -192,12 +192,12 @@ class QuoteFlowTest extends IntegrationTestBase {
                     "2. 개발 — ₩400,000", "수수료 10%", "Codemarket의 표준 외주 약관").doesNotContain("{{");
         });
         poll(client).andExpect(jsonPath("$.data[2].type").value("CONTRACT"))
-                .andExpect(jsonPath("$.data[2].contract.statusLabel").value("동의 대기"))
+                .andExpect(jsonPath("$.data[2].contract.statusLabel").value("서명 대기"))
                 .andExpect(jsonPath("$.data[2].contract.url").value("/contracts/" + contractId))
                 .andExpect(jsonPath("$.data[1].quote.statusLabel").value("수락됨"))
                 .andExpect(jsonPath("$.data[1].quote.canRespond").value(false));
         assertThat(jdbc.queryForList("select concat(user_id, ' ', message, ' ', link) from notification where type = 'QUOTE_ACCEPTED'",
-                String.class)).containsExactly(seller.getId() + " 김민준님이 견적을 수락했습니다. 계약서를 확인하고 동의해 주세요. /contracts/" + contractId);
+                String.class)).containsExactly(seller.getId() + " 김민준님이 견적을 수락했습니다. 계약서를 확인하고 서명해 주세요. /contracts/" + contractId);
     }
 
     @Test

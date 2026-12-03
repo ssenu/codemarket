@@ -15,8 +15,11 @@ public record ContractView(long id, String title, String status, String statusLa
         String finalDue, AutoApproval autoApproval, List<MilestoneRow> milestones,
         int revisionLimit, String deliverables, String feeRateLabel, String termsHtml) {
 
-    /** at은 동의한 시각("2026.11.16 10:00")이고 아직이면 null이다. */
-    public record Agreement(String name, String at) {
+    /**
+     * role은 "의뢰인"·"제작자", at은 서명한 시각("2026.11.16 10:00")이고 아직이면 null이다. signaturePath는 손으로 쓴 서명의 SVG 경로
+     * (viewBox 0 0 600 200), typedSignature는 이름 입력 서명이다. 둘 다 null인데 at이 있으면 서명 기능 전에 버튼으로 동의한 계약이다.
+     */
+    public record Agreement(String role, String name, String at, String signaturePath, String typedSignature) {
     }
 
     /** deadline은 "2026년 11월 23일 (월) 오전 10:00", daysLeft는 남은 날(올림, 지났으면 0)이다. */

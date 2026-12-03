@@ -61,7 +61,7 @@ public final class OutsourcingLabels {
 
     public static String contractStatus(ContractStatus status) {
         return switch (status) {
-            case DRAFT -> "동의 대기";
+            case DRAFT -> "서명 대기";
             case PENDING_PAYMENT -> "결제 대기";
             case IN_PROGRESS -> "진행 중";
             case COMPLETED -> "완료";

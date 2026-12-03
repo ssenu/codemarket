@@ -1,7 +1,10 @@
 package kr.ac.mjc.codemarket.outsourcing.model;
 
+import jakarta.persistence.AttributeOverride;
+import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -18,6 +21,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import kr.ac.mjc.codemarket.common.error.BusinessException;
 import kr.ac.mjc.codemarket.common.model.BaseEntity;
 import kr.ac.mjc.codemarket.user.model.User;
@@ -69,6 +73,18 @@ public class Contract extends BaseEntity {
 
     private LocalDateTime sellerAgreedAt;
 
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "type", column = @Column(name = "client_signature_type", columnDefinition = "varchar(10)")),
+            @AttributeOverride(name = "data", column = @Column(name = "client_signature", columnDefinition = "TEXT"))})
+    private Signature clientSignature;
+
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "type", column = @Column(name = "seller_signature_type", columnDefinition = "varchar(10)")),
+            @AttributeOverride(name = "data", column = @Column(name = "seller_signature", columnDefinition = "TEXT"))})
+    private Signature sellerSignature;
+
     private LocalDateTime paidAt;
 
     private LocalDateTime completedAt;
@@ -101,19 +117,22 @@ public class Contract extends BaseEntity {
         return contract;
     }
 
-    /** 한 사람은 한 번만 동의한다. 다시 동의해 동의 시각이 바뀌지 않게 한다. */
-    public void agree(long userId, LocalDateTime now) {
+    /** 한 사람은 한 번만 서명한다. 다시 서명해 처음 서명과 시각이 바뀌지 않게 한다. 서명하는 것이 곧 계약서에 동의하는 것이다. */
+    public void agree(long userId, Signature signature, LocalDateTime now) {
+        Objects.requireNonNull(signature, "signature");
         if (status != ContractStatus.DRAFT) {
-            throw BusinessException.conflict(status == ContractStatus.CANCELLED ? "취소된 계약입니다." : "이미 동의가 끝난 계약입니다.");
+            throw BusinessException.conflict(status == ContractStatus.CANCELLED ? "취소된 계약입니다." : "이미 서명이 끝난 계약입니다.");
         }
         if (client.getId() == userId) {
             requireNotAgreed(clientAgreedAt);
             clientAgreedAt = now;
+            clientSignature = signature;
         } else if (seller.getId() == userId) {
             requireNotAgreed(sellerAgreedAt);
             sellerAgreedAt = now;
+            sellerSignature = signature;
         } else {
-            throw BusinessException.forbidden("계약 당사자만 동의할 수 있습니다.");
+            throw BusinessException.forbidden("계약 당사자만 서명할 수 있습니다.");
         }
         if (clientAgreedAt != null && sellerAgreedAt != null) {
             status = ContractStatus.PENDING_PAYMENT;
@@ -122,7 +141,7 @@ public class Contract extends BaseEntity {
 
     public void markPaid(BigDecimal feeRate, LocalDateTime now) {
         if (status != ContractStatus.PENDING_PAYMENT) {
-            throw BusinessException.conflict("양측이 동의한 계약만 결제할 수 있습니다.");
+            throw BusinessException.conflict("양측이 서명한 계약만 결제할 수 있습니다.");
         }
         if (feeRate == null || feeRate.signum() < 0 || feeRate.compareTo(BigDecimal.ONE) >= 0) {
             throw new IllegalArgumentException("Fee rate must be at least 0 and below 1: " + feeRate);
@@ -170,7 +189,7 @@ public class Contract extends BaseEntity {
 
     private static void requireNotAgreed(LocalDateTime agreedAt) {
         if (agreedAt != null) {
-            throw BusinessException.conflict("이미 동의했습니다.");
+            throw BusinessException.conflict("이미 서명했습니다.");
         }
     }
 
@@ -228,6 +247,16 @@ public class Contract extends BaseEntity {
 
     public LocalDateTime getSellerAgreedAt() {
         return sellerAgreedAt;
+    }
+
+    /** 의뢰인의 서명. 아직 서명하지 않았거나 서명 기능 전에 버튼으로 동의한 계약이면 null이다. */
+    public Signature getClientSignature() {
+        return clientSignature;
+    }
+
+    /** 제작자의 서명. 아직 서명하지 않았거나 서명 기능 전에 버튼으로 동의한 계약이면 null이다. */
+    public Signature getSellerSignature() {
+        return sellerSignature;
     }
 
     public LocalDateTime getPaidAt() {

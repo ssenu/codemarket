@@ -76,21 +76,21 @@ public class TestOutsourcing {
         return quoteService.accept(quoteId, parties[0]).contractId();
     }
 
-    /** draftContract에 양측이 동의하고 의뢰인이 결제까지 마친 진행 중 계약. 결제 기록과 알림이 남는다. 계약 id를 돌려준다. */
+    /** draftContract에 양측이 서명하고 의뢰인이 결제까지 마친 진행 중 계약. 결제 기록과 알림이 남는다. 계약 id를 돌려준다. */
     public long startedContract(long roomId) {
         long contractId = draftContract(roomId);
         long[] parties = tx.execute(status -> {
             ChatRoom room = rooms.findById(roomId).orElseThrow();
             return new long[] {room.getClient().getId(), room.getSeller().getId()};
         });
-        contractService.agree(contractId, parties[0]);
-        contractService.agree(contractId, parties[1]);
+        contractService.agree(contractId, parties[0], Signatures.request());
+        contractService.agree(contractId, parties[1], Signatures.request());
         contractService.pay(contractId, parties[0]);
         return contractId;
     }
 
     /**
-     * 두 단계(설계 600,000원, 개발 400,000원)짜리 견적을 수락하고 양측이 동의해 결제까지 끝낸 진행 중 계약. 서비스를 거치지 않고
+     * 두 단계(설계 600,000원, 개발 400,000원)짜리 견적을 수락하고 양측이 서명해 결제까지 끝낸 진행 중 계약. 서비스를 거치지 않고
      * 엔티티로 만든다(결제 기록과 알림은 없다). 계약 id를 돌려준다.
      */
     public long paidContract(long roomId) {
@@ -102,8 +102,8 @@ public class TestOutsourcing {
             quote.accept();
             Contract contract = contracts.save(Contract.fromQuote(quote, room, "테스트 계약", "약관", items));
             LocalDateTime now = LocalDateTime.now(clock);
-            contract.agree(room.getClient().getId(), now);
-            contract.agree(room.getSeller().getId(), now);
+            contract.agree(room.getClient().getId(), Signatures.drawn(), now);
+            contract.agree(room.getSeller().getId(), Signatures.drawn(), now);
             contract.markPaid(new BigDecimal("0.10"), now);
             return contract.getId();
         });

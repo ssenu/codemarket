@@ -228,7 +228,7 @@ Git에 올라가는 `application.yaml`에는 비밀값을 넣지 않고 환경�
 | `chat_room` | client_id, seller_id, request_id, client_last_read_id, seller_last_read_id, last_message_at | 같은 의뢰인·제작자·요청이면 기존 방을 재사용 |
 | `message` | room_id, sender_id, type(`TEXT`,`FILE`,`QUOTE`,`CONTRACT`,`DELIVERY`,`SYSTEM`), body, file_id, quote_id, contract_id, delivery_id, masked | index (room_id, id). 수정·삭제 API 없음 |
 | `quote` | room_id, seller_id, total, milestones(JSON), revision_limit, deliverables, status(`SENT`,`ACCEPTED`,`DECLINED`,`SUPERSEDED`) | 새 견적을 보내면 이전 `SENT`는 `SUPERSEDED` |
-| `contract` | quote_id, client_id, seller_id, room_id, request_id, title, total, fee_rate, status, terms_snapshot, revision_limit, client_agreed_at, seller_agreed_at, paid_at, completed_at, version | quote_id unique |
+| `contract` | quote_id, client_id, seller_id, room_id, request_id, title, total, fee_rate, status, terms_snapshot, revision_limit, client_agreed_at, seller_agreed_at, client_signature_type, client_signature, seller_signature_type, seller_signature, paid_at, completed_at, version | quote_id unique |
 | `milestone` | contract_id, seq, title, description, amount, due_date, status, delivered_at, approved_at, auto_approved, version | unique (contract_id, seq) |
 | `delivery` | milestone_id, note, link, file_id, revision_reason | note, link, file 중 하나는 필수 |
 
@@ -393,7 +393,7 @@ issue      OPEN → ACKNOWLEDGED → IN_PROGRESS → RESOLVED
 - 의뢰인이 수락하면 `quote`가 `ACCEPTED`가 되고, 표준 약관(`resources/contract/terms.md`)을 채운 `contract`(`DRAFT`)가 생긴다. 계약명은 요청 제목이고, 요청 없는 문의 방이면 "{제작자}님과의 외주"다. 견적의 제작자가 그 방의 제작자인지, 견적이 검토 중(`SENT`)인지는 서비스가 확인한다.
 - 한 방에는 끝나지 않은 계약(`DRAFT`, `PENDING_PAYMENT`, `IN_PROGRESS`)을 하나만 둔다. 그동안은 새 견적을 보내거나 수락할 수 없다. 견적 보내기, 수락, 거절은 방 행을, 계약과 마일스톤 처리는 계약 행을 잠그고 READ COMMITTED로 실행한다.
 - 잠금 순서는 계약 → 요청 → 채팅방 → 회원 행이다(회원 행은 대개 메시지·알림 INSERT의 외래 키 검사가 잡는 공유 잠금). 방을 잠근 뒤에는 계약이나 요청을 잠그지 않는다. 계약을 잠근 쪽은 방을 따로 잠그지 않고 메시지를 남길 때(`ChatLog.post`의 UPDATE)만 잡는다. 공개 요청 제안(`propose`)은 요청 행을 먼저 잠근다. 문의 방은 두 회원 행을 id가 작은 쪽부터 잠가, 서로에게 처음 문의하는 두 판매자가 교착하지 않게 한다. 예외는 탈퇴(회원 → 상품 → 계약 → 요청 순)로, 의뢰인의 탈퇴가 그 요청의 제안과 겹치면 드물게 교착해 한쪽이 409를 받는다(결과는 안전하다).
-- 양측이 O04에서 동의하면 `PENDING_PAYMENT`, 의뢰인이 O04의 확인 창에서 결제하면 `IN_PROGRESS`가 되고 첫 마일스톤이 시작된다.
+- 양측이 O04에서 서명하면(손으로 쓰거나 이름을 입력, `2026-12-03-contract-signature-design.md`) `PENDING_PAYMENT`, 의뢰인이 O04의 확인 창에서 결제하면 `IN_PROGRESS`가 되고 첫 마일스톤이 시작된다.
 - 결제 전에는 어느 쪽이든 `CANCELLED`로 취소할 수 있다.
 - 계약 결제는 상품 결제(7.2)와 같은 규칙을 따른다: 바깥 트랜잭션에 합류하지 않고, 계약 행을 잠그고, 승인 뒤 DB가 롤백되면 승인을 취소한다(`PaymentCompensation`). 결제 기록의 `contract_id`가 유일 키라 두 번 결제되지 않는다. 판매자 탈퇴와 겹치면 둘 중 하나만 성공한다(탈퇴는 결제 전 계약을 취소한다).
 
@@ -503,7 +503,7 @@ P01은 조회 전용이다.
 | 외주 요청 | `POST /api/outsourcing/requests`, `POST /api/outsourcing/requests/{id}/close`, `/proposals`, `POST /api/proposals/{id}/select` | 회원, 제안은 판매자 |
 | 채팅 | `POST /api/chat/rooms`, `GET·POST /api/chat/rooms/{id}/messages`, `POST /api/chat/rooms/{id}/read`, `/quotes` | 대화 당사자, 견적은 제작자 |
 | 견적 | `POST /api/quotes/{id}/accept`, `/decline` | 의뢰인 |
-| 계약 | `POST /api/contracts/{id}/agree`, `/pay`, `/cancel` | 계약 당사자, 결제는 의뢰인 |
+| 계약 | `POST /api/contracts/{id}/agree`(본문은 서명), `/pay`, `/cancel` | 계약 당사자, 결제는 의뢰인 |
 | 마일스톤 | `POST /api/milestones/{id}/deliver`, `/start-revision`, `/approve`, `/request-revision` | 납품은 제작자, 승인은 의뢰인 |
 | 알림 | `POST /api/notifications/{id}/read`, `/read-all` | 회원 본인 |
 | 리뷰 (팀원 1) | `GET·POST /api/products/{id}/reviews`, `GET /api/sellers/{id}/reviews`, `PATCH·DELETE /api/reviews/{id}`, `POST /api/reviews/{id}/reply` | 조회 공개, 작성은 구매자, 답글은 판매자 |

@@ -92,7 +92,7 @@ public class MyOutsourcingService {
     private static String[] note(Contract contract, boolean client, LocalDateTime now) {
         return switch (contract.getStatus()) {
             case DRAFT -> (client ? contract.getClientAgreedAt() : contract.getSellerAgreedAt()) == null
-                    ? new String[] {"계약서 동의 필요", "badge-warning"} : new String[] {"상대 동의 대기", "badge-gray"};
+                    ? new String[] {"계약서 서명 필요", "badge-warning"} : new String[] {"상대 서명 대기", "badge-gray"};
             case PENDING_PAYMENT -> client ? new String[] {"결제 필요", "badge-warning"} : new String[] {"결제 대기", "badge-gray"};
             case IN_PROGRESS -> inProgress(contract, client, now);
             case COMPLETED, CANCELLED -> new String[] {null, null};

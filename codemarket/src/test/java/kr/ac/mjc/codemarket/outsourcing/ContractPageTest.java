@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import kr.ac.mjc.codemarket.outsourcing.dto.AgreeRequest;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -16,11 +17,13 @@ import kr.ac.mjc.codemarket.outsourcing.repository.ContractRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.DeliveryRepository;
 import kr.ac.mjc.codemarket.outsourcing.service.ContractService;
 import kr.ac.mjc.codemarket.support.IntegrationTestBase;
+import kr.ac.mjc.codemarket.support.Signatures;
 import kr.ac.mjc.codemarket.support.TestOutsourcing;
 import kr.ac.mjc.codemarket.user.model.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** 계약 화면(O04): 당사자만, 결제 전 동의와 결제 버튼, 보관 금액, 마일스톤과 납품 기록, 자동 승인까지 남은 날, 계약서 전문. */
@@ -36,6 +39,8 @@ class ContractPageTest extends IntegrationTestBase {
     private DeliveryRepository deliveries;
     @Autowired
     private TransactionTemplate tx;
+    @Autowired
+    private JdbcTemplate jdbc;
 
     private User client;
     private User seller;
@@ -59,11 +64,43 @@ class ContractPageTest extends IntegrationTestBase {
 
         String html = page(contractId, client);
 
-        assertThat(html).contains("미용실 예약 앱", "동의 대기", "계약 동의 · 결제", "data-contract-action=\"agree\"",
-                        "data-contract-action=\"cancel\"", "· 동의 전", "결제 전", "1. 설계", "기한 11.30", "2. 개발", "₩600,000",
+        assertThat(html).contains("미용실 예약 앱", "서명 대기", "계약 서명 · 결제", "data-modal-open=\"sign-modal\"",
+                        "data-contract-action=\"cancel\"", "· 서명 전", "결제 전", "1. 설계", "기한 11.30", "2. 개발", "₩600,000",
                         "href=\"/chat/" + roomId + "\"", "href=\"/creators/" + seller.getId() + "\"", "/js/contract.js", "/css/contract.css",
-                        "계약서 전문 보기", "<li>계약명: 미용실 예약 앱</li>", "10% (제작자 부담)", "· 작성일 2026.11.16")
-                .doesNotContain("pay-modal", "data-modal-open=\"pay-modal\"");
+                        "/js/contract-sign.js", "계약서 전문 보기", "<li>계약명: 미용실 예약 앱</li>", "10% (제작자 부담)", "· 작성일 2026.11.16")
+                .doesNotContain("pay-modal", "data-modal-open=\"pay-modal\"", "data-contract-action=\"agree\"");
+    }
+
+    @Test
+    void aPartyWhoHasNotSignedGetsTheSignatureWindowWithTheirOwnName() throws Exception {
+        long contractId = outsourcing.draftContract(roomId);
+
+        String html = page(contractId, seller);
+
+        assertThat(html).contains("id=\"sign-modal\"", "data-sign-name=\"이서연\"", "id=\"sign-canvas\"", "data-sign-mode=\"draw\"",
+                "data-sign-mode=\"type\"", "계약서에 적힌 이름(이서연)을 그대로 입력하세요.", "data-sign-submit", "/js/contract-sign.js");
+    }
+
+    @Test
+    void signaturesAppearInTheSignatureBoxes() throws Exception {
+        long contractId = outsourcing.draftContract(roomId);
+        contractService.agree(contractId, client.getId(), Signatures.request());
+
+        assertThat(page(contractId, seller)).contains("aria-label=\"김민준 서명\"", "d=\"" + Signatures.PATH + "\"", "서명 2026.11.16",
+                "서명 전", "id=\"sign-modal\"");
+
+        contractService.agree(contractId, seller.getId(), new AgreeRequest(null, "이서연"));
+        assertThat(page(contractId, client)).contains("d=\"" + Signatures.PATH + "\"", "class=\"signature-typed\">이서연<")
+                .doesNotContain("id=\"sign-modal\"", "/js/contract-sign.js", "서명 없이 동의");
+    }
+
+    @Test
+    void aContractAgreedBeforeSignaturesExistedSaysSo() throws Exception {
+        long contractId = outsourcing.draftContract(roomId);
+        contractService.agree(contractId, client.getId(), Signatures.request());
+        jdbc.update("update contract set client_signature_type = null, client_signature = null where id = ?", contractId);
+
+        assertThat(page(contractId, seller)).contains("서명 없이 동의(이전 방식)").doesNotContain("d=\"" + Signatures.PATH + "\"");
     }
 
     /** 단계 이름에 번호("1. 설계")가 붙으므로 타임라인의 점은 번호를 되풀이하지 않는다(승인한 단계만 체크 아이콘). */
@@ -79,11 +116,11 @@ class ContractPageTest extends IntegrationTestBase {
     @Test
     void onceBothAgreeOnlyTheClientIsOfferedPayment() throws Exception {
         long contractId = outsourcing.draftContract(roomId);
-        contractService.agree(contractId, client.getId());
-        contractService.agree(contractId, seller.getId());
+        contractService.agree(contractId, client.getId(), Signatures.request());
+        contractService.agree(contractId, seller.getId(), Signatures.request());
 
         assertThat(page(contractId, client)).contains("결제 대기", "data-modal-open=\"pay-modal\"", "id=\"pay-modal\"",
-                "테스트 결제입니다. 실제로 결제되지 않습니다.", "<b>₩1,000,000</b>을 결제합니다.").doesNotContain("data-contract-action=\"agree\"");
+                "테스트 결제입니다. 실제로 결제되지 않습니다.", "<b>₩1,000,000</b>을 결제합니다.").doesNotContain("sign-modal");
         assertThat(page(contractId, seller)).contains("data-contract-action=\"cancel\"").doesNotContain("pay-modal");
     }
 
@@ -95,7 +132,7 @@ class ContractPageTest extends IntegrationTestBase {
 
         assertThat(html).contains("진행 중", "· 계약일 2026.11.16", "2026.11.16 결제 · 테스트 결제", "승인한 단계 0개", "₩1,000,000",
                         "0 / 2 단계 · 최종 납기 2026.11.30", "2026.11.16 ~ 2026.11.30", "단계마다 수정 1회 (안내)")
-                .doesNotContain("계약 동의 · 결제", "data-contract-action");
+                .doesNotContain("계약 서명 · 결제", "data-contract-action");
     }
 
     @Test

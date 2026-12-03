@@ -41,6 +41,7 @@ import kr.ac.mjc.codemarket.outsourcing.repository.OutsourcingRequestRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.QuoteRepository;
 import kr.ac.mjc.codemarket.common.error.BusinessException;
 import kr.ac.mjc.codemarket.support.IntegrationTestBase;
+import kr.ac.mjc.codemarket.support.Signatures;
 import kr.ac.mjc.codemarket.support.TestUsers;
 import kr.ac.mjc.codemarket.user.dto.MeRequests.ProfileRequest;
 import kr.ac.mjc.codemarket.user.dto.MeRequests.SellerProfileRequest;
@@ -122,8 +123,8 @@ class WithdrawalTest extends IntegrationTestBase {
     }
 
     private void payContract(Contract contract) {
-        contract.agree(buyer.getId(), now());
-        contract.agree(seller.getId(), now());
+        contract.agree(buyer.getId(), Signatures.drawn(), now());
+        contract.agree(seller.getId(), Signatures.drawn(), now());
         contract.markPaid(new BigDecimal("0.10"), now());
         contracts.save(contract);
     }

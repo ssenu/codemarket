@@ -24,19 +24,19 @@
   </div>
 
   <section th:if="${c.prePayment}" class="card card-pad mb-24" aria-labelledby="pre-title">
-    <h2 class="contract-subhead" id="pre-title">계약 동의 · 결제</h2>
-    <p class="small muted" th:if="${c.status == 'DRAFT'}">양측이 계약서에 동의하면 의뢰인이 결제할 수 있습니다. 결제하면 계약이 시작되고 첫 단계가 진행됩니다.</p>
-    <p class="small muted" th:if="${c.status == 'PENDING_PAYMENT'}">양측이 동의했습니다. 의뢰인이 결제하면 계약이 시작되고 첫 단계가 진행됩니다.</p>
+    <h2 class="contract-subhead" id="pre-title">계약 서명 · 결제</h2>
+    <p class="small muted" th:if="${c.status == 'DRAFT'}">양측이 계약서에 서명하면 의뢰인이 결제할 수 있습니다. 결제하면 계약이 시작되고 첫 단계가 진행됩니다.</p>
+    <p class="small muted" th:if="${c.status == 'PENDING_PAYMENT'}">양측이 서명했습니다. 의뢰인이 결제하면 계약이 시작되고 첫 단계가 진행됩니다.</p>
     <ul class="agreements mt-16">
       <li><span class="agreement-mark" th:classappend="${c.clientAgreement.at == null} ? 'waiting'" aria-hidden="true"><th:block th:replace="~{layout/icons :: icon(${c.clientAgreement.at != null ? 'check' : 'state-open'})}"></th:block></span>
         의뢰인 <b th:text="${c.clientAgreement.name}">김민준</b>
-        <span class="muted" th:text="${c.clientAgreement.at != null} ? '· 동의 ' + ${c.clientAgreement.at} : '· 동의 전'">· 동의 전</span></li>
+        <span class="muted" th:text="${c.clientAgreement.at != null} ? '· 서명 ' + ${c.clientAgreement.at} : '· 서명 전'">· 서명 전</span></li>
       <li><span class="agreement-mark" th:classappend="${c.sellerAgreement.at == null} ? 'waiting'" aria-hidden="true"><th:block th:replace="~{layout/icons :: icon(${c.sellerAgreement.at != null ? 'check' : 'state-open'})}"></th:block></span>
         제작자 <b th:text="${c.sellerAgreement.name}">이서연</b>
-        <span class="muted" th:text="${c.sellerAgreement.at != null} ? '· 동의 ' + ${c.sellerAgreement.at} : '· 동의 전'">· 동의 전</span></li>
+        <span class="muted" th:text="${c.sellerAgreement.at != null} ? '· 서명 ' + ${c.sellerAgreement.at} : '· 서명 전'">· 서명 전</span></li>
     </ul>
     <div class="row wrap mt-16">
-      <button th:if="${c.canAgree}" type="button" class="btn btn-primary" data-contract-action="agree">계약서에 동의</button>
+      <button th:if="${c.canAgree}" type="button" class="btn btn-primary" data-modal-open="sign-modal">서명하고 동의</button>
       <button th:if="${c.canPay}" type="button" class="btn btn-primary" data-modal-open="pay-modal">결제하기</button>
       <button th:if="${c.canCancel}" type="button" class="btn btn-ghost" data-contract-action="cancel">계약 취소</button>
     </div>
@@ -123,9 +123,9 @@
             <dt>수수료</dt><dd th:text="${c.feeRateLabel} + ' (제작자 부담)'">10% (제작자 부담)</dd>
           </dl>
           <div class="divider"></div>
-          <div class="xs muted">
-            <div><th:block th:replace="~{layout/icons :: iconc(${c.clientAgreement.at != null ? 'check' : 'state-open'}, 'icon-sm')}"></th:block> <span th:text="${c.clientAgreement.at != null} ? ${c.clientAgreement.name} + ' 동의 ' + ${c.clientAgreement.at} : ${c.clientAgreement.name} + ' 동의 전'">김민준 동의</span></div>
-            <div><th:block th:replace="~{layout/icons :: iconc(${c.sellerAgreement.at != null ? 'check' : 'state-open'}, 'icon-sm')}"></th:block> <span th:text="${c.sellerAgreement.at != null} ? ${c.sellerAgreement.name} + ' 동의 ' + ${c.sellerAgreement.at} : ${c.sellerAgreement.name} + ' 동의 전'">이서연 동의</span></div>
+          <div class="signatures" role="group" aria-label="서명란">
+            <div th:replace="~{outsourcing/signature :: box(${c.clientAgreement})}"></div>
+            <div th:replace="~{outsourcing/signature :: box(${c.sellerAgreement})}"></div>
           </div>
           <details class="terms mt-16"><summary class="small bold">계약서 전문 보기</summary>
             <div class="prose small mt-8" th:utext="${c.termsHtml}"></div></details>
@@ -153,6 +153,37 @@
     </div>
     <div class="modal-foot"><button type="button" class="btn btn-ghost" data-modal-close>취소</button>
       <button type="button" class="btn btn-primary" data-contract-action="pay">결제하기</button></div>
+  </div>
+</div>
+
+<div th:if="${contract.canAgree}" class="modal-backdrop" id="sign-modal"
+     th:data-sign-name="${contract.client} ? ${contract.clientName} : ${contract.sellerName}">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="sign-title">
+    <div class="modal-head"><h3 id="sign-title">계약서 서명</h3><button type="button" class="icon-btn" data-modal-close aria-label="닫기"><th:block th:replace="~{layout/icons :: icon('x')}"></th:block></button></div>
+    <div class="modal-body">
+      <p class="small muted mb-16">서명하면 이 계약서에 동의한 것으로 기록되고, 고치거나 지울 수 없습니다.</p>
+      <div class="seg mb-16" role="group" aria-label="서명 방식">
+        <button type="button" class="active" data-sign-mode="draw" aria-pressed="true">직접 쓰기</button>
+        <button type="button" data-sign-mode="type" aria-pressed="false">이름 입력</button>
+      </div>
+      <div data-sign-panel="draw">
+        <div class="sign-pad">
+          <canvas id="sign-canvas" class="sign-canvas" aria-label="서명 칸. 마우스나 손가락으로 이름을 쓰세요."></canvas>
+          <span class="sign-guide" aria-hidden="true">여기에 서명하세요</span>
+        </div>
+        <div class="row-between mt-8">
+          <span class="xs muted">마우스, 손가락, 펜으로 쓸 수 있습니다.</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-sign-clear>다시 쓰기</button>
+        </div>
+      </div>
+      <div data-sign-panel="type" hidden>
+        <div class="field"><label class="label" for="sign-name">이름</label>
+          <input id="sign-name" class="input" maxlength="20" autocomplete="off" spellcheck="false">
+          <p class="xs muted mt-8" th:text="'계약서에 적힌 이름(' + (${contract.client} ? ${contract.clientName} : ${contract.sellerName}) + ')을 그대로 입력하세요.'">계약서에 적힌 이름(김민준)을 그대로 입력하세요.</p></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-ghost" data-modal-close>취소</button>
+      <button type="button" class="btn btn-primary" data-sign-submit disabled>서명하고 동의</button></div>
   </div>
 </div>
 
@@ -200,5 +231,6 @@
 
 <footer th:replace="~{layout/fragments :: footer}"></footer>
 <script th:src="@{/js/contract.js}"></script>
+<script th:if="${contract.canAgree}" th:src="@{/js/contract-sign.js}"></script>
 </body>
 </html>

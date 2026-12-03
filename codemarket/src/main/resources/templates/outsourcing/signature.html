@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 계약서 서명란의 한 칸(O04). a는 ContractView.Agreement다. 손으로 쓴 서명은 SVG 경로(서명 칸 600×200), 이름 입력은 글자로 보인다. -->
+<div th:fragment="box(a)" class="signature">
+  <div class="xs muted"><span th:text="${a.role}">의뢰인</span> <b th:text="${a.name}">김민준</b></div>
+  <svg th:if="${a.signaturePath != null}" class="signature-ink" viewBox="0 0 600 200" role="img" th:aria-label="${a.name} + ' 서명'"><path th:d="${a.signaturePath}"/></svg>
+  <div th:if="${a.typedSignature != null}" class="signature-typed" th:text="${a.typedSignature}">김민준</div>
+  <div th:if="${a.at != null and a.signaturePath == null and a.typedSignature == null}" class="signature-none xs muted">서명 없이 동의(이전 방식)</div>
+  <div th:if="${a.at == null}" class="signature-none xs muted">서명 전</div>
+  <div th:if="${a.at != null}" class="xs muted" th:text="'서명 ' + ${a.at}">서명 2026.11.16 10:00</div>
+</div>
+</body>
+</html>
