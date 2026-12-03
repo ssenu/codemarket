@@ -2,6 +2,7 @@ package kr.ac.mjc.codemarket.outsourcing.model;
 
 import static kr.ac.mjc.codemarket.support.Entities.NOW;
 import static kr.ac.mjc.codemarket.support.Entities.user;
+import static kr.ac.mjc.codemarket.support.Signatures.drawn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -31,8 +32,8 @@ class ContractTest {
 
     private Contract inProgress() {
         Contract contract = draft();
-        contract.agree(CLIENT, NOW);
-        contract.agree(SELLER, NOW);
+        contract.agree(CLIENT, drawn(), NOW);
+        contract.agree(SELLER, drawn(), NOW);
         contract.markPaid(FEE, NOW);
         return contract;
     }
@@ -57,17 +58,17 @@ class ContractTest {
     @Test
     void bothPartiesMustAgreeBeforePayment() {
         Contract contract = draft();
-        contract.agree(CLIENT, NOW);
+        contract.agree(CLIENT, drawn(), NOW);
         assertThat(contract.getStatus()).isEqualTo(ContractStatus.DRAFT);
         assertThatThrownBy(() -> contract.markPaid(FEE, NOW)).isInstanceOf(BusinessException.class);
 
-        contract.agree(SELLER, NOW);
+        contract.agree(SELLER, drawn(), NOW);
         assertThat(contract.getStatus()).isEqualTo(ContractStatus.PENDING_PAYMENT);
     }
 
     @Test
     void strangerCannotAgree() {
-        assertThatThrownBy(() -> draft().agree(99, NOW)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> draft().agree(99, drawn(), NOW)).isInstanceOf(BusinessException.class);
     }
 
     @Test
@@ -84,11 +85,11 @@ class ContractTest {
         Contract cancelled = draft();
         cancelled.cancel();
         Contract agreed = draft();
-        agreed.agree(CLIENT, NOW);
-        agreed.agree(SELLER, NOW);
+        agreed.agree(CLIENT, drawn(), NOW);
+        agreed.agree(SELLER, drawn(), NOW);
 
-        assertThatThrownBy(() -> cancelled.agree(CLIENT, NOW)).isInstanceOf(BusinessException.class).hasMessage("취소된 계약입니다.");
-        assertThatThrownBy(() -> agreed.agree(CLIENT, NOW)).isInstanceOf(BusinessException.class).hasMessage("이미 동의가 끝난 계약입니다.");
+        assertThatThrownBy(() -> cancelled.agree(CLIENT, drawn(), NOW)).isInstanceOf(BusinessException.class).hasMessage("취소된 계약입니다.");
+        assertThatThrownBy(() -> agreed.agree(CLIENT, drawn(), NOW)).isInstanceOf(BusinessException.class).hasMessage("이미 서명이 끝난 계약입니다.");
     }
 
     @Test
@@ -166,5 +167,25 @@ class ContractTest {
         assertThat(draft().isParty(CLIENT)).isTrue();
         assertThat(draft().isParty(SELLER)).isTrue();
         assertThat(draft().isParty(99)).isFalse();
+    }
+
+    @Test
+    void eachPartysSignatureIsKeptInTheirOwnPlace() {
+        Contract contract = draft();
+        Signature clientSignature = Signature.typed("회원1", "회원1");
+        contract.agree(CLIENT, clientSignature, NOW);
+
+        assertThat(contract.getClientSignature()).isSameAs(clientSignature);
+        assertThat(contract.getSellerSignature()).isNull();
+
+        Signature sellerSignature = drawn();
+        contract.agree(SELLER, sellerSignature, NOW);
+        assertThat(contract.getSellerSignature()).isSameAs(sellerSignature);
+        assertThat(contract.getStatus()).isEqualTo(ContractStatus.PENDING_PAYMENT);
+    }
+
+    @Test
+    void aSignatureIsRequired() {
+        assertThatThrownBy(() -> draft().agree(CLIENT, null, NOW)).isInstanceOf(NullPointerException.class);
     }
 }

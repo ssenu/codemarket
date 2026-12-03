@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import kr.ac.mjc.codemarket.support.Signatures;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -122,8 +123,8 @@ class WithdrawalTest extends IntegrationTestBase {
     }
 
     private void payContract(Contract contract) {
-        contract.agree(buyer.getId(), now());
-        contract.agree(seller.getId(), now());
+        contract.agree(buyer.getId(), Signatures.drawn(), now());
+        contract.agree(seller.getId(), Signatures.drawn(), now());
         contract.markPaid(new BigDecimal("0.10"), now());
         contracts.save(contract);
     }

@@ -15,8 +15,10 @@ import kr.ac.mjc.codemarket.notification.service.NotificationService;
 import kr.ac.mjc.codemarket.order.model.Payment;
 import kr.ac.mjc.codemarket.order.repository.PaymentRepository;
 import kr.ac.mjc.codemarket.outsourcing.dto.OutsourcingLabels;
+import kr.ac.mjc.codemarket.outsourcing.dto.AgreeRequest;
 import kr.ac.mjc.codemarket.outsourcing.model.Contract;
 import kr.ac.mjc.codemarket.outsourcing.model.ContractStatus;
+import kr.ac.mjc.codemarket.outsourcing.model.Signature;
 import kr.ac.mjc.codemarket.outsourcing.repository.OutsourcingRequestRepository;
 import kr.ac.mjc.codemarket.user.model.User;
 import org.springframework.stereotype.Service;
@@ -25,10 +27,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * 계약 동의, 결제, 취소(스펙 7.5, O04). 양측이 동의하면 결제 대기(PENDING_PAYMENT), 의뢰인이 결제하면 진행 중(IN_PROGRESS)이 되고 첫 마일스톤이 시작된다.
+ * 계약 서명, 결제, 취소(스펙 7.5, O04). 양측이 서명하면 결제 대기(PENDING_PAYMENT), 의뢰인이 결제하면 진행 중(IN_PROGRESS)이 되고 첫 마일스톤이 시작된다.
  * 결제 전에는 어느 쪽이든 취소할 수 있다.
  * <p>
- * 모든 메서드는 계약 행을 잠그는 조회로 시작하고 READ COMMITTED로 실행한다. 잠금을 기다린 뒤에는 앞선 요청(다른 쪽의 동의, 탈퇴로 인한 취소)이
+ * 모든 메서드는 계약 행을 잠그는 조회로 시작하고 READ COMMITTED로 실행한다. 잠금을 기다린 뒤에는 앞선 요청(다른 쪽의 서명, 탈퇴로 인한 취소)이
  * 커밋한 값을 읽는다. 결제는 상품 결제(OrderService.pay)와 같은 규칙을 따른다: 바깥 트랜잭션에 합류하지 않고, 승인 뒤 DB가 롤백되면
  * 승인을 취소한다(PaymentCompensation). 결제 기록의 contract_id가 유일 키라 같은 계약이 두 번 결제되지 않는다.
  */
@@ -61,28 +63,34 @@ public class ContractService {
         this.clock = clock;
     }
 
-    /** 한 사람은 한 번만 동의한다. 양측이 모두 동의하면 결제 대기가 되고 의뢰인에게 결제를 알린다. */
+    /**
+     * 한 사람은 한 번만 서명한다. typedName이 있으면 이름 입력 서명, 없으면 손으로 쓴 획이다. 양측이 모두 서명하면 결제 대기가 되고 의뢰인에게
+     * 결제를 알린다.
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public void agree(long contractId, long userId) {
+    public void agree(long contractId, long userId, AgreeRequest request) {
         Contract contract = access.locked(contractId, userId);
         User me = ContractAccess.self(contract, userId);
         User other = ContractAccess.counterpart(contract, userId);
         if (!other.isActive()) {
             throw BusinessException.conflict("상대가 탈퇴해 계약을 진행할 수 없습니다.");
         }
-        contract.agree(userId, LocalDateTime.now(clock));
+        Signature signature = request.typedName() != null
+                ? Signature.typed(request.typedName(), me.getNickname())
+                : Signature.drawn(request.strokes());
+        contract.agree(userId, signature, LocalDateTime.now(clock));
         String link = link(contract);
         if (contract.getStatus() == ContractStatus.PENDING_PAYMENT) {
-            chatLog.system(contract.getRoom(), "%s님이 계약서에 동의했습니다. 양측이 동의해 의뢰인이 결제하면 계약이 시작됩니다."
+            chatLog.system(contract.getRoom(), "%s님이 계약서에 서명했습니다. 양측이 서명해 의뢰인이 결제하면 계약이 시작됩니다."
                     .formatted(me.getNickname()), userId);
             String message = other.getId().equals(contract.getClient().getId())
-                    ? "양측이 '%s' 계약서에 동의했습니다. 결제하면 계약이 시작됩니다.".formatted(contract.getTitle())
-                    : "%s님도 '%s' 계약서에 동의했습니다. 의뢰인의 결제를 기다립니다.".formatted(me.getNickname(), contract.getTitle());
+                    ? "양측이 '%s' 계약서에 서명했습니다. 결제하면 계약이 시작됩니다.".formatted(contract.getTitle())
+                    : "%s님도 '%s' 계약서에 서명했습니다. 의뢰인의 결제를 기다립니다.".formatted(me.getNickname(), contract.getTitle());
             notifications.notify(other.getId(), NotificationType.CONTRACT_AGREED, message, link);
         } else {
-            chatLog.system(contract.getRoom(), "%s님이 계약서에 동의했습니다.".formatted(me.getNickname()), userId);
+            chatLog.system(contract.getRoom(), "%s님이 계약서에 서명했습니다.".formatted(me.getNickname()), userId);
             notifications.notify(other.getId(), NotificationType.CONTRACT_AGREED,
-                    "%s님이 '%s' 계약서에 동의했습니다. 계약서를 확인하고 동의해 주세요.".formatted(me.getNickname(), contract.getTitle()), link);
+                    "%s님이 '%s' 계약서에 서명했습니다. 계약서를 확인하고 서명해 주세요.".formatted(me.getNickname(), contract.getTitle()), link);
         }
     }
 
@@ -116,7 +124,7 @@ public class ContractService {
         }
         if (contract.getStatus() != ContractStatus.PENDING_PAYMENT) {
             throw BusinessException.conflict(switch (contract.getStatus()) {
-                case DRAFT -> "양측이 계약서에 동의해야 결제할 수 있습니다.";
+                case DRAFT -> "양측이 계약서에 서명해야 결제할 수 있습니다.";
                 case IN_PROGRESS, COMPLETED -> "이미 결제한 계약입니다.";
                 case CANCELLED -> "취소된 계약입니다.";
                 case PENDING_PAYMENT -> throw new IllegalStateException();

@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import kr.ac.mjc.codemarket.ai.dto.EstimateResult;
 import kr.ac.mjc.codemarket.ai.model.AiEstimate;
@@ -49,6 +50,7 @@ import kr.ac.mjc.codemarket.outsourcing.model.Platform;
 import kr.ac.mjc.codemarket.outsourcing.model.Proposal;
 import kr.ac.mjc.codemarket.outsourcing.model.Quote;
 import kr.ac.mjc.codemarket.outsourcing.model.QuoteMilestone;
+import kr.ac.mjc.codemarket.outsourcing.model.Signature;
 import kr.ac.mjc.codemarket.outsourcing.repository.ChatRoomRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.ContractRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.DeliveryRepository;
@@ -307,7 +309,7 @@ public class DevDataLoader implements ApplicationRunner {
 
     /**
      * 시안의 계약: 3,800,000원, 1단계 승인, 2단계 납품 후 승인 대기(2일 전 납품), 나머지 대기. 지정 요청에서 시작해 대화, 견적, 계약서(표준 약관),
-     * 양측 동의, 결제(10일 전)까지의 기록을 채팅에 남긴다. 결제 전에 보낸 연락처는 가려진 채로 남는다. 김민준은 2단계 납품 소식을 아직 읽지 않았다.
+     * 양측 서명(김민준은 손글씨, 이서연은 이름 입력), 결제(10일 전)까지의 기록을 채팅에 남긴다. 결제 전에 보낸 연락처는 가려진 채로 남는다. 김민준은 2단계 납품 소식을 아직 읽지 않았다.
      */
     private Contract sampleContract(User client, User seller, LocalDateTime now) {
         LocalDate today = LocalDate.now(clock);
@@ -335,10 +337,10 @@ public class DevDataLoader implements ApplicationRunner {
                 quote.getDeliverables(), quote.getRevisionLimit(), items);
         Contract contract = contracts.save(Contract.fromQuote(quote, room, request.getTitle(), terms, items));
         messages.save(Message.contract(room, contract));
-        contract.agree(client.getId(), paidAt.minusHours(1));
-        messages.save(Message.system(room, "김민준님이 계약서에 동의했습니다."));
-        contract.agree(seller.getId(), paidAt.minusMinutes(30));
-        messages.save(Message.system(room, "이서연님이 계약서에 동의했습니다. 양측이 동의해 의뢰인이 결제하면 계약이 시작됩니다."));
+        contract.agree(client.getId(), Signature.drawn(sampleSignatureStrokes()), paidAt.minusHours(1));
+        messages.save(Message.system(room, "김민준님이 계약서에 서명했습니다."));
+        contract.agree(seller.getId(), Signature.typed(seller.getNickname(), seller.getNickname()), paidAt.minusMinutes(30));
+        messages.save(Message.system(room, "이서연님이 계약서에 서명했습니다. 양측이 서명해 의뢰인이 결제하면 계약이 시작됩니다."));
         contract.markPaid(properties.fee().outsourcing(), paidAt);
         request.markMatched();
         payments.save(Payment.forContract(contract, "MOCK", "mock", "mock-seed-contract-" + contract.getId(), paidAt));
@@ -360,6 +362,22 @@ public class DevDataLoader implements ApplicationRunner {
         room.markRead(seller.getId(), delivered.getId());
         room.touch(now);
         return contract;
+    }
+
+    /** 샘플 계약의 손글씨 서명. 고리를 그리며 오른쪽으로 나아가는 획 하나와 밑줄 획 하나로, 서명 칸(600×200) 안의 정수 좌표다. */
+    private static List<List<Integer>> sampleSignatureStrokes() {
+        List<Integer> loops = new ArrayList<>();
+        for (double t = 0; t <= 9 * Math.PI; t += 0.12) {
+            double radius = 30 + 12 * Math.sin(t * 0.45);
+            loops.add((int) Math.round(70 + 14 * t - radius * Math.sin(t)));
+            loops.add((int) Math.round(110 - radius * Math.cos(t) * 0.9 + 6 * Math.sin(t * 0.3)));
+        }
+        List<Integer> underline = new ArrayList<>();
+        for (int x = 80; x <= 520; x += 8) {
+            underline.add(x);
+            underline.add((int) Math.round(168 - 10 * Math.sin((x - 80) / 440.0 * Math.PI)));
+        }
+        return List.of(loops, underline);
     }
 
     /** 상품 상세의 "문의하기"로 시작한 요청 없는 방. 정하은의 답을 김민준이 아직 읽지 않았다. */

@@ -2,6 +2,7 @@ package kr.ac.mjc.codemarket.outsourcing.model;
 
 import static kr.ac.mjc.codemarket.support.Entities.NOW;
 import static kr.ac.mjc.codemarket.support.Entities.user;
+import static kr.ac.mjc.codemarket.support.Signatures.drawn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -24,14 +25,16 @@ class ContractRulesTest {
     @Test
     void aPartyAgreesOnlyOnceAndKeepsTheFirstTime() {
         Contract contract = draft();
-        contract.agree(1, NOW);
+        Signature first = Signature.typed("회원1", "회원1");
+        contract.agree(1, first, NOW);
 
-        assertThatThrownBy(() -> contract.agree(1, NOW.plusHours(1)))
+        assertThatThrownBy(() -> contract.agree(1, drawn(), NOW.plusHours(1)))
                 .isInstanceOfSatisfying(BusinessException.class, e -> {
                     assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-                    assertThat(e.getMessage()).isEqualTo("이미 동의했습니다.");
+                    assertThat(e.getMessage()).isEqualTo("이미 서명했습니다.");
                 });
         assertThat(contract.getClientAgreedAt()).isEqualTo(NOW);
+        assertThat(contract.getClientSignature()).isSameAs(first);
         assertThat(contract.getStatus()).isEqualTo(ContractStatus.DRAFT);
     }
 
@@ -39,14 +42,14 @@ class ContractRulesTest {
     void theFeeRateMustBeAtLeastZeroAndBelowOne() {
         for (BigDecimal wrong : new BigDecimal[] {null, new BigDecimal("-0.01"), BigDecimal.ONE}) {
             Contract contract = draft();
-            contract.agree(1, NOW);
-            contract.agree(2, NOW);
+            contract.agree(1, drawn(), NOW);
+            contract.agree(2, drawn(), NOW);
             assertThatThrownBy(() -> contract.markPaid(wrong, NOW)).isInstanceOf(IllegalArgumentException.class);
             assertThat(contract.getStatus()).isEqualTo(ContractStatus.PENDING_PAYMENT);
         }
         Contract free = draft();
-        free.agree(1, NOW);
-        free.agree(2, NOW);
+        free.agree(1, drawn(), NOW);
+        free.agree(2, drawn(), NOW);
         free.markPaid(BigDecimal.ZERO, NOW);
         assertThat(free.getStatus()).isEqualTo(ContractStatus.IN_PROGRESS);
     }

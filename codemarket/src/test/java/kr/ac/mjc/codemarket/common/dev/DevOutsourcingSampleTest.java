@@ -10,6 +10,7 @@ import kr.ac.mjc.codemarket.outsourcing.dto.ContractView;
 import kr.ac.mjc.codemarket.outsourcing.model.Contract;
 import kr.ac.mjc.codemarket.outsourcing.model.MessageType;
 import kr.ac.mjc.codemarket.outsourcing.model.RequestStatus;
+import kr.ac.mjc.codemarket.outsourcing.model.SignatureType;
 import kr.ac.mjc.codemarket.outsourcing.repository.ContractRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.MessageRepository;
 import kr.ac.mjc.codemarket.outsourcing.repository.OutsourcingRequestRepository;
@@ -88,6 +89,10 @@ class DevOutsourcingSampleTest {
         assertThat(view.paidDate()).isEqualTo(LocalDateTime.now(clock).minusDays(10).toLocalDate().toString().replace('-', '.'));
         assertThat(view.autoApproval().daysLeft()).isEqualTo(5);
         assertThat(view.milestones().get(1).canApprove()).isTrue();
+        assertThat(contract.getClientSignature().getType()).isEqualTo(SignatureType.DRAWN);
+        assertThat(contract.getClientSignature().getData()).startsWith("M");
+        assertThat(contract.getSellerSignature().getType()).isEqualTo(SignatureType.TYPED);
+        assertThat(contract.getSellerSignature().getData()).isEqualTo("이서연");
     }
 
     @Test

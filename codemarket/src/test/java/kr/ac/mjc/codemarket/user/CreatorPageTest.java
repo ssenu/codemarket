@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import kr.ac.mjc.codemarket.support.Signatures;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -106,8 +107,8 @@ class CreatorPageTest extends IntegrationTestBase {
             quote.accept();
             Contract contract = contracts.save(Contract.fromQuote(quote, room, request.getTitle(), "약관",
                     List.of(new QuoteMilestone("전체", "설명", total, LocalDate.now(clock)))));
-            contract.agree(client.getId(), now);
-            contract.agree(seller.getId(), now);
+            contract.agree(client.getId(), Signatures.drawn(), now);
+            contract.agree(seller.getId(), Signatures.drawn(), now);
             contract.markPaid(new BigDecimal("0.10"), now);
             if (took != null) {
                 Milestone milestone = contract.getMilestones().getFirst();

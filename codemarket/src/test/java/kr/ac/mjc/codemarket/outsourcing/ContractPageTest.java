@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import kr.ac.mjc.codemarket.support.Signatures;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -79,8 +80,8 @@ class ContractPageTest extends IntegrationTestBase {
     @Test
     void onceBothAgreeOnlyTheClientIsOfferedPayment() throws Exception {
         long contractId = outsourcing.draftContract(roomId);
-        contractService.agree(contractId, client.getId());
-        contractService.agree(contractId, seller.getId());
+        contractService.agree(contractId, client.getId(), Signatures.request());
+        contractService.agree(contractId, seller.getId(), Signatures.request());
 
         assertThat(page(contractId, client)).contains("결제 대기", "data-modal-open=\"pay-modal\"", "id=\"pay-modal\"",
                 "테스트 결제입니다. 실제로 결제되지 않습니다.", "<b>₩1,000,000</b>을 결제합니다.").doesNotContain("data-contract-action=\"agree\"");
