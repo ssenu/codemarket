@@ -192,7 +192,7 @@ class QuoteFlowTest extends IntegrationTestBase {
                     "2. 개발 — ₩400,000", "수수료 10%", "Codemarket의 표준 외주 약관").doesNotContain("{{");
         });
         poll(client).andExpect(jsonPath("$.data[2].type").value("CONTRACT"))
-                .andExpect(jsonPath("$.data[2].contract.statusLabel").value("동의 대기"))
+                .andExpect(jsonPath("$.data[2].contract.statusLabel").value("서명 대기"))
                 .andExpect(jsonPath("$.data[2].contract.url").value("/contracts/" + contractId))
                 .andExpect(jsonPath("$.data[1].quote.statusLabel").value("수락됨"))
                 .andExpect(jsonPath("$.data[1].quote.canRespond").value(false));

@@ -26,6 +26,8 @@ import kr.ac.mjc.codemarket.outsourcing.model.ContractStatus;
 import kr.ac.mjc.codemarket.outsourcing.model.Delivery;
 import kr.ac.mjc.codemarket.outsourcing.model.Milestone;
 import kr.ac.mjc.codemarket.outsourcing.model.MilestoneStatus;
+import kr.ac.mjc.codemarket.outsourcing.model.Signature;
+import kr.ac.mjc.codemarket.outsourcing.model.SignatureType;
 import kr.ac.mjc.codemarket.outsourcing.repository.DeliveryRepository;
 import kr.ac.mjc.codemarket.user.model.User;
 import org.springframework.stereotype.Service;
@@ -82,7 +84,8 @@ public class ContractQueryService {
         return new ContractView(contract.getId(), contract.getTitle(), status.name(), OutsourcingLabels.contractStatus(status),
                 OutsourcingLabels.contractBadge(status), client, contract.getClient().getNickname(), seller.getNickname(),
                 seller.isActive() ? seller.getId() : null, dated.format(DATE), contract.getRoom().getId(),
-                prePayment, agreement(contract.getClient(), contract.getClientAgreedAt()), agreement(seller, contract.getSellerAgreedAt()),
+                prePayment, agreement("의뢰인", contract.getClient(), contract.getClientAgreedAt(), contract.getClientSignature()),
+                agreement("제작자", seller, contract.getSellerAgreedAt(), contract.getSellerSignature()),
                 status == ContractStatus.DRAFT && myAgreement == null && counterpart.isActive(),
                 client && status == ContractStatus.PENDING_PAYMENT && seller.isActive(), prePayment,
                 contract.getPaidAt() != null, contract.getPaidAt() == null ? null : contract.getPaidAt().format(DATE),
@@ -93,8 +96,11 @@ public class ContractQueryService {
                 feeRate.movePointRight(2).stripTrailingZeros().toPlainString() + "%", markdown.render(contract.getTermsSnapshot()));
     }
 
-    private static Agreement agreement(User user, LocalDateTime at) {
-        return new Agreement(user.getNickname(), at == null ? null : at.format(DATE_TIME));
+    private static Agreement agreement(String role, User user, LocalDateTime at, Signature signature) {
+        boolean drawn = signature != null && signature.getType() == SignatureType.DRAWN;
+        boolean typed = signature != null && signature.getType() == SignatureType.TYPED;
+        return new Agreement(role, user.getNickname(), at == null ? null : at.format(DATE_TIME),
+                drawn ? signature.getData() : null, typed ? signature.getData() : null);
     }
 
     /** 승인을 기다리는 첫 단계. 납품 후 7일이 지나면 자동 처리 작업이 승인한다. */
