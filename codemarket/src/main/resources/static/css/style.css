@@ -302,7 +302,9 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
 .seg button.active { background: var(--bg); color: var(--text); box-shadow: var(--shadow-sm); }
 
 /* ---------- Tables ---------- */
-.table-wrap { overflow-x: auto; }
+/* position: relative가 있어야 표 안의 숨긴 글자(.visually-hidden, absolute)도 이 상자 안에서 잘린다.
+   없으면 그 글자가 상자 밖에 놓여 휴대폰에서 페이지 전체가 옆으로 밀리고 하단 탭 바가 화면보다 넓어진다. */
+.table-wrap { position: relative; overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .table th { text-align: left; font-weight: 600; color: var(--text-2); font-size: 13px; padding: 10px 16px; background: var(--bg-subtle); border-bottom: 1px solid var(--border); white-space: nowrap; }
 .table td { padding: 14px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
@@ -380,7 +382,8 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
 .hero h1 { font-size: 40px; line-height: 1.25; font-weight: 800; letter-spacing: -0.035em; margin-bottom: 14px; }
 .hero p { font-size: 17px; color: var(--text-2); margin-bottom: 28px; }
 .hero-search { display: flex; gap: 8px; max-width: 640px; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 14px; padding: 6px; box-shadow: var(--shadow); }
-.hero-search input { flex: 1; border: 0; background: none; padding: 0 14px; font-size: 16px; outline: none; }
+/* min-width: 0이 없으면 입력칸이 기본 폭(20글자)보다 줄지 않는다. 폰 글자 크기를 키우면 그 폭도 커져 검색 버튼이 화면 밖으로 밀려난다. */
+.hero-search input { flex: 1; min-width: 0; border: 0; background: none; padding: 0 14px; font-size: 16px; outline: none; }
 .ai-banner { border-radius: var(--radius-lg); padding: 28px 32px; background: linear-gradient(120deg, var(--ai-50), var(--primary-50)); border: 1px solid color-mix(in srgb, var(--ai) 20%, transparent); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .ai-mark { color: var(--ai); }
 .cat-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; }
@@ -505,7 +508,8 @@ label:has(> .visually-hidden:focus-visible) { outline: 2px solid var(--primary-6
   /* 푸터 3칸(m1): 첫 칸(로고·소개)은 한 줄 전체. */
   .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
   .footer-grid > :first-child { grid-column: 1 / -1; }
-  .footer li a { display: inline-block; padding: 6px 0; }
+  /* 글자를 키우거나 화면이 320px쯤으로 좁으면 '개인정보처리방침'이 한 칸보다 길어진다. keep-all이라 줄이 안 바뀌어 페이지가 옆으로 밀리므로, 넘칠 때만 낱말 안에서 끊는다. */
+  .footer li a { display: inline-block; padding: 6px 0; overflow-wrap: anywhere; }
   /* iOS Safari가 입력칸을 누를 때 확대하지 않게 16px(M2). */
   .input, .select, .textarea { font-size: 16px; }
   /* 모달: 아래에서 올라오는 시트. 머리와 버튼 줄은 고정, 뒤 화면은 스크롤 잠금(M5). */
